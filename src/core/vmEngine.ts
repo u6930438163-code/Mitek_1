@@ -1341,6 +1341,12 @@ export function validateEndpointPatch(
   if (patch.remoteWsUrl !== undefined) {
     const urlStr = patch.remoteWsUrl.trim();
     if (urlStr.length > 0) {
+      if (urlStr.length > 256) {
+        return {
+          ok: false,
+          error: 'Adres serwera noVNC/WebSocket przekracza maksymalną długość 256 znaków.',
+        };
+      }
       let parsed: URL;
       try {
         parsed = new URL(urlStr);
@@ -1355,6 +1361,33 @@ export function validateEndpointPatch(
           ok: false,
           error:
             'Reguła Double VPN Only wymaga szyfrowanego protokołu wss:// (nieszyfrowany ws:// jest zablokowany).',
+        };
+      }
+      if (parsed.username || parsed.password) {
+        return {
+          ok: false,
+          error: 'Adres WebSocket nie może zawierać wbudowanych poświadczeń użytkownika.',
+        };
+      }
+      const hostLower = parsed.hostname.toLowerCase().replace(/^\[|\]$/g, '');
+      const isUnsafeInternalHost =
+        hostLower === 'localhost' ||
+        hostLower === '0.0.0.0' ||
+        hostLower === '::1' ||
+        hostLower === 'metadata.google.internal' ||
+        hostLower === 'metadata' ||
+        hostLower.endsWith('.local') ||
+        hostLower.endsWith('.internal') ||
+        /^127\./.test(hostLower) ||
+        /^10\./.test(hostLower) ||
+        /^169\.254\./.test(hostLower) ||
+        /^192\.168\./.test(hostLower) ||
+        /^172\.(1[6-9]|2\d|3[0-1])\./.test(hostLower) ||
+        /^(fc|fd|fe80):/i.test(hostLower);
+      if (isUnsafeInternalHost) {
+        return {
+          ok: false,
+          error: 'Zablokowano adres wewnętrzny lub metadanych chmury w konfiguracji zdalnego WebSocket.',
         };
       }
       cleaned.remoteWsUrl = urlStr;

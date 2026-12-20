@@ -190,6 +190,10 @@ export async function shieldFetch(input: RequestInfo | URL, init?: RequestInit):
         const retryHeaders = buildShieldHeaders(init?.headers);
         return fetch(input, {
           ...init,
+          cache: 'no-store',
+          referrerPolicy: 'same-origin',
+          credentials: 'same-origin',
+          redirect: 'error',
           headers: retryHeaders,
         });
       }
