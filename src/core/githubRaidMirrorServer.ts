@@ -308,7 +308,7 @@ export function collectTrackedWorkspaceFiles(workspaceRoot: string): {
     const cleanRel = relPosix.replace(/\\/g, '/').replace(/^\/+/, '');
     if (isForbiddenSyncPath(cleanRel)) return;
     if (cleanRel.startsWith(`${DEFAULT_MIRROR_DIRECTORY}/`)) return;
-    if (/\.remote-conflict-[a-f0-9]+/i.test(cleanRel)) return;
+    if (/\.remote-conflict-/i.test(cleanRel)) return;
     const full = path.join(baseDir, cleanRel);
     try {
       if (!fs.existsSync(full) || !fs.statSync(full).isFile()) return;
@@ -918,7 +918,7 @@ async function pullRemoteTreeWithConflictMerge(params: {
       PURGED_LEGACY_SYNC_PATHS.has(safe.relativePath) ||
       isForbiddenSyncPath(safe.relativePath) ||
       safe.relativePath.startsWith(`${DEFAULT_MIRROR_DIRECTORY}/`) ||
-      /\.remote-conflict-[a-f0-9]+/i.test(safe.relativePath)
+      /\.remote-conflict-/i.test(safe.relativePath)
     ) {
       continue;
     }
