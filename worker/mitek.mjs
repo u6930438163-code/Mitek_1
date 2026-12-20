@@ -6,7 +6,7 @@ const harden = {
   'content-security-policy':"default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self' wss://mitek-1.bastilla-u6930438163.workers.dev; worker-src 'self' blob:; frame-ancestors 'none'; base-uri 'none'; form-action 'self'; object-src 'none'",
   'x-content-type-options':'nosniff',
   'strict-transport-security':'max-age=31536000',
-  'referrer-policy':'no-referrer',
+  'referrer-policy':'same-origin',
   'permissions-policy':'camera=(), microphone=(), geolocation=(), payment=(), usb=()',
   'x-frame-options':'DENY',
   'cross-origin-resource-policy':'same-origin',
@@ -23,8 +23,8 @@ async function handle(req,env) {
   const u=new URL(req.url)
   if(u.origin!=='https://mitek-1.bastilla-u6930438163.workers.dev') return reply(403)
   const post=req.method==='POST', ws=req.headers.has('Upgrade')
-  if(!['GET','HEAD','POST'].includes(req.method)) return reply(405)
-  if((post||ws||req.headers.has('Origin')) && req.headers.get('Origin')!==u.origin) return reply(403)
+  if(!['GET','HEAD','POST','DELETE','PATCH','PUT'].includes(req.method)) return reply(405)
+  if((!['GET','HEAD'].includes(req.method)||ws||req.headers.has('Origin')) && req.headers.get('Origin')!==u.origin) return reply(403)
   if(post && u.pathname==='/_logout') return reply(303,null,{Location:'/','Set-Cookie':sessionCookie('',0)})
   const secret=env.SHADOW_ADMIN_TOKEN
   if(!secret || secret.trim().length<32) return reply(503,'Dostęp zablokowany. Administrator musi ustawić klucz w Cloudflare.')
