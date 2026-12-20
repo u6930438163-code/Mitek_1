@@ -288,8 +288,15 @@ export const MitekAiChatWorkspace: React.FC<MitekAiChatWorkspaceProps> = ({
           </div>
           <div className="flex flex-wrap items-center gap-x-2.5 gap-y-0.5 text-[11px] text-zinc-400 min-w-0">
             {newRelease && (
-              <span role="status" className="text-amber-300">
-                Nowa wersja · odświeżenie po wysłaniu szkiców
+              <span role="status" className="inline-flex items-center gap-1.5 text-amber-300">
+                Nowa wersja dostępna
+                <button
+                  type="button"
+                  onClick={() => window.location.reload()}
+                  className="underline hover:text-amber-200 cursor-pointer"
+                >
+                  Odśwież
+                </button>
               </span>
             )}
             {agents.map((id) => {
