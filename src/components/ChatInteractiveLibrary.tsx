@@ -318,12 +318,12 @@ const MARKDOWN_COMPONENTS: Components = {
   strong: ({ children }) => <strong className="font-semibold text-white">{children}</strong>,
   em: ({ children }) => <em className="italic text-cyan-200/90">{children}</em>,
   ul: ({ children }) => (
-    <ul className="space-y-1.5 pl-4 list-disc marker:text-cyan-400/80">{children}</ul>
+    <ul className="space-y-1.5 pl-3.5 sm:pl-4 list-disc marker:text-cyan-400/80">{children}</ul>
   ),
   ol: ({ children }) => (
-    <ol className="space-y-1.5 pl-5 list-decimal marker:text-cyan-400/80">{children}</ol>
+    <ol className="space-y-1.5 pl-4 sm:pl-5 list-decimal marker:text-cyan-400/80">{children}</ol>
   ),
-  li: ({ children }) => <li className="leading-[1.7]">{children}</li>,
+  li: ({ children }) => <li className="leading-[1.6] sm:leading-[1.7]">{children}</li>,
   h1: ({ children }) => (
     <h3 className="font-display text-[16px] font-semibold text-white pt-1.5">{children}</h3>
   ),
@@ -334,7 +334,7 @@ const MARKDOWN_COMPONENTS: Components = {
     <h5 className="font-display text-[13.5px] font-semibold text-cyan-200/90 pt-0.5">{children}</h5>
   ),
   blockquote: ({ children }) => (
-    <blockquote className="rounded-lg border border-cyan-400/25 bg-cyan-950/15 px-3.5 py-2 text-zinc-300">
+    <blockquote className="rounded-lg border border-cyan-400/25 bg-cyan-950/15 px-2.5 py-1.5 sm:px-3.5 sm:py-2 text-zinc-300">
       {children}
     </blockquote>
   ),

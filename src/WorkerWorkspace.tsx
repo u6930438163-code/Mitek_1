@@ -85,15 +85,15 @@ export default function WorkerWorkspace(){
   return (
     <div className="flex h-[100dvh] w-full flex-col bg-[#090a0c] text-zinc-100 overflow-hidden">
       {/* Strict 3-Zone Top Bar */}
-      <header className="flex items-center justify-between gap-3 sm:gap-6 border-b border-white/10 bg-[#0b0d12] px-2.5 py-1.5 sm:px-3.5 shrink-0">
-        <div className="flex items-center gap-2 sm:gap-2.5 min-w-0">
+      <header className="flex items-center justify-between gap-2 sm:gap-5 border-b border-white/10 bg-[#0b0d12] px-2 py-1 sm:px-3.5 sm:py-1.5 shrink-0 min-w-0">
+        <div className="flex items-center gap-1.5 sm:gap-2.5 min-w-0">
           <button
             type="button"
             aria-label={sidebarOpen ? 'Ukryj panel boczny' : 'Pokaż panel boczny'}
             aria-expanded={sidebarOpen}
             title={sidebarOpen ? 'Ukryj panel boczny' : 'Pokaż panel boczny'}
             onClick={() => setSidebarOpen((open) => !open)}
-            className="inline-flex h-8 w-8 sm:h-9 sm:w-9 items-center justify-center rounded-lg border border-white/10 text-zinc-300 hover:text-zinc-100 hover:bg-white/5 cursor-pointer shrink-0"
+            className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-white/10 text-zinc-300 hover:text-zinc-100 hover:bg-white/5 cursor-pointer shrink-0"
           >
             {sidebarOpen ? (
               <>
@@ -110,13 +110,13 @@ export default function WorkerWorkspace(){
               e.preventDefault();
               setActiveTab('chat');
             }}
-            className="font-display text-sm sm:text-base font-bold tracking-tight text-zinc-100 whitespace-nowrap shrink-0"
+            className="font-display text-sm sm:text-base font-bold tracking-tight text-zinc-100 truncate min-w-0"
           >
             Mitek_1 Linux SI
           </a>
         </div>
 
-        <nav aria-label="Nawigacja główna" className="hidden md:flex items-center gap-4 lg:gap-6">
+        <nav aria-label="Nawigacja główna" className="hidden md:flex items-center gap-4 lg:gap-6 shrink-0">
           {NAV_ITEMS.map((item) => {
             const active = activeTab === item.id;
             return (
@@ -143,9 +143,16 @@ export default function WorkerWorkspace(){
             onClick={() =>
               void provisionMitek1Vm()
             }
-            className="rounded-lg bg-cyan-400 px-2.5 py-1.5 text-[11px] sm:px-3 sm:text-xs font-semibold text-zinc-950 hover:bg-cyan-300 disabled:opacity-45 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+            className="rounded-lg bg-cyan-400 px-2.5 py-1 text-[11px] sm:px-3 sm:py-1.5 sm:text-xs font-semibold text-zinc-950 hover:bg-cyan-300 disabled:opacity-45 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
           >
-            {provisioningVm ? 'Podłączanie…' : 'Nowa VM na Mitek_1'}
+            {provisioningVm ? (
+              'Podłączanie…'
+            ) : (
+              <>
+                <span className="sm:hidden">Nowa VM</span>
+                <span className="hidden sm:inline">Nowa VM na Mitek_1</span>
+              </>
+            )}
           </button>
         </div>
       </header>
@@ -153,7 +160,7 @@ export default function WorkerWorkspace(){
       {/* Mobile Nav Strip */}
       <nav
         aria-label="Nawigacja mobilna"
-        className="flex md:hidden items-center gap-1.5 border-b border-white/10 bg-[#0b0d12] px-2.5 py-1 overflow-x-auto no-scrollbar shrink-0"
+        className="flex md:hidden items-center gap-1 border-b border-white/10 bg-[#0b0d12] px-2 py-1 overflow-x-auto no-scrollbar shrink-0"
       >
         {NAV_ITEMS.map((item) => {
           const active = activeTab === item.id;
@@ -162,7 +169,7 @@ export default function WorkerWorkspace(){
               key={item.id}
               type="button"
               onClick={() => setActiveTab(item.id)}
-              className={`px-2.5 py-1 rounded-md text-xs font-medium whitespace-nowrap shrink-0 cursor-pointer ${
+              className={`px-2 py-1 rounded-md text-[11px] font-medium whitespace-nowrap shrink-0 cursor-pointer ${
                 active ? 'bg-cyan-400 text-zinc-950 font-semibold' : 'text-zinc-300 hover:bg-white/5'
               }`}
             >
@@ -309,7 +316,7 @@ export default function WorkerWorkspace(){
         </aside>
 
         {/* Main Viewport */}
-        <main className="flex flex-col min-w-0 min-h-0 p-1 sm:p-1.5 gap-1.5 bg-[#090a0c]">
+        <main className="flex flex-col min-w-0 min-h-0 p-0 sm:p-1.5 gap-1 bg-[#090a0c]">
           {(errorMessage || syncNotice) && (
             <div
               role="status"
