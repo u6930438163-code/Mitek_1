@@ -75,12 +75,13 @@ interface SubagentsWorkspacePanelProps {
 }
 
 const QUICK_PROJECT_COMMANDS: Array<{ label: string; command: string; mode: 'auto' | 'direct' }> = [
+  { label: '/root kstatus', command: '/root kstatus', mode: 'auto' },
+  { label: '/root optymalizuj system', command: '/root optymalizuj system', mode: 'auto' },
   { label: 'ls src', command: 'ls src', mode: 'direct' },
   { label: 'host_info', command: 'host_info', mode: 'direct' },
   { label: 'cloudflare_status', command: 'cloudflare_status', mode: 'direct' },
   { label: 'list_endpoints', command: 'list_endpoints', mode: 'direct' },
   { label: 'status', command: 'status', mode: 'direct' },
-  { label: 'typecheck', command: 'typecheck', mode: 'direct' },
   { label: 'verify_vault', command: 'verify_vault', mode: 'direct' },
   { label: 'github_sync', command: 'github_sync', mode: 'direct' },
 ];
