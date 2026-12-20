@@ -35,7 +35,10 @@ interface VmConsolePanelProps {
     reason?: string
   ) => Promise<{ ok: boolean; summary?: string; error?: string }>;
   onReprocessAllRoot?: () => Promise<{ ok: boolean; processedCount?: number; error?: string }>;
-  onRunViaLinuxVmSubagent?: (command: string) => Promise<void>;
+  onRunViaLinuxVmSubagent?: (
+    command: string,
+    agentId?: 'nikola' | 'linux_shadow_si_vm'
+  ) => Promise<void>;
   onUpdateVllmHybrid: (patch: VllmHybridPatch) => Promise<{ ok: boolean; error?: string }>;
   onUnlockSystem?: (reason?: string) => Promise<{ ok: boolean; error?: string }>;
 }
@@ -88,6 +91,9 @@ export const VmConsolePanel: React.FC<VmConsolePanelProps> = ({
   const [reprocessingRoot, setReprocessingRoot] = useState(false);
   const [selectedHistoryId, setSelectedHistoryId] = useState<string | null>(null);
   const [dispatchMode, setDispatchMode] = useState<ConsoleDispatchMode>('subagent');
+  const [selectedSubagent, setSelectedSubagent] = useState<'linux_shadow_si_vm' | 'nikola'>(
+    'linux_shadow_si_vm'
+  );
   const [showModulesDrawer, setShowModulesDrawer] = useState(false);
   const [subagentInputHint, setSubagentInputHint] = useState<string | null>(null);
 
@@ -128,7 +134,9 @@ export const VmConsolePanel: React.FC<VmConsolePanelProps> = ({
       return;
     }
     if (
-      /^(?:@linux_shadow_si_vm|@linux[-_]vm|@shadow(?:_si_vm)?|@mitek_?1|\/subagent\b|subagent\s)/i.test(cmd)
+      /^(?:@nikola(?:_mitek)?|\/nikola|@linux_shadow_si_vm|@linux[-_]vm|@shadow(?:_si_vm)?|@mitek_?1|\/subagent\b|subagent\s)/i.test(
+        cmd
+      )
     ) {
       await onSendCommand(cmd);
       return;
@@ -138,7 +146,7 @@ export const VmConsolePanel: React.FC<VmConsolePanelProps> = ({
       return;
     }
     if (dispatchMode === 'subagent' && onRunViaLinuxVmSubagent) {
-      await onRunViaLinuxVmSubagent(cmd);
+      await onRunViaLinuxVmSubagent(cmd, selectedSubagent);
       return;
     }
     await onSendCommand(cmd);
@@ -640,10 +648,23 @@ export const VmConsolePanel: React.FC<VmConsolePanelProps> = ({
             ) : (
               <>
                 <Bot className="w-3.5 h-3.5 text-cyan-400" />
-                Subagent {state.endpoint.vmName}: AKTYWNY
+                Subagent {selectedSubagent === 'nikola' ? 'Nikola Mitek' : 'Shadow Mitek'}: AKTYWNY
               </>
             )}
           </button>
+          {dispatchMode === 'subagent' && (
+            <select
+              aria-label="Wybór subagenta w konsoli"
+              value={selectedSubagent}
+              onChange={(e) =>
+                setSelectedSubagent(e.target.value as 'linux_shadow_si_vm' | 'nikola')
+              }
+              className="rounded-lg px-2 py-1.5 text-xs font-mono border border-slate-700/80 bg-[#06090f] text-slate-200 focus:border-cyan-400/70 focus:outline-none cursor-pointer shrink-0"
+            >
+              <option value="linux_shadow_si_vm">Shadow Mitek</option>
+              <option value="nikola">Nikola Mitek</option>
+            </select>
+          )}
           {onRunViaLinuxVmSubagent && (
             <button
               type="button"
@@ -651,8 +672,12 @@ export const VmConsolePanel: React.FC<VmConsolePanelProps> = ({
               disabled={subagentBusy}
               onClick={() => {
                 const cmd = input.trim();
+                const targetName =
+                  selectedSubagent === 'nikola' ? 'Nikoli Mitek' : 'Shadow Mitek';
                 if (!cmd) {
-                  setSubagentInputHint(`Wpisz polecenie dla ${state.endpoint.vmName} (np. ls src lub host_info).`);
+                  setSubagentInputHint(
+                    `Wpisz polecenie dla ${targetName} (np. ls src lub host_info).`
+                  );
                   inputRef.current?.focus();
                   return;
                 }
@@ -660,10 +685,10 @@ export const VmConsolePanel: React.FC<VmConsolePanelProps> = ({
                 setHistory((prev) => [cmd, ...prev.slice(0, 49)]);
                 setHistoryIdx(-1);
                 setInput('');
-                void onRunViaLinuxVmSubagent(cmd);
+                void onRunViaLinuxVmSubagent(cmd, selectedSubagent);
               }}
               className="inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-mono font-semibold border border-cyan-500/50 bg-cyan-500/15 text-cyan-200 hover:bg-cyan-500/25 disabled:opacity-50 transition-colors cursor-pointer shrink-0"
-              title={`Przetwórz polecenie bezpośrednio przez ${state.endpoint.vmName} w projekcie AI Studio`}
+              title={`Przetwórz polecenie bezpośrednio przez ${selectedSubagent === 'nikola' ? 'Subagenta Nikola Mitek' : 'Subagenta Shadow Mitek'} w projekcie AI Studio`}
             >
               <Bot className="w-3.5 h-3.5" />
               Subagent
