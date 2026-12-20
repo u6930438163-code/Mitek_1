@@ -56,6 +56,7 @@ export async function ask(env,input,instructions) {
 export async function github(env,text) {
   try {
     const cmd=text.replace(/^\/(github|gh)\b\s*/i,'').trim()
+    if(text.length>=120000) throw error('Polecenie przekracza bezpieczny rozmiar. Podziel je przed zapisem.')
     if(!cmd||cmd==='help') return 'Mitek_1 · /gh status · /gh read README.md · /gh write nazwa.txt treść · /gh edit plik instrukcja · /gh GET /issues · /gh POST /issues {"title":"Tytuł"} · /gh ai polecenie'
     if(cmd==='status'||cmd==='sync') return JSON.stringify(await sync(env),null,2)
     if(cmd.startsWith('ai ')) {
