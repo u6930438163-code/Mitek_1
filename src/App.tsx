@@ -159,8 +159,6 @@ function MitekWorkspace() {
         ? 'Łączenie…'
         : 'Wznawianie połączenia…';
 
-  const isChatMaximized = true;
-
   const handleQuickPrompt = (promptText: string) => {
     setActiveTab('chat');
     setExternalDraft(promptText);
