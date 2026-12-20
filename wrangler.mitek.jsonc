@@ -27,6 +27,30 @@
         "limit": 5,
         "period": 60
       }
+    },
+    {
+      "name": "WS_LIMIT",
+      "namespace_id": "1503904139",
+      "simple": {
+        "limit": 20,
+        "period": 60
+      }
+    },
+    {
+      "name": "CHAT_LIMIT",
+      "namespace_id": "1503904140",
+      "simple": {
+        "limit": 30,
+        "period": 60
+      }
+    },
+    {
+      "name": "API_LIMIT",
+      "namespace_id": "1503904141",
+      "simple": {
+        "limit": 300,
+        "period": 60
+      }
     }
   ],
   "compatibility_flags": [
