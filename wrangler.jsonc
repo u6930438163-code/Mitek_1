@@ -1,5 +1,6 @@
 {
   "name": "mitek-1",
+  "account_id": "8b4fc8cc0b4ff64c37b130683d86face",
   "main": "worker/mitek.mjs",
   "compatibility_date": "2025-12-01",
   "workers_dev": true,

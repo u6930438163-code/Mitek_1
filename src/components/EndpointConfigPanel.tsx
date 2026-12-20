@@ -528,7 +528,7 @@ export const EndpointConfigPanel: React.FC<EndpointConfigPanelProps> = ({
             >
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <span className="text-amber-300 font-semibold">
-                  Cloudflare Workers &amp; Pages · Gotowość Edge (Shadow-λ OS)
+                  Cloudflare Workers · Wyłączny Hosting Edge (Mitek_1)
                 </span>
                 <span className="px-2 py-0.5 text-[10px] border border-emerald-500/40 bg-emerald-500/15 text-emerald-300">
                   GOTOWE DO WDROŻENIA
@@ -537,24 +537,17 @@ export const EndpointConfigPanel: React.FC<EndpointConfigPanelProps> = ({
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-[11px] text-slate-300">
                 <div>
                   <span className="text-slate-500">Workers + Assets:</span>{' '}
-                  <span className="text-cyan-300">wrangler.jsonc · worker/index.ts</span>
+                  <span className="text-cyan-300">wrangler.jsonc · worker/mitek.mjs</span>
                 </div>
                 <div>
-                  <span className="text-slate-500">Pages Functions:</span>{' '}
-                  <span className="text-cyan-300">functions/api/[[path]].ts · _headers</span>
-                </div>
-                <div>
-                  <span className="text-slate-500">Wdrożenie Workers:</span>{' '}
-                  <code className="text-emerald-300">npm run cf:deploy:worker</code>
-                </div>
-                <div>
-                  <span className="text-slate-500">Wdrożenie Pages:</span>{' '}
-                  <code className="text-emerald-300">npm run cf:deploy:pages</code>
+                  <span className="text-slate-500">Wdrożenie Cloudflare:</span>{' '}
+                  <code className="text-emerald-300">npm run cf:deploy</code>
                 </div>
               </div>
               <div className="text-[11px] text-slate-400">
-                Sekrety Edge (wrangler secret put): <code className="text-amber-200">SHADOW_ADMIN_TOKEN</code>,{' '}
-                <code className="text-amber-200">GEMINI_API_KEY</code> · Opcjonalny stan rozproszony:{' '}
+                Sekrety Cloudflare (wrangler secret put): <code className="text-amber-200">SHADOW_ADMIN_TOKEN</code>,{' '}
+                <code className="text-amber-200">MITEK_API_TOKEN</code>,{' '}
+                <code className="text-amber-200">GITHUB_TOKEN</code> · Magazyn KV:{' '}
                 <code className="text-cyan-300">SHADOW_STATE_KV</code>.
               </div>
             </div>

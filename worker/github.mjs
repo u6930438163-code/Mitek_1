@@ -1,7 +1,7 @@
 const repo = 'u6930438163-code/Mitek_1'
 const root = 'https://api.github.com/repos/'+repo
 const error = (message,status=400)=>Object.assign(new Error(message),{status})
-async function api(env,path,method='GET',body) {
+async function apiRaw(env,path,method='GET',body) {
   if(!env.GITHUB_TOKEN) throw error('Brak sekretu GITHUB_TOKEN w mitek-1.',503)
   const route=path.split('?')[0]
   if(!/^\/(?:contents|commits|git|branches|compare|tags|releases|pulls|issues|labels|milestones|actions|check-runs|check-suites|deployments|statuses|comments|collaborators|contributors|languages|topics|stats|traffic|dependabot|code-scanning|secret-scanning|rulesets|security-advisories|events|license|readme|merges|merge-upstream|dispatches|assignees|notifications|matching-refs|\/)(?:\/|$)/.test(route) && path!=='') throw error('Niedozwolony zasób.')
@@ -19,26 +19,57 @@ async function api(env,path,method='GET',body) {
     Authorization:'Bearer '+env.GITHUB_TOKEN,'User-Agent':'Mitek-1-Worker',Accept:'application/vnd.github+json','Content-Type':'application/json'
   },body:body===undefined?undefined:JSON.stringify(body)})
   if(!res.ok) throw error('GitHub HTTP '+res.status+' · '+((await res.json().catch(()=>({}))).message||'Operacja odrzucona'),res.status)
-  return res.status===204?{ok:true}:res.json()
+  return {data:res.status===204?{ok:true}:await res.json(),link:res.headers?.get?.('link')||null}
+}
+async function api(env,path,method='GET',body) {
+  return (await apiRaw(env,path,method,body)).data
+}
+function mapWorkerCommit(item){
+  return {sha:item.sha,message:item.commit?.message||'',author:item.commit?.author?.name||item.commit?.committer?.name||'GitHub',ts:item.commit?.author?.date||item.commit?.committer?.date||null,direction:'pull',filesCount:item.files?.length||0}
 }
 export async function sync(env,prior={}) {
   const local=env.DEPLOY_SHA||''
   const state={...prior,repoName:'Mitek_1',owner:'u6930438163-code',branch:'main',remoteUrl:'https://github.com/'+repo+'.git',
-    tokenConfiguredInSecrets:!!env.GITHUB_TOKEN,authenticatedUser:null,localGitInitialized:false,localGitDir:'',localHeadSha:local,remoteHeadSha:null,commits:[],lastSyncAt:null,lastRemoteConfirmedAt:null,lastSyncError:null,trackedFilesCount:0,mirrorToMitek1OnSync:false,
+    tokenConfiguredInSecrets:!!env.GITHUB_TOKEN,authenticatedUser:null,localGitInitialized:false,localGitDir:'',localHeadSha:local,remoteHeadSha:null,commits:[],totalRemoteCommitsCount:0,commitsFetchMode:'batch',lastSyncAt:null,lastRemoteConfirmedAt:null,lastSyncError:null,trackedFilesCount:0,mirrorToMitek1OnSync:false,
     lastSyncStatus:'READY_WAITING_FOR_SECRET',syncPhase:'PENDING_REMOTE'}
   try {
-    const [info,head]=await Promise.all([api(env,''),api(env,'/commits/main')])
+    const [info,batch]=await Promise.all([api(env,''),apiRaw(env,'/commits?sha=main&per_page=100&page=1')])
     if(info.id!==1503904138) throw error('Inne repozytorium.',409)
+    let commitList=Array.isArray(batch.data)?batch.data.filter(c=>c?.sha):[]
+    let totalCommits=commitList.length
+    if(commitList.length===0){
+      const single=await api(env,'/commits/main')
+      if(!single?.sha) throw error('Brak commita HEAD na gałęzi main.',502)
+      commitList=[single]
+      totalCommits=1
+    }else{
+      const lastPage=Number(batch.link?.match(/[?&]page=(\d+)[^>]*>;\s*rel="last"/i)?.[1]||1)
+      if(lastPage>1){
+        const parallelMax=Math.min(lastPage,4)
+        const extraPages=[]
+        for(let p=2;p<=parallelMax;p+=1) extraPages.push(p)
+        if(lastPage>parallelMax) extraPages.push(lastPage)
+        const extras=await Promise.all(extraPages.map(p=>apiRaw(env,'/commits?sha=main&per_page=100&page='+p).then(r=>({p,list:Array.isArray(r.data)?r.data:[]})).catch(()=>({p,list:[]}))))
+        let lastLen=null
+        for(const ex of extras){
+          if(ex.p===lastPage) lastLen=ex.list.length
+          if(ex.p<=parallelMax) commitList.push(...ex.list.filter(c=>c?.sha))
+        }
+        totalCommits=lastLen!==null?(lastPage-1)*100+lastLen:Math.max(commitList.length,lastPage*100)
+      }
+    }
+    const head=commitList[0]
     const now=new Date().toISOString()
     state.remoteHeadSha=head.sha
     state.lastRemoteConfirmedAt=now
-    state.commits=[{sha:head.sha,message:head.commit.message,author:head.commit.author.name,ts:head.commit.author.date,direction:'pull',filesCount:head.files?.length||0}]
+    state.totalRemoteCommitsCount=totalCommits
+    state.commits=commitList.slice(0,100).map(mapWorkerCommit)
     if(local===head.sha && info.permissions?.push && env.DEPLOY_SHA) {
       state.lastSyncAt=now
       state.syncPhase='SYNCED_REMOTE'
       state.lastSyncStatus='DEPLOY_MATCH'
     } else state.lastSyncStatus=local!==head.sha?'DEPLOY_PENDING':'WRITE_UNVERIFIED'
-    return {ok:true,githubSync:state,matching:local===head.sha,pushPermission:!!info.permissions?.push}
+    return {ok:true,githubSync:state,matching:local===head.sha,pushPermission:!!info.permissions?.push,totalRemoteCommitsCount:totalCommits}
   } catch(e) {
     state.lastSyncError=e.status?e.message:'GitHub niedostępny'
     return {ok:false,githubSync:state,error:state.lastSyncError,status:e.status||502}

@@ -64,7 +64,7 @@ function cryptoRandomHex(): string {
 function makeMutationHeaders(token: string): Record<string, string> {
   return {
     'Content-Type': 'application/json',
-    Origin: 'https://shadow-lambda-os.pages.dev',
+    Origin: 'https://mitek-1.bastilla-u6930438163.workers.dev',
     'X-Shadow-Session': token,
     'X-Shadow-Mesh-Nonce': cryptoRandomHex(),
     'X-Shadow-Mesh-Ts': String(Date.now()),
@@ -173,12 +173,12 @@ test('Cloudflare Edge fails closed (403) on unauthenticated protected API endpoi
 test('Cloudflare Edge executes global sync, /root commands, chat commands, Earth Sphere 0D actions, and persists to KV', async () => {
   resetCloudflareEdgeIsolateForTests();
   const kv = createMemoryKv();
-  const env = makeEnv(kv, { CF_PAGES: '1' });
+  const env = makeEnv(kv);
   const token = await createSessionToken(env);
 
   // 1. Global sync increments syncRevision immediately
   const syncRes = await handleCloudflareApiRequest(
-    new Request('https://shadow-lambda-os.pages.dev/api/system/sync', {
+    new Request('https://mitek-1.bastilla-u6930438163.workers.dev/api/system/sync', {
       method: 'POST',
       headers: makeMutationHeaders(token),
       body: JSON.stringify({ reason: 'Test globalnej synchronizacji' }),
@@ -197,7 +197,7 @@ test('Cloudflare Edge executes global sync, /root commands, chat commands, Earth
 
   // 2. Kernel /root command executes immediately
   const kernelRes = await handleCloudflareApiRequest(
-    new Request('https://shadow-lambda-os.pages.dev/api/kernel/exec', {
+    new Request('https://mitek-1.bastilla-u6930438163.workers.dev/api/kernel/exec', {
       method: 'POST',
       headers: makeMutationHeaders(token),
       body: JSON.stringify({ command: '/root uname -a' }),
@@ -220,7 +220,7 @@ test('Cloudflare Edge executes global sync, /root commands, chat commands, Earth
 
   // 3. VM command with /root prefix rotates phantom circuit and issues replacementSession
   const vmRes = await handleCloudflareApiRequest(
-    new Request('https://shadow-lambda-os.pages.dev/api/vm/command', {
+    new Request('https://mitek-1.bastilla-u6930438163.workers.dev/api/vm/command', {
       method: 'POST',
       headers: makeMutationHeaders(token),
       body: JSON.stringify({ command: '/root rotuj obwód' }),
@@ -239,7 +239,7 @@ test('Cloudflare Edge executes global sync, /root commands, chat commands, Earth
 
   // Old token from previous keyEpoch must be invalidated immediately
   const staleRes = await handleCloudflareApiRequest(
-    new Request('https://shadow-lambda-os.pages.dev/api/state', {
+    new Request('https://mitek-1.bastilla-u6930438163.workers.dev/api/state', {
       method: 'GET',
       headers: { 'X-Shadow-Session': token },
     }),
@@ -249,7 +249,7 @@ test('Cloudflare Edge executes global sync, /root commands, chat commands, Earth
 
   // 4. Chat /root command executes immediately and returns full synchronized state
   const chatRes = await handleCloudflareApiRequest(
-    new Request('https://shadow-lambda-os.pages.dev/api/chat/send', {
+    new Request('https://mitek-1.bastilla-u6930438163.workers.dev/api/chat/send', {
       method: 'POST',
       headers: makeMutationHeaders(vmBody.replacementSession.token),
       body: JSON.stringify({ text: '/root synchronizuj', runAsRoot: true }),
@@ -267,9 +267,9 @@ test('Cloudflare Edge executes global sync, /root commands, chat commands, Earth
   assert.equal(chatBody.liveSynced, true);
   assert.ok(chatBody.state.chatMessages.length >= 2);
 
-  // 5. Subagent Shadow cloudflare_status command works on Cloudflare Pages Functions
+  // 5. Subagent Shadow cloudflare_status command works on Cloudflare Workers
   const subRes = await handleCloudflareApiRequest(
-    new Request('https://shadow-lambda-os.pages.dev/api/subagent/shadow/execute', {
+    new Request('https://mitek-1.bastilla-u6930438163.workers.dev/api/subagent/shadow/execute', {
       method: 'POST',
       headers: makeMutationHeaders(vmBody.replacementSession.token),
       body: JSON.stringify({ command: 'cloudflare_status' }),
@@ -279,14 +279,14 @@ test('Cloudflare Edge executes global sync, /root commands, chat commands, Earth
   assert.equal(subRes.status, 200);
   const subBody = (await subRes.json()) as { ok: boolean; execution: { output: string } };
   assert.equal(subBody.ok, true);
-  assert.ok(subBody.execution.output.includes('Cloudflare Pages Functions'));
+  assert.ok(subBody.execution.output.includes('Cloudflare Workers + Static Assets'));
   assert.ok(subBody.execution.output.includes('u6930438163-code/Mitek_1'));
 
   // 6. Verify state persisted into KV survives fresh isolate cold-start
   assert.ok(kv.store.size >= 1);
   resetCloudflareEdgeIsolateForTests();
   const coldStateRes = await handleCloudflareApiRequest(
-    new Request('https://shadow-lambda-os.pages.dev/api/state', {
+    new Request('https://mitek-1.bastilla-u6930438163.workers.dev/api/state', {
       method: 'GET',
       headers: { 'X-Shadow-Session': vmBody.replacementSession.token },
     }),

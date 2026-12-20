@@ -2041,14 +2041,15 @@ export function useLiveTransmission(
   const syncGithub = useCallback(
     async (
       direction: GithubSyncDirection = 'bidirectional',
-      commitMessage?: string
+      commitMessage?: string,
+      resolveConflicts: 'abort' | 'prefer_local' = 'abort'
     ): Promise<{ ok: boolean; status?: string; message?: string; error?: string }> => {
       setGithubSyncing(true);
       try {
         const res = await shieldFetch('/api/github/sync', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ direction, commitMessage }),
+          body: JSON.stringify({ direction, commitMessage, resolveConflicts }),
         });
         const data = await res.json();
         if (data?.state) {
@@ -2058,15 +2059,15 @@ export function useLiveTransmission(
           setErrorMessage(null);
           flashNotice(
             data.message ||
-              `Zsynchronizowano obustronnie repozytorium GitHub Project_linux_client (${direction}) + lustro RAID-1 Mitek_1`
+              `Zsynchronizowano obustronnie repozytorium GitHub Mitek_1 (${direction}) + lustro RAID-1`
           );
           return { ok: true, status: data.status, message: data.message };
         }
-        const err = data?.error || data?.message || 'Nie udało się zsynchronizować GitHub Project_linux_client.';
+        const err = data?.error || data?.message || 'Nie udało się zsynchronizować repozytorium GitHub Mitek_1.';
         setErrorMessage(err);
         return { ok: false, status: data?.status, message: data?.message, error: err };
       } catch {
-        const err = 'Błąd komunikacji z silnikiem synchronizacji GitHub Project_linux_client.';
+        const err = 'Błąd komunikacji z silnikiem synchronizacji GitHub Mitek_1.';
         setErrorMessage(err);
         return { ok: false, error: err };
       } finally {

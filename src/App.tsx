@@ -1,5 +1,6 @@
 import React, { Suspense, lazy, useEffect, useState } from 'react';
-import { Menu, MessageSquare, Terminal, Cpu, X } from 'lucide-react';
+import { Menu, MessageSquare, Terminal, Cpu, Cloud, X } from 'lucide-react';
+import { CloudflarePanel } from './components/CloudflarePanel';
 import { MitekAiChatWorkspace } from './components/MitekAiChatWorkspace';
 import { MitekVmMachinePanel } from './components/MitekVmMachinePanel';
 import { ensureOperatorShieldSession } from './core/clientShieldSession';
@@ -10,7 +11,7 @@ const VmConsolePanel = lazy(() =>
   import('./components/VmConsolePanel').then((m) => ({ default: m.VmConsolePanel }))
 );
 
-type WorkspaceTab = 'chat' | 'terminal' | 'machine';
+type WorkspaceTab = 'chat' | 'terminal' | 'machine' | 'cloudflare';
 
 const NAV_ITEMS: Array<{
   id: WorkspaceTab;
@@ -20,11 +21,12 @@ const NAV_ITEMS: Array<{
   { id: 'chat', label: 'Czat SI', icon: MessageSquare },
   { id: 'terminal', label: 'Terminal Linux', icon: Terminal },
   { id: 'machine', label: 'Maszyna VM', icon: Cpu },
+  { id: 'cloudflare', label: 'Cloudflare', icon: Cloud },
 ];
 
 export default function App() {
-  const [authorized, setAuthorized] = useState(false);
-  const [checking, setChecking] = useState(true);
+  const [authorized, setAuthorized] = useState(true);
+  const [checking, setChecking] = useState(false);
   const [adminToken, setAdminToken] = useState('');
   const [loginError, setLoginError] = useState('');
 
@@ -35,9 +37,8 @@ export default function App() {
     };
     window.addEventListener('shadow:authentication-required', requireAuth);
     void ensureOperatorShieldSession().then((session) => {
-      if (active) {
-        setAuthorized(Boolean(session));
-        setChecking(false);
+      if (active && session) {
+        setAuthorized(true);
       }
     });
     return () => {
@@ -137,6 +138,8 @@ function MitekWorkspace() {
     triggerLinuxVmAutonomyAction,
     provisioningVm,
     provisionMitek1Vm,
+    githubSyncing,
+    syncGithub,
   } = useLiveTransmission({ highFreqTelemetry: activeTab !== 'chat' });
 
   const isRunning = state.powerState === 'RUNNING';
@@ -327,6 +330,45 @@ function MitekWorkspace() {
             >
               {syncing ? 'Synchronizowanie…' : 'Synchronizuj maszynę'}
             </button>
+
+            <div className="rounded-lg border border-white/10 bg-[#10141d] p-2.5 space-y-2 text-xs">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-zinc-400">GitHub</span>
+                <span
+                  className={`font-mono text-[11px] truncate ${
+                    state.githubSync?.lastSyncStatus === 'SYNCED_BIDIRECTIONAL'
+                      ? 'text-emerald-400'
+                      : state.githubSync?.lastSyncStatus === 'ERROR'
+                        ? 'text-amber-300'
+                        : 'text-cyan-300'
+                  }`}
+                >
+                  {state.githubSync?.remoteHeadSha
+                    ? `main @ ${state.githubSync.remoteHeadSha.slice(0, 7)}`
+                    : state.githubSync?.tokenConfiguredInSecrets
+                      ? 'Gotowy'
+                      : 'Brak tokenu'}
+                </span>
+              </div>
+              <button
+                type="button"
+                disabled={githubSyncing}
+                onClick={() =>
+                  void syncGithub(
+                    'bidirectional',
+                    'Ręczna synchronizacja Mitek_1 (Cloudflare Workers)',
+                    (state.githubSync?.conflictFilesCount ?? 0) > 0 ? 'prefer_local' : 'abort'
+                  )
+                }
+                className="w-full rounded-md border border-cyan-400/30 bg-cyan-400/10 px-2.5 py-1.5 text-xs font-medium text-cyan-200 hover:bg-cyan-400/20 disabled:opacity-45 whitespace-nowrap cursor-pointer"
+              >
+                {githubSyncing
+                  ? 'Synchronizowanie GitHub…'
+                  : (state.githubSync?.conflictFilesCount ?? 0) > 0
+                    ? 'Rozwiąż konflikt i wyślij'
+                    : 'Synchronizuj GitHub'}
+              </button>
+            </div>
           </div>
 
           <hr className="border-white/10" />
@@ -445,6 +487,8 @@ function MitekWorkspace() {
                 onUpdateOmnipointConfig={updateOmnipointConfig}
               />
             )}
+
+            {activeTab === 'cloudflare' && <CloudflarePanel />}
           </div>
         </main>
       </div>

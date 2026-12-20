@@ -7,7 +7,7 @@ const deny={limit:async()=>({success:false})}
 import assert from 'node:assert/strict'
 // The deployment monitor and MCP refuse redirects before sending credentials.
 // On the pinned compatibility date workerd rejects this mode without the flag.
-for(const filename of ['wrangler.mitek.jsonc','wrangler.jsonc']) {
+for(const filename of ['wrangler.jsonc']) {
   const config=JSON.parse(readFileSync(new URL('../'+filename,import.meta.url),'utf8'))
   assert.ok(config.compatibility_flags.includes('fetch_redirect_error'))
   assert.deepEqual(config.triggers.crons,['*/5 * * * *'])

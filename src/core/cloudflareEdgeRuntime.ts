@@ -1,10 +1,9 @@
 /**
- * Shadow-λ OS · Cloudflare Workers & Pages Functions Pure Edge Runtime
+ * Shadow-λ OS · Cloudflare Workers Pure Edge Runtime
  *
  * Strictly Web-Standard (Fetch API, Web Crypto API, Request/Response/Headers) — zero Node-only imports.
- * Runs identically in:
- *   - Cloudflare Workers with Static Assets (worker/index.ts)
- *   - Cloudflare Pages Functions (functions/api/[[path]].ts & functions/ws/[[path]].ts)
+ * Runs exclusively on:
+ *   - Cloudflare Workers with Static Assets (worker/mitek.mjs -> worker/index.ts, wrangler.jsonc)
  *   - Node.js 22+ unit tests (src/core/cloudflareEdgeRuntime.test.ts)
  */
 
@@ -62,9 +61,6 @@ export interface CloudflareEdgeEnv {
   SHADOW_SESSION_SECRET?: string;
   GEMINI_API_KEY?: string;
   SHADOW_ENVIRONMENT?: string;
-  CF_PAGES?: string;
-  CF_PAGES_BRANCH?: string;
-  CF_PAGES_URL?: string;
 }
 
 export interface CloudflareSessionPayload {
@@ -522,7 +518,7 @@ function buildEdgeSubagentStatus(env: CloudflareEdgeEnv, state: VmTransmissionSt
     connected: Boolean(state.vmAgents?.some(v => v.agent === 'linux_shadow_si_vm' && v.status === 'online' && Date.now() - Date.parse(v.checkedAt) < 720000)),
     agentId: 'linux-vm-rhythm-subagent',
     agentName: 'Shadow Mitek',
-    runtime: env.CF_PAGES === '1' ? 'cloudflare-pages-functions' : 'cloudflare-workers-assets',
+    runtime: 'cloudflare-workers-assets',
     hostFqdn: lambda.earthSphereHost.hostFqdn,
     singularityPoint: lambda.earthSphereHost.singularityPoint,
     kvBound: Boolean(env.SHADOW_STATE_KV),
@@ -623,7 +619,7 @@ export async function handleCloudflareWebSocketUpgrade(
 }
 
 /**
- * Primary Fetch handler for all /api/* routes on Cloudflare Workers and Cloudflare Pages Functions.
+ * Primary Fetch handler for all /api/* routes on Cloudflare Workers.
  */
 export async function handleCloudflareApiRequest(
   request: Request,
@@ -647,7 +643,7 @@ export async function handleCloudflareApiRequest(
     return edgeJson({
       ok: true,
       runtime: 'cloudflare-edge',
-      platform: env.CF_PAGES === '1' ? 'cloudflare-pages' : 'cloudflare-workers',
+      platform: 'cloudflare-workers',
       environment: env.SHADOW_ENVIRONMENT || 'production',
       osName: lambda.osName,
       hostFqdn: lambda.earthSphereHost.hostFqdn,
@@ -998,7 +994,7 @@ export async function handleCloudflareApiRequest(
       summary = r.summary;
       texts.push(r.summary);
     } else if (/^(?:uname|kstatus|whoami|pwd|hostnamectl|cloudflare)/i.test(lower)) {
-      summary = `Shadow-λ OS Edge (${nextLambda.earthSphereHost.hostFqdn}) · kernel=${nextLambda.kernel.kernelRelease} · mode=${state.kernelRoot?.mode ?? 'UNRESTRICTED_KERNEL_ROOT'} · runtime=${env.CF_PAGES === '1' ? 'cloudflare-pages' : 'cloudflare-workers'}`;
+      summary = `Shadow-λ OS Edge (${nextLambda.earthSphereHost.hostFqdn}) · kernel=${nextLambda.kernel.kernelRelease} · mode=${state.kernelRoot?.mode ?? 'UNRESTRICTED_KERNEL_ROOT'} · runtime=cloudflare-workers`;
       texts.push(summary);
     } else {
       summary = 'Nieobsługiwane polecenie na Cloudflare. Nie wykonano polecenia na VM.';
@@ -1020,7 +1016,7 @@ export async function handleCloudflareApiRequest(
       prevState: prevStateSnapshot,
       nextState: nextBase,
       cwd: '/root',
-      executionContext: env.CF_PAGES === '1' ? 'Cloudflare Pages Edge' : 'Cloudflare Workers Edge',
+      executionContext: 'Cloudflare Workers Edge',
       nowIso,
     });
 
@@ -1297,8 +1293,8 @@ export async function handleCloudflareApiRequest(
 
     if (lower.includes('cloudflare') || lower === 'cf_status') {
       output = [
-        'Subagent Shadow · Status Cloudflare Workers & Pages:',
-        `- Środowisko: ${env.CF_PAGES === '1' ? 'Cloudflare Pages Functions' : 'Cloudflare Workers + Static Assets'}`,
+        'Subagent Shadow · Status Cloudflare Workers:',
+        '- Środowisko: Cloudflare Workers + Static Assets (wyłączny hosting)',
         `- Host Sfery Ziemi 0D: ${lambdaOs.earthSphereHost.hostFqdn} (${lambdaOs.earthSphereHost.singularityPoint})`,
         `- Repozytorium GitHub (auto Pull ⇄ Push): ${state.githubSync?.owner ?? 'u6930438163-code'}/${state.githubSync?.repoName ?? 'Mitek_1'}@${state.githubSync?.branch ?? 'main'}`,
         `- Tryb stealth: ${lambdaOs.earthSphereHost.stealthMode} · Obwód: ${lambdaOs.earthSphereHost.phantomCircuitId}`,

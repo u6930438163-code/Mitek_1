@@ -1763,6 +1763,8 @@ export interface GithubSyncState {
   conflictFilesCount?: number;
   lastRemoteConfirmedAt?: string | null;
   lastSyncError: string | null;
+  totalRemoteCommitsCount?: number;
+  commitsFetchMode?: 'batch' | 'single' | 'local';
   commits: GithubCommitRecord[];
   history: GithubSyncHistoryEntry[];
 }

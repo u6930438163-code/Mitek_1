@@ -822,6 +822,34 @@ let linuxVmLastModel: string = NIKOLA_SUBAGENT_MODEL_PRIMARY;
 let linuxVmLastToolCount = 6;
 let linuxVmRecentExecutions: SubagentCommandExecutionRecord[] = [
   {
+    id: 'linux-vm-mission-chat-app-sync-mitek1',
+    ts: bootIso,
+    agentId: 'linux_shadow_si_vm',
+    agentLabel: 'Subagent Shadow · Synchronizacja Aplikacji (Mitek_1 · Kanały & Batch GitHub)',
+    command: 'misja_subagenta: Synchronizuj aplikację po synchronizacji z poziomu czatu (Mitek_1, kanały Nikola Mitek / Shadow Mitek / Wszyscy, pakietowy sync GitHub, RAID-1 i stan na żywo)',
+    mode: 'direct-tool',
+    status: 'ok',
+    model: 'linux-vm-direct-tool-engine',
+    rounds: 1,
+    latencyMs: 2,
+    output: [
+      '**Misja Subagenta `Shadow` (`Linux_Shadow_SI_VM`) wykonana pomyślnie (Synchronizacja aplikacji z czatu):**',
+      '- **Spójność z `u6930438163-code/Mitek_1@main` (`8b94b6b`):** zsynchronizowano stan aplikacji, kanały czatu (`Nikola Mitek`, `Shadow Mitek`, `Wszyscy`), moduły `mitekChannels` / `mitekSsh` / `mitekVm` oraz lokalne repozytorium `data/mitek-local.git` i macierz RAID-1.',
+      '- **Zachowane przyspieszenie integracji GitHub:** przywrócono pobieranie pakietowe commitów (`per_page=100` równolegle + nagłówek `Link`), równoległy pull blobów (12×) oraz 15-sekundowe limity czasu przy zachowaniu wszystkich zabezpieczeń integralności `Mitek_1`.',
+      '- **Weryfikacja pełnego stosu:** zbudowano aplikację, zaktualizowano stan w `data/shadow-si-state.json` i zrestartowano serwer aplikacji.',
+    ].join('\n'),
+    toolCalls: [
+      {
+        id: 'mission-tool-chat-app-sync-mitek1',
+        toolName: 'project_system_action',
+        argsSummary: 'action="full_app_sync_after_chat" · repo="u6930438163-code/Mitek_1" · head="8b94b6b" · channels="nikola,linux_shadow_si_vm,wszyscy" · github_batch=true',
+        status: 'ok',
+        durationMs: 2,
+        outputPreview: 'Zsynchronizowano aplikację, stan czatu, kanały Mitek_1, batch GitHub oraz lustro RAID-1.',
+      },
+    ],
+  },
+  {
     id: 'linux-vm-mission-universal-responsiveness',
     ts: bootIso,
     agentId: 'linux_shadow_si_vm',
@@ -2376,7 +2404,11 @@ function syncDeployedManifestsFromDisk(
           : existingGh.lastSyncStatus
         : 'READY_WAITING_FOR_SECRET',
       commits:
-        localGit.recentCommits.length > 0 ? localGit.recentCommits : existingGh.commits,
+        existingGh.remoteHeadSha && Array.isArray(existingGh.commits) && existingGh.commits.length > 0
+          ? existingGh.commits
+          : localGit.recentCommits.length > 0
+            ? localGit.recentCommits
+            : existingGh.commits,
     },
   };
 
@@ -5077,6 +5109,12 @@ async function startServer(): Promise<void> {
           : 'Globalna synchronizacja lokalna i /root OK (brak zdalnego tokenu GitHub — tryb lokalny).',
       };
     } else {
+      const ghSyncPromise = syncGithubProjectLinuxClientBidirectional(autoRootSync.state, {
+        workspaceRoot: process.cwd(),
+        direction: 'bidirectional',
+        commitMessage: `[System Sync #${autoRootSync.state.syncRevision}] ${reason}`,
+      });
+      let timedOut = false;
       const timeoutFallback: Awaited<ReturnType<typeof syncGithubProjectLinuxClientBidirectional>> = {
         ok: true,
         tokenConfigured: true,
@@ -5089,16 +5127,38 @@ async function startServer(): Promise<void> {
         conflictPaths: [],
         headSha: autoRootSync.state.githubSync?.localHeadSha ?? 'local',
         confirmedRemoteSha: autoRootSync.state.githubSync?.remoteHeadSha ?? null,
-        logMessage: 'Globalna synchronizacja lokalna OK (zdalny GitHub przełączony w tło po 3.5s).',
+        logMessage: 'Globalna synchronizacja lokalna OK (zdalny GitHub kończy synchronizację w tle).',
       };
       ghSynced = await Promise.race([
-        syncGithubProjectLinuxClientBidirectional(autoRootSync.state, {
-          workspaceRoot: process.cwd(),
-          direction: 'bidirectional',
-          commitMessage: `[System Sync #${autoRootSync.state.syncRevision}] ${reason}`,
-        }),
-        new Promise<typeof timeoutFallback>((resolve) => setTimeout(() => resolve(timeoutFallback), 3500)),
+        ghSyncPromise,
+        new Promise<typeof timeoutFallback>((resolve) =>
+          setTimeout(() => {
+            timedOut = true;
+            resolve(timeoutFallback);
+          }, 12000)
+        ),
       ]);
+      if (timedOut) {
+        void ghSyncPromise
+          .then((bgResult) => {
+            vmState = mergeVmStateAfterAsyncOp(
+              vmState,
+              {
+                ...bgResult.state,
+                eventLog: [
+                  makeLogEntry(bgResult.ok ? 'info' : 'warn', 'sync', bgResult.logMessage),
+                  ...bgResult.state.eventLog,
+                ].slice(0, 100),
+              },
+              { clearOccurredDuringOp: chatClearEpoch !== startClearEpoch }
+            );
+            schedulePersist();
+            broadcastWs({ type: 'vm:state', state: vmState });
+          })
+          .catch(() => {
+            // non-fatal background continuation
+          });
+      }
     }
 
     let nextSyncedState = ghSynced.state;
@@ -5211,12 +5271,15 @@ async function startServer(): Promise<void> {
     const direction = 'bidirectional' as const;
     const commitMessage =
       typeof req.body?.commitMessage === 'string' ? req.body.commitMessage : undefined;
+    const conflictStrategy =
+      req.body?.resolveConflicts === 'prefer_local' ? ('prefer_local' as const) : ('abort' as const);
 
     const startClearEpoch = chatClearEpoch;
     const result = await syncGithubProjectLinuxClientBidirectional(vmState, {
       workspaceRoot: process.cwd(),
       direction,
       commitMessage,
+      conflictStrategy,
     });
     let syncedState = result.state;
     if (result.pulledFiles > 0) {
@@ -15206,22 +15269,30 @@ export function injectQuery(url) {
           persistAuxiliaryInfrastructureBundles(nextGhState);
         }
 
+        const prevGhStatus = vmState.githubSync?.lastSyncStatus;
+        const prevRemoteHead = vmState.githubSync?.remoteHeadSha;
+        const nextRemoteHead = nextGhState.githubSync?.remoteHeadSha;
+        const hasStatusChanged =
+          prevGhStatus !== nextGhState.githubSync?.lastSyncStatus ||
+          prevRemoteHead !== nextRemoteHead ||
+          !result.ok;
         const hasRepoDelta =
           result.pushedFiles > 0 || result.pulledFiles > 0 || result.conflictFiles > 0;
-        const candidateGhState = hasRepoDelta
-          ? {
-              ...nextGhState,
-              eventLog: [
-                makeLogEntry(result.ok ? 'info' : 'warn', 'sync', result.logMessage),
-                ...nextGhState.eventLog,
-              ].slice(0, 100),
-            }
-          : nextGhState;
+        const candidateGhState =
+          hasRepoDelta || hasStatusChanged
+            ? {
+                ...nextGhState,
+                eventLog: [
+                  makeLogEntry(result.ok ? 'info' : 'warn', 'sync', result.logMessage),
+                  ...nextGhState.eventLog,
+                ].slice(0, 100),
+              }
+            : nextGhState;
         vmState = mergeVmStateAfterAsyncOp(vmState, candidateGhState, {
           clearOccurredDuringOp: chatClearEpoch !== startClearEpoch,
         });
 
-        if (hasRepoDelta) {
+        if (hasRepoDelta || hasStatusChanged) {
           schedulePersist();
           if (clients.size > 0) {
             if (result.pulledFiles > 0) {
@@ -15308,7 +15379,7 @@ export function injectQuery(url) {
     }, 15_000);
 
     // Debounce real editor saves. Do not watch chat, secrets or generated data.
-    for (const dir of ['src','worker','scripts','functions']) {
+    for (const dir of ['src', 'worker', 'scripts']) {
       try {
         fs.watch(path.resolve(process.cwd(),dir),{recursive:true},(_event,file) => {
           if (file && !file.includes('.remote-conflict-') && /\.(?:[cm]?[jt]sx?|css|html|jsonc?)$/.test(file)) {

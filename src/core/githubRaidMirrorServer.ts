@@ -41,7 +41,6 @@ const TRACKED_ROOT_FILES = [
   'tsconfig.json',
   'vite.config.ts',
   'wrangler.jsonc',
-  'wrangler.mitek.jsonc',
   'cloudflareClient.ts',
   'cloudflareClient.test.mjs',
 ];
@@ -52,7 +51,6 @@ const TRACKED_DIRECTORIES = [
   'linux_shadow_si_vm',
   '.github',
   'worker',
-  'functions',
   'public',
 ];
 
@@ -195,6 +193,170 @@ let historySeq = 1;
 function nextHistoryId(prefix: string): string {
   historySeq += 1;
   return `${prefix}-${Date.now().toString(36)}-${historySeq.toString(36)}`;
+}
+
+const DEFAULT_GITHUB_HTTP_TIMEOUT_MS = 15_000;
+const BLOB_PULL_CONCURRENCY = 12;
+const COMMITS_BATCH_PER_PAGE = 100;
+const COMMITS_MAX_PARALLEL_PAGES = 4;
+
+async function fetchWithTimeout(
+  fetchFn: typeof fetch,
+  url: string,
+  init: RequestInit = {},
+  timeoutMs = DEFAULT_GITHUB_HTTP_TIMEOUT_MS
+): Promise<Response> {
+  const controller = new AbortController();
+  const timer = setTimeout(
+    () => controller.abort(new Error(`GitHub API timeout (${timeoutMs}ms): ${url}`)),
+    timeoutMs
+  );
+  try {
+    return await fetchFn(url, {
+      ...init,
+      signal: init.signal ?? controller.signal,
+    });
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+interface RawGithubCommitItem {
+  sha?: string;
+  commit?: {
+    message?: string;
+    author?: { name?: string; date?: string };
+    committer?: { name?: string; date?: string };
+  };
+  files?: Array<unknown>;
+}
+
+function parseLinkLastPage(linkHeader: string | null): number | null {
+  if (!linkHeader) return null;
+  const match = linkHeader.match(/[?&]page=(\d+)[^>]*>;\s*rel="last"/i);
+  if (!match) return null;
+  const parsed = Number.parseInt(match[1], 10);
+  return Number.isFinite(parsed) && parsed > 0 ? parsed : null;
+}
+
+function mapRawCommitList(
+  list: RawGithubCommitItem[],
+  nowIso: string
+): GithubCommitRecord[] {
+  return list
+    .map((c) => ({
+      sha: c.sha || '',
+      message: c.commit?.message || '',
+      author: c.commit?.author?.name || c.commit?.committer?.name || 'GitHub',
+      ts: c.commit?.author?.date || c.commit?.committer?.date || nowIso,
+      direction: 'remote-pull' as const,
+      filesCount: Array.isArray(c.files) ? c.files.length : 1,
+    }))
+    .filter((c) => c.sha);
+}
+
+export async function fetchRemoteCommitsBatch(params: {
+  repoUrl: string;
+  branch: string;
+  headers: Record<string, string>;
+  fetchFn: typeof fetch;
+  nowIso: string;
+  maxPages?: number;
+  maxStoredCommits?: number;
+  timeoutMs?: number;
+}): Promise<{ commits: GithubCommitRecord[]; totalCount: number }> {
+  const {
+    repoUrl,
+    branch,
+    headers,
+    fetchFn,
+    nowIso,
+    maxPages = COMMITS_MAX_PARALLEL_PAGES,
+    maxStoredCommits = 100,
+    timeoutMs = DEFAULT_GITHUB_HTTP_TIMEOUT_MS,
+  } = params;
+
+  const branchParam = encodeURIComponent(branch);
+  const firstRes = await fetchWithTimeout(
+    fetchFn,
+    `${repoUrl}/commits?sha=${branchParam}&per_page=${COMMITS_BATCH_PER_PAGE}&page=1`,
+    { method: 'GET', headers },
+    timeoutMs
+  );
+  if (!firstRes.ok) {
+    return { commits: [], totalCount: 0 };
+  }
+  const firstRaw = (await firstRes.json()) as RawGithubCommitItem[] | RawGithubCommitItem;
+  const firstList = Array.isArray(firstRaw) ? firstRaw : firstRaw?.sha ? [firstRaw] : [];
+  if (firstList.length === 0) {
+    return { commits: [], totalCount: 0 };
+  }
+
+  const lastPage = parseLinkLastPage(firstRes.headers.get('link')) ?? 1;
+  if (lastPage <= 1) {
+    const mapped = mapRawCommitList(firstList, nowIso);
+    return {
+      commits: mapped.slice(0, maxStoredCommits),
+      totalCount: mapped.length,
+    };
+  }
+
+  const pagesToFetch: number[] = [];
+  const upperParallel = Math.min(lastPage, Math.max(1, maxPages));
+  for (let p = 2; p <= upperParallel; p += 1) {
+    pagesToFetch.push(p);
+  }
+  const needLastPageProbe = lastPage > upperParallel;
+  if (needLastPageProbe) {
+    pagesToFetch.push(lastPage);
+  }
+
+  const pageResults = await Promise.all(
+    pagesToFetch.map(async (pageNum) => {
+      try {
+        const res = await fetchWithTimeout(
+          fetchFn,
+          `${repoUrl}/commits?sha=${branchParam}&per_page=${COMMITS_BATCH_PER_PAGE}&page=${pageNum}`,
+          { method: 'GET', headers },
+          timeoutMs
+        );
+        if (!res.ok) return { pageNum, list: [] as RawGithubCommitItem[] };
+        const json = (await res.json()) as RawGithubCommitItem[];
+        return { pageNum, list: Array.isArray(json) ? json : [] };
+      } catch {
+        return { pageNum, list: [] as RawGithubCommitItem[] };
+      }
+    })
+  );
+
+  const combinedRaw: RawGithubCommitItem[] = [...firstList];
+  let lastPageLength: number | null = null;
+  for (const item of pageResults) {
+    if (item.pageNum === lastPage) {
+      lastPageLength = item.list.length;
+    }
+    if (!needLastPageProbe || item.pageNum !== lastPage) {
+      combinedRaw.push(...item.list);
+    }
+  }
+
+  const seen = new Set<string>();
+  const deduped: GithubCommitRecord[] = [];
+  for (const rec of mapRawCommitList(combinedRaw, nowIso)) {
+    if (seen.has(rec.sha)) continue;
+    seen.add(rec.sha);
+    deduped.push(rec);
+  }
+
+  const totalCount =
+    lastPageLength !== null
+      ? (lastPage - 1) * COMMITS_BATCH_PER_PAGE + lastPageLength
+      : Math.max(deduped.length, lastPage * COMMITS_BATCH_PER_PAGE);
+
+  return {
+    commits: deduped.slice(0, maxStoredCommits),
+    totalCount,
+  };
 }
 
 let githubSyncQueueTail: Promise<void> = Promise.resolve();
@@ -839,6 +1001,9 @@ export interface GithubSyncExecutionOptions {
   commitMessage?: string;
   fetchImpl?: typeof fetch;
   tokenOverride?: string | null;
+  allowPublicReadWithoutToken?: boolean;
+  conflictStrategy?: 'abort' | 'prefer_local';
+  httpTimeoutMs?: number;
   nowIso?: string;
 }
 
@@ -863,7 +1028,46 @@ const PURGED_LEGACY_SYNC_PATHS = new Set<string>([
   'src/core/dualWorldMirror.test.ts',
   'src/core/earthSolarDefensePlan.ts',
   'src/core/earthSolarDefensePlan.test.ts',
+  'wrangler.mitek.jsonc',
+  'functions/api/[[path]].ts',
+  'functions/ws/[[path]].ts',
 ]);
+
+function cleanupRemoteConflictCopies(workspaceRoot: string): void {
+  const walk = (relDir: string, depth = 0) => {
+    if (depth > 5) return;
+    const safeDir = relDir ? resolveSafeProjectPath(workspaceRoot, relDir) : { ok: true as const, fullPath: path.resolve(workspaceRoot) };
+    if (!safeDir.ok) return;
+    let entries: fs.Dirent[];
+    try {
+      if (fs.lstatSync(safeDir.fullPath).isSymbolicLink()) return;
+      entries = fs.readdirSync(safeDir.fullPath, { withFileTypes: true });
+    } catch {
+      return;
+    }
+    for (const entry of entries) {
+      if (entry.name === 'node_modules' || entry.name === '.git' || entry.name === 'dist' || entry.name === 'data') {
+        continue;
+      }
+      const childRel = relDir ? `${relDir}/${entry.name}` : entry.name;
+      if (entry.isDirectory()) {
+        walk(childRel, depth + 1);
+      } else if (entry.isFile() && /\.remote-conflict-/i.test(entry.name)) {
+        const safeFile = resolveSafeProjectPath(workspaceRoot, childRel);
+        if (safeFile.ok) {
+          try {
+            if (!fs.lstatSync(safeFile.fullPath).isSymbolicLink()) {
+              fs.unlinkSync(safeFile.fullPath);
+            }
+          } catch {
+            // ignore non-fatal cleanup error
+          }
+        }
+      }
+    }
+  };
+  walk('', 0);
+}
 
 async function pullRemoteTreeWithConflictMerge(params: {
   workspaceRoot: string;
@@ -873,6 +1077,8 @@ async function pullRemoteTreeWithConflictMerge(params: {
   fetchFn: typeof fetch;
   prevBlobs: Record<string, string> | null;
   prevCanonicalBlobs?: Record<string, string> | null;
+  conflictStrategy?: 'abort' | 'prefer_local';
+  timeoutMs?: number;
 }): Promise<{
   pulledFiles: number;
   pulledPaths: string[];
@@ -880,16 +1086,28 @@ async function pullRemoteTreeWithConflictMerge(params: {
   conflictPaths: string[];
   remoteBlobShaByPath: Map<string, string>;
 }> {
-  const { workspaceRoot, repoUrl, remoteHeadSha, headers, fetchFn, prevBlobs, prevCanonicalBlobs } = params;
+  const {
+    workspaceRoot,
+    repoUrl,
+    remoteHeadSha,
+    headers,
+    fetchFn,
+    prevBlobs,
+    prevCanonicalBlobs,
+    conflictStrategy = 'abort',
+    timeoutMs = DEFAULT_GITHUB_HTTP_TIMEOUT_MS,
+  } = params;
   const remoteBlobShaByPath = new Map<string, string>();
   let pulledFiles = 0;
   const pulledPaths: string[] = [];
   let conflictFiles = 0;
   const conflictPaths: string[] = [];
 
-  const treeRes = await fetchFn(
+  const treeRes = await fetchWithTimeout(
+    fetchFn,
     `${repoUrl}/git/trees/${encodeURIComponent(remoteHeadSha)}?recursive=1`,
-    { method: 'GET', headers }
+    { method: 'GET', headers },
+    timeoutMs
   );
   if (!treeRes.ok) {
     throw new Error('Nie można pobrać drzewa main. Zapis wstrzymany.');
@@ -904,6 +1122,20 @@ async function pullRemoteTreeWithConflictMerge(params: {
   const snapshot = collectTrackedWorkspaceFiles(workspaceRoot);
   const localByPath = new Map(snapshot.files.map((f) => [f.relativePath, f]));
   const treeItems = Array.isArray(treeData.tree) ? treeData.tree : [];
+
+  interface PendingBlobDownload {
+    sha: string;
+    relativePath: string;
+    fullPath: string;
+    existingLocal: TrackedWorkspaceFile | undefined;
+    diskSha256: string | null;
+    isCanonicalManifest: boolean;
+    prevCanonicalSha: string | undefined;
+    localChangedOnlyTimestamps: boolean;
+    writeAsConflictBackup: boolean;
+  }
+
+  const pendingDownloads: PendingBlobDownload[] = [];
 
   for (const item of treeItems) {
     if (item.type !== 'blob' || !item.path || !item.sha) continue;
@@ -958,6 +1190,10 @@ async function pullRemoteTreeWithConflictMerge(params: {
     );
 
     let writeAsConflictBackup = false;
+    if (existingLocal && conflictStrategy === 'prefer_local') {
+      // Explicit operator conflict resolution: preserve local workspace version and push forward on top of main (force:false).
+      continue;
+    }
     if (existingLocal && prevBlobs) {
       const prevLocalGitSha = prevBlobs[safe.relativePath];
       if (!prevLocalGitSha) {
@@ -977,64 +1213,92 @@ async function pullRemoteTreeWithConflictMerge(params: {
       writeAsConflictBackup = true;
     }
 
-    const blobRes = await fetchFn(
-      `${repoUrl}/git/blobs/${encodeURIComponent(item.sha)}`,
-      { method: 'GET', headers }
+    pendingDownloads.push({
+      sha: item.sha,
+      relativePath: safe.relativePath,
+      fullPath: safe.fullPath,
+      existingLocal,
+      diskSha256,
+      isCanonicalManifest,
+      prevCanonicalSha,
+      localChangedOnlyTimestamps,
+      writeAsConflictBackup,
+    });
+  }
+
+  // Fetch required remote blobs in bounded parallel batches (12x) while enforcing strict SHA-1 & UTF-8 integrity checks
+  for (let i = 0; i < pendingDownloads.length; i += BLOB_PULL_CONCURRENCY) {
+    const chunk = pendingDownloads.slice(i, i + BLOB_PULL_CONCURRENCY);
+    const fetchedChunk = await Promise.all(
+      chunk.map(async (entry) => {
+        const blobRes = await fetchWithTimeout(
+          fetchFn,
+          `${repoUrl}/git/blobs/${encodeURIComponent(entry.sha)}`,
+          { method: 'GET', headers },
+          timeoutMs
+        );
+        if (!blobRes.ok) throw new Error('Nie można odczytać zdalnego pliku. Zapis wstrzymany.');
+        const blobData = (await blobRes.json()) as { content?: string; encoding?: string };
+        if (typeof blobData.content !== 'string') throw new Error('Niekompletna odpowiedź GitHub.');
+
+        const decodedBuf =
+          blobData.encoding === 'base64'
+            ? Buffer.from(blobData.content.replace(/\n/g, ''), 'base64')
+            : Buffer.from(blobData.content, 'utf8');
+        if (computeGitBlobSha1Buffer(decodedBuf) !== entry.sha) {
+          throw new Error('Niezgodna zawartość pliku GitHub.');
+        }
+        const decoded = new TextDecoder('utf-8', { fatal: true }).decode(decodedBuf);
+        return { entry, decodedBuf, decoded };
+      })
     );
-    if (!blobRes.ok) throw new Error('Nie można odczytać zdalnego pliku. Zapis wstrzymany.');
-    const blobData = (await blobRes.json()) as { content?: string; encoding?: string };
-    if (typeof blobData.content !== 'string') throw new Error('Niekompletna odpowiedź GitHub.');
 
-    const decodedBuf =
-      blobData.encoding === 'base64'
-        ? Buffer.from(blobData.content.replace(/\n/g, ''), 'base64')
-        : Buffer.from(blobData.content, 'utf8');
-    if (computeGitBlobSha1Buffer(decodedBuf) !== item.sha) throw new Error('Niezgodna zawartość pliku GitHub.');
-    const decoded = new TextDecoder('utf-8',{fatal:true}).decode(decodedBuf);
+    for (const { entry, decodedBuf, decoded } of fetchedChunk) {
+      const remoteSha256 = crypto.createHash('sha256').update(decodedBuf).digest('hex');
+      let writeAsConflictBackup = entry.writeAsConflictBackup;
 
-    const remoteSha256 = crypto.createHash('sha256').update(decodedBuf).digest('hex');
+      if (entry.isCanonicalManifest && entry.existingLocal) {
+        const remoteCanonicalSha = computeCanonicalFileSha256(entry.relativePath, decoded);
+        if (remoteCanonicalSha === entry.existingLocal.canonicalSha256) {
+          // Both versions are canonically identical (only volatile timestamps/metrics differ) -> skip cleanly
+          continue;
+        }
+        if (
+          entry.prevCanonicalSha &&
+          entry.existingLocal.canonicalSha256 !== entry.prevCanonicalSha &&
+          remoteCanonicalSha !== entry.prevCanonicalSha
+        ) {
+          writeAsConflictBackup = true;
+        } else if (entry.localChangedOnlyTimestamps && entry.prevCanonicalSha && remoteCanonicalSha !== entry.prevCanonicalSha) {
+          writeAsConflictBackup = false;
+        } else if (entry.existingLocal.canonicalSha256 !== entry.prevCanonicalSha && remoteCanonicalSha === entry.prevCanonicalSha) {
+          // Only local changed canonically -> keep local and push in Phase B
+          continue;
+        }
+      }
 
-    if (isCanonicalManifest && existingLocal) {
-      const remoteCanonicalSha = computeCanonicalFileSha256(safe.relativePath, decoded);
-      if (remoteCanonicalSha === existingLocal.canonicalSha256) {
-        // Both versions are canonically identical (only volatile timestamps/metrics differ) -> skip cleanly
+      if (writeAsConflictBackup) {
+        const backupRel = buildConflictCopyRelativePath(entry.relativePath, remoteHeadSha);
+        const backupSafe = resolveSafeProjectPath(workspaceRoot, backupRel);
+        if (!backupSafe.ok) throw Error('Nie można bezpiecznie zapisać kopii konfliktu. Wstrzymano push.');
+        fs.mkdirSync(path.dirname(backupSafe.fullPath), { recursive: true });
+        // Repeated polls must not overwrite an operator's resolution or follow a link.
+        try {
+          fs.writeFileSync(backupSafe.fullPath, decodedBuf, { flag: 'wx' });
+        } catch (error) {
+          if ((error as NodeJS.ErrnoException).code !== 'EEXIST') throw error;
+        }
+        conflictFiles += 1;
+        conflictPaths.push(backupRel);
         continue;
       }
-      if (
-        prevCanonicalSha &&
-        existingLocal.canonicalSha256 !== prevCanonicalSha &&
-        remoteCanonicalSha !== prevCanonicalSha
-      ) {
-        writeAsConflictBackup = true;
-      } else if (localChangedOnlyTimestamps && prevCanonicalSha && remoteCanonicalSha !== prevCanonicalSha) {
-        writeAsConflictBackup = false;
-      } else if (existingLocal.canonicalSha256 !== prevCanonicalSha && remoteCanonicalSha === prevCanonicalSha) {
-        // Only local changed canonically -> keep local and push in Phase B
-        continue;
-      }
-    }
 
-    if (writeAsConflictBackup) {
-      const backupRel = buildConflictCopyRelativePath(safe.relativePath, remoteHeadSha);
-      const backupSafe = resolveSafeProjectPath(workspaceRoot, backupRel);
-      if (!backupSafe.ok) throw Error('Nie można bezpiecznie zapisać kopii konfliktu. Wstrzymano push.');
-      fs.mkdirSync(path.dirname(backupSafe.fullPath), { recursive: true });
-      // Repeated polls must not overwrite an operator's resolution or follow a link.
-      try {
-        fs.writeFileSync(backupSafe.fullPath, decodedBuf, { flag: 'wx' });
-      } catch (error) {
-        if ((error as NodeJS.ErrnoException).code !== 'EEXIST') throw error;
+      if (!entry.diskSha256 || entry.diskSha256 !== remoteSha256) {
+        fs.mkdirSync(path.dirname(entry.fullPath), { recursive: true });
+        fs.writeFileSync(entry.fullPath, decodedBuf);
+        pulledFiles += 1;
+        pulledPaths.push(entry.relativePath);
       }
-      conflictFiles += 1;
-      conflictPaths.push(backupRel);
-      continue;
-    }
-
-    if (!diskSha256 || diskSha256 !== remoteSha256) {
-      fs.mkdirSync(path.dirname(safe.fullPath), { recursive: true });
-      fs.writeFileSync(safe.fullPath, decodedBuf);
-      pulledFiles += 1;
-      pulledPaths.push(safe.relativePath);
     }
   }
 
@@ -1047,28 +1311,53 @@ async function createGithubTreeAndCommit(params: {
   fetchFn: typeof fetch;
   remoteHeadSha: string | null;
   changedFiles: TrackedWorkspaceFile[];
+  deletedPaths?: string[];
   commitMsg: string;
+  timeoutMs?: number;
 }): Promise<string> {
-  const { repoUrl, headers, fetchFn, remoteHeadSha, changedFiles, commitMsg } = params;
+  const {
+    repoUrl,
+    headers,
+    fetchFn,
+    remoteHeadSha,
+    changedFiles,
+    deletedPaths = [],
+    commitMsg,
+    timeoutMs = DEFAULT_GITHUB_HTTP_TIMEOUT_MS,
+  } = params;
+  const deletionEntries = deletedPaths.map((p) => ({
+    path: p,
+    mode: '100644' as const,
+    type: 'blob' as const,
+    sha: null,
+  }));
   let createdTreeSha: string | null = null;
 
   if (
     changedFiles.length <= 35 &&
     changedFiles.reduce((s, f) => s + f.sizeBytes, 0) < 900_000
   ) {
-    const inlineTreeRes = await fetchFn(`${repoUrl}/git/trees`, {
-      method: 'POST',
-      headers,
-      body: JSON.stringify({
-        ...(remoteHeadSha ? { base_tree: remoteHeadSha } : {}),
-        tree: changedFiles.map((file) => ({
-          path: file.relativePath,
-          mode: '100644' as const,
-          type: 'blob' as const,
-          content: file.content,
-        })),
-      }),
-    });
+    const inlineTreeRes = await fetchWithTimeout(
+      fetchFn,
+      `${repoUrl}/git/trees`,
+      {
+        method: 'POST',
+        headers,
+        body: JSON.stringify({
+          ...(remoteHeadSha ? { base_tree: remoteHeadSha } : {}),
+          tree: [
+            ...changedFiles.map((file) => ({
+              path: file.relativePath,
+              mode: '100644' as const,
+              type: 'blob' as const,
+              content: file.content,
+            })),
+            ...deletionEntries,
+          ],
+        }),
+      },
+      timeoutMs
+    );
     if (!inlineTreeRes.ok) {
       const errText = await inlineTreeRes.text();
       throw new Error(
@@ -1084,19 +1373,24 @@ async function createGithubTreeAndCommit(params: {
       type: 'blob';
       sha: string;
     }> = [];
-    const batchSize = 10;
+    const batchSize = 12;
     for (let i = 0; i < changedFiles.length; i += batchSize) {
       const chunk = changedFiles.slice(i, i + batchSize);
       const createdChunk = await Promise.all(
         chunk.map(async (file) => {
-          const bRes = await fetchFn(`${repoUrl}/git/blobs`, {
-            method: 'POST',
-            headers,
-            body: JSON.stringify({
-              content: Buffer.from(file.content, 'utf8').toString('base64'),
-              encoding: 'base64',
-            }),
-          });
+          const bRes = await fetchWithTimeout(
+            fetchFn,
+            `${repoUrl}/git/blobs`,
+            {
+              method: 'POST',
+              headers,
+              body: JSON.stringify({
+                content: Buffer.from(file.content, 'utf8').toString('base64'),
+                encoding: 'base64',
+              }),
+            },
+            timeoutMs
+          );
           if (!bRes.ok) {
             const errText = await bRes.text();
             throw new Error(
@@ -1118,14 +1412,19 @@ async function createGithubTreeAndCommit(params: {
       blobEntries.push(...createdChunk);
     }
 
-    const batchTreeRes = await fetchFn(`${repoUrl}/git/trees`, {
-      method: 'POST',
-      headers,
-      body: JSON.stringify({
-        ...(remoteHeadSha ? { base_tree: remoteHeadSha } : {}),
-        tree: blobEntries,
-      }),
-    });
+    const batchTreeRes = await fetchWithTimeout(
+      fetchFn,
+      `${repoUrl}/git/trees`,
+      {
+        method: 'POST',
+        headers,
+        body: JSON.stringify({
+          ...(remoteHeadSha ? { base_tree: remoteHeadSha } : {}),
+          tree: [...blobEntries, ...deletionEntries],
+        }),
+      },
+      timeoutMs
+    );
     if (!batchTreeRes.ok) {
       const errText = await batchTreeRes.text();
       throw new Error(
@@ -1140,15 +1439,20 @@ async function createGithubTreeAndCommit(params: {
     throw new Error('GitHub API nie zwróciło SHA drzewa (/git/trees).');
   }
 
-  const createCommitRes = await fetchFn(`${repoUrl}/git/commits`, {
-    method: 'POST',
-    headers,
-    body: JSON.stringify({
-      message: commitMsg,
-      tree: createdTreeSha,
-      ...(remoteHeadSha ? { parents: [remoteHeadSha] } : { parents: [] }),
-    }),
-  });
+  const createCommitRes = await fetchWithTimeout(
+    fetchFn,
+    `${repoUrl}/git/commits`,
+    {
+      method: 'POST',
+      headers,
+      body: JSON.stringify({
+        message: commitMsg,
+        tree: createdTreeSha,
+        ...(remoteHeadSha ? { parents: [remoteHeadSha] } : { parents: [] }),
+      }),
+    },
+    timeoutMs
+  );
   if (!createCommitRes.ok) {
     const errText = await createCommitRes.text();
     throw new Error(
@@ -1213,9 +1517,52 @@ export async function syncGithubProjectLinuxClientBidirectional(
       lastSyncedManifestBefore.canonicalStateSha256 !== snapshotInitial.canonicalStateSha256;
 
     const localGit = ensureLocalGitRepository(workspaceRoot, commitMsg);
+    const httpTimeoutMs = options.httpTimeoutMs ?? DEFAULT_GITHUB_HTTP_TIMEOUT_MS;
     const ownerBase = DEFAULT_GITHUB_OWNER;
 
     if (!tokenConfigured || !token) {
+      let publicRemoteHeadSha: string | null = null;
+      let publicCommits: GithubCommitRecord[] = [];
+      let publicTotalCommitsCount = 0;
+
+      const allowPublicRead =
+        options.allowPublicReadWithoutToken !== false && !state.localLockdown?.active;
+
+      if (allowPublicRead) {
+        const publicHeaders: Record<string, string> = {
+          Accept: 'application/vnd.github+json',
+          'X-GitHub-Api-Version': '2022-11-28',
+          'User-Agent': 'Linux-Shadow-SI-VM-Project-Linux-Client-Sync',
+        };
+        const publicRepoUrl = `https://api.github.com/repos/${encodeURIComponent(ownerBase)}/${encodeURIComponent(repoName)}`;
+        try {
+          const [refRes, batch] = await Promise.all([
+            fetchWithTimeout(
+              fetchFn,
+              `${publicRepoUrl}/git/ref/heads/${encodeURIComponent(branch)}`,
+              { method: 'GET', headers: publicHeaders, redirect: 'error' },
+              httpTimeoutMs
+            ),
+            fetchRemoteCommitsBatch({
+              repoUrl: publicRepoUrl,
+              branch,
+              headers: publicHeaders,
+              fetchFn,
+              nowIso,
+              timeoutMs: httpTimeoutMs,
+            }),
+          ]);
+          if (refRes.ok) {
+            const refData = (await refRes.json()) as { object?: { sha?: string } };
+            publicRemoteHeadSha = refData?.object?.sha ?? null;
+          }
+          publicCommits = batch.commits;
+          publicTotalCommitsCount = batch.totalCount;
+        } catch {
+          // Best-effort public batch status check when token is absent
+        }
+      }
+
       const raidSynced = localChangedSinceSync
         ? syncRaid1MirrorToMitek1OnDisk(
             state,
@@ -1225,7 +1572,10 @@ export async function syncGithubProjectLinuxClientBidirectional(
           )
         : { state };
 
-      const summary = `[GitHub ${ownerBase}/${repoName} · Oczekuje na połączenie/GITHUB_TOKEN] Zaktualizowano lokalny stan Git (${localGit.headSha}, ${localGit.trackedCount} plików). Synchronizacja zdalna pozostaje w stanie PENDING_REMOTE.`;
+      const shortPublicSha = publicRemoteHeadSha ? publicRemoteHeadSha.slice(0, 7) : null;
+      const summary = shortPublicSha
+        ? `[GitHub ${ownerBase}/${repoName}@${branch} · Odczyt pakietowy OK, Push wymaga GITHUB_TOKEN] Potwierdzono zdalny HEAD ${shortPublicSha} (${publicTotalCommitsCount || publicCommits.length} commitów). Zaktualizowano lokalny stan Git (${localGit.headSha}, ${localGit.trackedCount} plików).`
+        : `[GitHub ${ownerBase}/${repoName} · Oczekuje na połączenie/GITHUB_TOKEN] Zaktualizowano lokalny stan Git (${localGit.headSha}, ${localGit.trackedCount} plików). Synchronizacja zdalna pozostaje w stanie PENDING_REMOTE.`;
 
       const entry: GithubSyncHistoryEntry = {
         id: nextHistoryId('gh-sync'),
@@ -1236,7 +1586,7 @@ export async function syncGithubProjectLinuxClientBidirectional(
         branch,
         pulledFiles: 0,
         pushedFiles: 0,
-        headSha: localGit.headSha,
+        headSha: shortPublicSha || localGit.headSha,
         raidMirrored: true,
         summary,
       };
@@ -1254,13 +1604,20 @@ export async function syncGithubProjectLinuxClientBidirectional(
         localGitInitialized: true,
         localGitDir: localGit.gitDir,
         localHeadSha: localGit.headSha,
+        remoteHeadSha: shortPublicSha ?? currentGh.remoteHeadSha,
+        lastRemoteConfirmedAt: shortPublicSha ? nowIso : currentGh.lastRemoteConfirmedAt,
         trackedFilesCount: localGit.trackedCount,
         lastSyncAt: nowIso,
         lastSyncStatus: 'READY_WAITING_FOR_SECRET',
         syncPhase: 'PENDING_REMOTE',
         conflictFilesCount: 0,
         lastSyncError: null,
-        commits: localGit.recentCommits,
+        totalRemoteCommitsCount:
+          publicTotalCommitsCount > 0
+            ? publicTotalCommitsCount
+            : currentGh.totalRemoteCommitsCount,
+        commitsFetchMode: publicCommits.length > 0 ? 'batch' : 'local',
+        commits: publicCommits.length > 0 ? publicCommits : localGit.recentCommits,
         history: [entry, ...currentGh.history].slice(0, 20),
       };
 
@@ -1273,8 +1630,8 @@ export async function syncGithubProjectLinuxClientBidirectional(
         pulledPaths: [],
         pushedPaths: [],
         conflictPaths: [],
-        headSha: localGit.headSha,
-        confirmedRemoteSha: null,
+        headSha: shortPublicSha || localGit.headSha,
+        confirmedRemoteSha: publicRemoteHeadSha,
         logMessage: summary,
         state: {
           ...raidSynced.state,
@@ -1296,22 +1653,37 @@ export async function syncGithubProjectLinuxClientBidirectional(
     let conflictFiles = 0;
     let authenticatedUser: string | null = null;
 
+    const conflictStrategy = options.conflictStrategy ?? 'abort';
     try {
-      const userRes = await fetchFn('https://api.github.com/user', {
-        method: 'GET',
-        headers,
-      });
-      if (!userRes.ok) {
+      const userRes = await fetchWithTimeout(
+        fetchFn,
+        'https://api.github.com/user',
+        { method: 'GET', headers },
+        httpTimeoutMs
+      );
+      if (userRes.status === 401) {
+        throw new Error('Nieprawidłowy lub wygasły token GITHUB_TOKEN (HTTP 401).');
+      }
+      if (userRes.ok) {
+        const userData = (await userRes.json()) as { login?: string };
+        if (userData?.login && typeof userData.login === 'string') {
+          authenticatedUser = userData.login;
+        }
+      } else if (userRes.status === 403 || userRes.status === 404) {
+        // Fine-grained repository PATs may lack Account /user read permission while still having Contents write access.
+        authenticatedUser = owner;
+      } else {
         const errText = await userRes.text();
         throw new Error(`GitHub API /user HTTP ${userRes.status}: ${errText.slice(0, 180)}`);
       }
-      const userData = (await userRes.json()) as { login?: string };
-      if (userData?.login && typeof userData.login === 'string') {
-        authenticatedUser = userData.login;
-      }
 
       const repoUrl = `https://api.github.com/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repoName)}`;
-      const repoCheckRes = await fetchFn(repoUrl, {method:'GET',headers,redirect:'error'});
+      const repoCheckRes = await fetchWithTimeout(
+        fetchFn,
+        repoUrl,
+        { method: 'GET', headers, redirect: 'error' },
+        httpTimeoutMs
+      );
       if (!repoCheckRes.ok || (await repoCheckRes.json()).id !== 1503904138) {
         throw new Error('Nie potwierdzono tożsamości repozytorium Mitek_1.');
       }
@@ -1324,9 +1696,11 @@ export async function syncGithubProjectLinuxClientBidirectional(
       let targetBranch = branch;
 
       const fetchRemoteHeadSha = async (branchName: string): Promise<string | null> => {
-        const r = await fetchFn(
+        const r = await fetchWithTimeout(
+          fetchFn,
           `${repoUrl}/git/ref/heads/${encodeURIComponent(branchName)}`,
-          { method: 'GET', headers }
+          { method: 'GET', headers },
+          httpTimeoutMs
         );
         if (!r.ok) return null;
         const data = (await r.json()) as { object?: { sha?: string } };
@@ -1335,6 +1709,23 @@ export async function syncGithubProjectLinuxClientBidirectional(
 
       remoteHeadSha = await fetchRemoteHeadSha(targetBranch);
       if (!remoteHeadSha) throw new Error('Nie potwierdzono gałęzi main. Wstrzymano synchronizację.');
+
+      let remoteCommits: GithubCommitRecord[] = [];
+      let totalRemoteCommitsCount = 0;
+      try {
+        const batch = await fetchRemoteCommitsBatch({
+          repoUrl,
+          branch: targetBranch,
+          headers,
+          fetchFn,
+          nowIso,
+          timeoutMs: httpTimeoutMs,
+        });
+        remoteCommits = batch.commits;
+        totalRemoteCommitsCount = batch.totalCount;
+      } catch {
+        // non-fatal batch commit history fetch
+      }
 
       const prevBlobs =
         lastSyncedManifestBefore && lastSyncedManifestBefore.repoName === repoName
@@ -1355,6 +1746,8 @@ export async function syncGithubProjectLinuxClientBidirectional(
           fetchFn,
           prevBlobs,
           prevCanonicalBlobs,
+          conflictStrategy,
+          timeoutMs: httpTimeoutMs,
         });
         pulledFiles = pullRes.pulledFiles;
         pulledPaths.push(...pullRes.pulledPaths);
@@ -1380,7 +1773,9 @@ export async function syncGithubProjectLinuxClientBidirectional(
 
           const remoteSha = remoteMap.get(file.relativePath);
           if (!remoteSha) {
-            if (prevBlobs?.[file.relativePath]) throw new Error('Plik usunięty z main. Nie przywrócono go automatycznie: ' + file.relativePath);
+            if (prevBlobs?.[file.relativePath] && conflictStrategy !== 'prefer_local') {
+              throw new Error('Plik usunięty z main. Nie przywrócono go automatycznie: ' + file.relativePath);
+            }
             changed.push(file);
             continue;
           }
@@ -1397,20 +1792,24 @@ export async function syncGithubProjectLinuxClientBidirectional(
           changed.push(file);
         }
 
-        return { blobMap, canonicalMap, changed };
+        const deletedPaths = Array.from(PURGED_LEGACY_SYNC_PATHS).filter((p) => remoteMap.has(p));
+
+        return { blobMap, canonicalMap, changed, deletedPaths };
       };
 
       let {
         blobMap: localBlobShaMap,
         canonicalMap: localCanonicalShaMap,
         changed: changedFiles,
+        deletedPaths: purgedRemotePaths,
       } = buildChangedFilesList(snapshotAfterPull, remoteBlobShaByPath);
 
-      if (changedFiles.length > 0 || !remoteHeadSha) {
+      if (changedFiles.length > 0 || purgedRemotePaths.length > 0 || !remoteHeadSha) {
         const maxAttempts = 3;
         let currentRemoteHead = remoteHeadSha;
         let currentRemoteMap = remoteBlobShaByPath;
         let currentChanged = changedFiles;
+        let currentDeleted = purgedRemotePaths;
         let pushedOk = false;
 
         for (let attempt = 1; attempt <= maxAttempts; attempt += 1) {
@@ -1420,10 +1819,12 @@ export async function syncGithubProjectLinuxClientBidirectional(
             fetchFn,
             remoteHeadSha: currentRemoteHead,
             changedFiles: currentChanged,
+            deletedPaths: currentDeleted,
             commitMsg:
               conflictFiles > 0
                 ? `${commitMsg} [Scalenie bezkolizyjne: zachowano obie wersje]`
                 : commitMsg,
+            timeoutMs: httpTimeoutMs,
           });
 
           const updateRefUrl = currentRemoteHead
@@ -1435,11 +1836,16 @@ export async function syncGithubProjectLinuxClientBidirectional(
             ? { sha: newCommitSha, force: false }
             : { ref: `refs/heads/${targetBranch}`, sha: newCommitSha };
 
-          const updateRefRes = await fetchFn(updateRefUrl, {
-            method: refMethod,
-            headers,
-            body: JSON.stringify(refBody),
-          });
+          const updateRefRes = await fetchWithTimeout(
+            fetchFn,
+            updateRefUrl,
+            {
+              method: refMethod,
+              headers,
+              body: JSON.stringify(refBody),
+            },
+            httpTimeoutMs
+          );
 
           if (updateRefRes.ok) {
             // Confirm remote branch HEAD SHA after push
@@ -1476,6 +1882,8 @@ export async function syncGithubProjectLinuxClientBidirectional(
               fetchFn,
               prevBlobs,
               prevCanonicalBlobs,
+              conflictStrategy,
+              timeoutMs: httpTimeoutMs,
             });
             pulledFiles += mergePull.pulledFiles;
             pulledPaths.push(...mergePull.pulledPaths);
@@ -1489,7 +1897,8 @@ export async function syncGithubProjectLinuxClientBidirectional(
             localBlobShaMap = rebuilt.blobMap;
             localCanonicalShaMap = rebuilt.canonicalMap;
             currentChanged = rebuilt.changed;
-            if (currentChanged.length === 0) {
+            currentDeleted = rebuilt.deletedPaths;
+            if (currentChanged.length === 0 && currentDeleted.length === 0) {
               remoteHeadSha = latestSha;
               confirmedRemoteSha = latestSha;
               pushedOk = true;
@@ -1510,6 +1919,10 @@ export async function syncGithubProjectLinuxClientBidirectional(
       } else if (remoteHeadSha) {
         confirmedRemoteSha = await fetchRemoteHeadSha(targetBranch);
         if (confirmedRemoteSha !== remoteHeadSha) throw new Error('Zmieniono main podczas synchronizacji.');
+      }
+
+      if (conflictStrategy === 'prefer_local') {
+        cleanupRemoteConflictCopies(workspaceRoot);
       }
 
       writeLastSyncedBlobsManifest(workspaceRoot, {
@@ -1578,6 +1991,11 @@ export async function syncGithubProjectLinuxClientBidirectional(
         conflictFilesCount: conflictFiles,
         lastRemoteConfirmedAt: nowIso,
         lastSyncError: null,
+        totalRemoteCommitsCount:
+          totalRemoteCommitsCount > 0
+            ? totalRemoteCommitsCount + (pushedFiles > 0 ? 1 : 0)
+            : currentGh.totalRemoteCommitsCount,
+        commitsFetchMode: 'batch',
         commits:
           pushedFiles > 0
             ? [
@@ -1587,11 +2005,15 @@ export async function syncGithubProjectLinuxClientBidirectional(
                   author: `${authenticatedUser || owner} (Linux_Shadow_SI_VM)`,
                   ts: nowIso,
                   direction: 'bidirectional' as const,
-                  filesCount: refreshedGit.trackedCount,
+                  filesCount: pushedFiles,
                 },
-                ...refreshedGit.recentCommits.filter((c) => c.sha !== shortRemoteSha),
-              ].slice(0, 8)
-            : currentGh.commits,
+                ...(remoteCommits.length > 0 ? remoteCommits : refreshedGit.recentCommits).filter(
+                  (c) => c.sha !== shortRemoteSha && c.sha !== remoteHeadSha
+                ),
+              ].slice(0, 100)
+            : remoteCommits.length > 0
+              ? remoteCommits.slice(0, 100)
+              : currentGh.commits,
         history: [historyEntry, ...currentGh.history].slice(0, 20),
       };
 
@@ -1720,7 +2142,8 @@ export async function checkAutomaticGithubSyncNeeded(
   const owner = DEFAULT_GITHUB_OWNER;
   const branch = DEFAULT_GITHUB_BRANCH;
   try {
-    const refRes = await fetchFn(
+    const refRes = await fetchWithTimeout(
+      fetchFn,
       `https://api.github.com/repos/${encodeURIComponent(owner)}/${encodeURIComponent(DEFAULT_GITHUB_REPO_NAME)}/git/ref/heads/${encodeURIComponent(branch)}`,
       {
         method: 'GET',
@@ -1730,7 +2153,8 @@ export async function checkAutomaticGithubSyncNeeded(
           'X-GitHub-Api-Version': '2022-11-28',
           'User-Agent': 'Linux-Shadow-SI-VM-Project-Linux-Client-Sync',
         },
-      }
+      },
+      10_000
     );
     if (!refRes.ok) {
       return { needed: true, reason: 'remote_ref_check_needed' };

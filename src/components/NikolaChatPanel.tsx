@@ -33,6 +33,7 @@ import {
   VolumeX,
   Wrench,
   X,
+  Maximize2,
 } from 'lucide-react';
 import { MEDIA_ASSETS, resolveMediaAssetUrl } from '../constants/mediaAssets';
 import { INFRA_REPORT_CATEGORY_META } from '../core/lucyInfraNotifications';
@@ -554,6 +555,28 @@ export const NikolaChatPanel: React.FC<NikolaChatPanelProps> = memo(({
   const [showToolsMenu, setShowToolsMenu] = useState(false);
   const [showQuickTray, setShowQuickTray] = useState(false);
   const [showAuditBanner, setShowAuditBanner] = useState(true);
+  const [isFullScreenChat, setIsFullScreenChat] = useState(false);
+  const [cfConnection, setCfConnection] = useState<{ ok: boolean; latencyMs?: number; details?: string } | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    const fetchCf = async () => {
+      try {
+        const res = await fetch('/api/cloudflare/connection');
+        const data = await res.json();
+        if (active) setCfConnection(data);
+      } catch {
+        if (active) setCfConnection({ ok: false, details: 'Brak potwierdzonych danych połączenia Cloudflare' });
+      }
+    };
+    void fetchCf();
+    const timer = setInterval(fetchCf, 60000);
+    return () => {
+      active = false;
+      clearInterval(timer);
+    };
+  }, []);
+
   const [expandedWidgets, setExpandedWidgets] = useState<Record<string, boolean>>({});
   const [pendingUserText, setPendingUserText] = useState<string | null>(null);
   const [messageDisplayLimit, setMessageDisplayLimit] = useState(() =>
@@ -1093,7 +1116,11 @@ export const NikolaChatPanel: React.FC<NikolaChatPanelProps> = memo(({
 
   return (
     <div
-      className="rounded-none sm:rounded-2xl border-y sm:border border-zinc-800/85 bg-[#101216] min-h-0 overflow-hidden flex-1 min-w-0 max-w-full flex flex-col relative"
+      className={
+        isFullScreenChat
+          ? 'fixed inset-0 z-50 bg-[#101216] overflow-hidden flex flex-col'
+          : 'rounded-none sm:rounded-2xl border-y sm:border border-zinc-800/85 bg-[#101216] min-h-0 overflow-hidden flex-1 min-w-0 max-w-full flex flex-col relative'
+      }
       onDragOver={(e) => {
         e.preventDefault();
         setIsDragging(true);
@@ -1228,6 +1255,31 @@ export const NikolaChatPanel: React.FC<NikolaChatPanelProps> = memo(({
           >
             <SlidersHorizontal className="w-3.5 h-3.5" />
             <span>Narzędzia</span>
+          </button>
+
+          {/* Cloudflare Connection Indicator */}
+          <div
+            data-testid="cloudflare-connection-indicator"
+            title={cfConnection?.details || 'Cloudflare Worker Mitek_1'}
+            className={`hidden md:inline-flex items-center gap-1.5 px-2 py-1 rounded-md text-[11px] font-mono border ${
+              cfConnection?.ok
+                ? 'border-emerald-500/40 bg-emerald-500/10 text-emerald-300'
+                : 'border-zinc-800 bg-[#0d0f13] text-zinc-400'
+            }`}
+          >
+            <span className={`w-2 h-2 rounded-full ${cfConnection?.ok ? 'bg-emerald-400 animate-pulse' : 'bg-zinc-500'}`} />
+            <span>CF: {cfConnection?.ok ? `OK (${cfConnection.latencyMs ?? 0}ms)` : 'Brak danych'}</span>
+          </div>
+
+          <button
+            type="button"
+            data-testid="chat-fullscreen-toggle"
+            onClick={() => setIsFullScreenChat((v) => !v)}
+            title={isFullScreenChat ? 'Zamknij pełny ekran czatu' : 'Pełny ekran czatu'}
+            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-mono border border-zinc-800 bg-[#0d0f13] text-zinc-300 hover:border-zinc-700 hover:text-zinc-100 transition-colors cursor-pointer"
+          >
+            <Maximize2 className="w-3.5 h-3.5 text-cyan-400" />
+            <span className="hidden sm:inline">{isFullScreenChat ? 'Standard' : 'Pełny ekran'}</span>
           </button>
 
           {/* Hyperspace Notifications Popover */}

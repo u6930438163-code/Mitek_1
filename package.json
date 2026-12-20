@@ -13,9 +13,8 @@
     "lint": "tsc --noEmit",
     "check": "npm run lint && npm test && npm run build",
     "cf:dev": "npx wrangler dev",
-    "cf:deploy:worker": "npm run build && npx wrangler deploy --config wrangler.mitek.jsonc",
-    "cf:pages:dev": "npm run build && npx wrangler pages dev dist",
-    "cf:deploy:pages": "npm run build && npx wrangler pages deploy dist --project-name shadow-lambda-os"
+    "cf:deploy": "npm run build && npx wrangler deploy",
+    "cf:deploy:worker": "npm run build && npx wrangler deploy"
   },
   "dependencies": {
     "@google/genai": "^3.7.0",

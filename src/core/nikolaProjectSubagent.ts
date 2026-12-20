@@ -56,6 +56,12 @@ import {
   encryptWorkspaceVaultOnDisk,
   verifyWorkspaceVaultOnDisk,
 } from './quantumCryptoVault';
+import {
+  getCloudflareStatus,
+  sendCloudflareMessage,
+  checkCloudflareConnection,
+  checkGithubDeploymentRevision,
+} from './cloudflareClient';
 import { summarizeLocalKnowledgeForAi } from './localKnowledgeVault';
 import {
   ARITHMETIC_MEAN_WEIGHT_FORMULA,
@@ -306,9 +312,54 @@ export const NIKOLA_SUBAGENT_TOOL_NAMES = [
   'project_write_file',
   'project_run_command',
   'project_system_action',
+  'cloudflare_get_status',
+  'cloudflare_send_message',
+  'cloudflare_check_connection',
+  'github_check_deployment_revision',
 ] as const;
 
 export const NIKOLA_SUBAGENT_TOOL_DECLARATIONS: FunctionDeclaration[] = [
+  {
+    name: 'cloudflare_get_status',
+    description:
+      'Pobiera realny status z aplikacji Cloudflare Workers Mitek_1 pod adresem https://mitek-1.bastilla-u6930438163.workers.dev za pomocą endpointu GET /api/studio/status z tokenem MITEK_API_TOKEN.',
+    parameters: {
+      type: Type.OBJECT,
+      properties: {},
+    },
+  },
+  {
+    name: 'cloudflare_send_message',
+    description:
+      'Wysyła wiadomość tekstową do czatu Cloudflare Workers Mitek_1 za pomocą endpointu POST /api/studio/chat z nagłówkiem Authorization Bearer i payloadem {"text": "..."}.',
+    parameters: {
+      type: Type.OBJECT,
+      properties: {
+        text: {
+          type: Type.STRING,
+          description: 'Treść wiadomości do wysłania do Cloudflare Worker.',
+        },
+      },
+      required: ['text'],
+    },
+  },
+  {
+    name: 'cloudflare_check_connection',
+    description: 'Testuje realne połączenie sieciowe oraz opóźnienie z Cloudflare Worker Mitek_1.',
+    parameters: {
+      type: Type.OBJECT,
+      properties: {},
+    },
+  },
+  {
+    name: 'github_check_deployment_revision',
+    description:
+      'Sprawdza rzeczywistą zgodność wersji wdrożenia Cloudflare Worker z repozytorium GitHub u6930438163-code/Mitek_1 na gałęzi main.',
+    parameters: {
+      type: Type.OBJECT,
+      properties: {},
+    },
+  },
   {
     name: 'project_list_files',
     description:
@@ -833,6 +884,39 @@ export async function executeSubagentToolCall(
   const args = rawArgs && typeof rawArgs === 'object' ? rawArgs : {};
 
   switch (toolName) {
+    case 'cloudflare_get_status': {
+      const res = await getCloudflareStatus();
+      return {
+        ok: res.ok,
+        output: { result: res },
+        outputPreview: res.ok ? `Cloudflare Status OK: ${JSON.stringify(res.status).slice(0, 100)}` : `Cloudflare Status Błąd: ${res.error}`,
+      };
+    }
+    case 'cloudflare_send_message': {
+      const text = typeof args.text === 'string' ? args.text : '';
+      const res = await sendCloudflareMessage(text);
+      return {
+        ok: res.ok,
+        output: { result: res },
+        outputPreview: res.ok ? `Cloudflare Chat Odpowiedź: ${res.reply?.slice(0, 100)}` : `Cloudflare Chat Błąd: ${res.error}`,
+      };
+    }
+    case 'cloudflare_check_connection': {
+      const res = await checkCloudflareConnection();
+      return {
+        ok: res.ok,
+        output: { result: res },
+        outputPreview: res.details,
+      };
+    }
+    case 'github_check_deployment_revision': {
+      const res = await checkGithubDeploymentRevision();
+      return {
+        ok: res.ok,
+        output: { result: res },
+        outputPreview: res.ok ? `GitHub / Cloudflare Zgodne · Rewizja: ${res.cloudflareRevision}` : `Błąd sprawdzenia wersji GitHub/Cloudflare: ${res.error}`,
+      };
+    }
     case 'project_list_files': {
       const dirInput = typeof args.directory === 'string' ? args.directory : '.';
       const recursive = Boolean(args.recursive);
@@ -2219,16 +2303,15 @@ export async function executeSubagentToolCall(
         const earthHost = ctx.state.lambdaOs?.earthSphereHost?.hostFqdn ?? '0d.earth-binary-electric.sphere.mesh';
         const cfStatus = {
           ready: true,
-          targets: ['Cloudflare Workers (Static Assets)', 'Cloudflare Pages + Pages Functions'],
-          workerEntry: 'worker/index.ts',
-          pagesFunctions: ['functions/api/[[path]].ts', 'functions/ws/[[path]].ts'],
+          targets: ['Cloudflare Workers (Static Assets)'],
+          workerEntry: 'worker/mitek.mjs',
+          workerUrl: 'https://mitek-1.bastilla-u6930438163.workers.dev',
           wranglerConfig: 'wrangler.jsonc',
           staticHeaders: 'public/_headers',
           spaRedirects: 'public/_redirects',
-          kvBinding: 'SHADOW_STATE_KV (opcjonalny)',
+          kvBinding: 'SHADOW_STATE_KV',
           deployCommands: {
             workers: 'npm run cf:deploy:worker',
-            pages: 'npm run cf:deploy:pages',
           },
           earthHostFqdn: earthHost,
           globalSync: {
@@ -2244,7 +2327,7 @@ export async function executeSubagentToolCall(
             tokenConfiguredInSecrets: Boolean(gh?.tokenConfiguredInSecrets),
           },
         };
-        const summary = `Cloudflare Workers & Pages: GOTOWY · Worker: worker/index.ts (wrangler.jsonc) · Pages Functions: functions/api/[[path]].ts + functions/ws/[[path]].ts · Globalny Sync #${ctx.state.syncRevision} (natychmiastowy /root + czat) · GitHub Auto-Sync: ${cfStatus.githubAutoSync.repo}@${cfStatus.githubAutoSync.branch} (Pull ⇄ Push).`;
+        const summary = `Cloudflare Workers (jedyny hosting): GOTOWY · Worker: worker/mitek.mjs (wrangler.jsonc -> https://mitek-1.bastilla-u6930438163.workers.dev) · Globalny Sync #${ctx.state.syncRevision} (natychmiastowy /root + czat) · GitHub Auto-Sync: ${cfStatus.githubAutoSync.repo}@${cfStatus.githubAutoSync.branch} (Pull ⇄ Push).`;
         return {
           ok: true,
           output: { ok: true, summary, cloudflare: cfStatus },

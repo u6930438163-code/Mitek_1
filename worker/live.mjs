@@ -90,9 +90,9 @@ export async function studio(req,env){
   if(u.origin!=='https://mitek-1.bastilla-u6930438163.workers.dev'||req.headers.has('Origin')||req.headers.has('Upgrade')||u.search)return json({error:'Forbidden'},403)
   const ip=req.headers.get('CF-Connecting-IP')||'unknown'
   if(!(await env.API_LIMIT.limit({key:'studio:'+ip})).success)return json({error:'Rate limit'},429)
-  const secret=env.MITEK_API_TOKEN
+  const secret=env.MITEK_API_TOKEN?.trim()
   const auth=req.headers.get('Authorization')||''
-  if(!secret||secret.length!==64||!/^Bearer [0-9a-f]{64}$/.test(auth))return json({error:'Unauthorized'},401)
+  if(!secret||!/^[\x21-\x7e]{32,256}$/.test(secret)||!/^Bearer [\x21-\x7e]{32,256}$/.test(auth))return json({error:'Unauthorized'},401)
   const enc=new TextEncoder()
   const key=await crypto.subtle.importKey('raw',enc.encode(secret),{name:'HMAC',hash:'SHA-256'},false,['sign','verify'])
   const sig=await crypto.subtle.sign('HMAC',key,enc.encode(secret))
