@@ -220,7 +220,10 @@ export class AntiEavesdropShield {
   private readonly sessionTtlMs: number;
 
   constructor(sessionTtlMs = 12 * 60 * 60 * 1000) {
-    this.channelSecret = crypto.randomBytes(32);
+    const configured = process.env.SESSION_SECRET?.trim();
+    this.channelSecret = configured && configured.length >= 32
+      ? crypto.createHmac('sha256', configured).update('mitek/operator/v1').update(crypto.randomBytes(32)).digest()
+      : crypto.randomBytes(32);
     this.sessionTtlMs = Math.max(60_000, sessionTtlMs);
   }
 
@@ -428,7 +431,10 @@ export class AntiEavesdropShield {
     replacementSession: { sessionId: string; token: string; expiresAtMs: number; keyEpoch: number } | null;
   } {
     const wasLocked = this.exclusiveSessionLock;
-    this.channelSecret = crypto.randomBytes(32);
+    const configured = process.env.SESSION_SECRET?.trim();
+    this.channelSecret = configured && configured.length >= 32
+      ? crypto.createHmac('sha256', configured).update('mitek/operator/v1').update(crypto.randomBytes(32)).digest()
+      : crypto.randomBytes(32);
     this.keyEpoch += 1;
     this.sessions.clear();
     this.pinnedSessionId = null;

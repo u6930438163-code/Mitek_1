@@ -1,6 +1,6 @@
 {
-  "name": "Shadow",
-  "description": "System linux Shadow binarnoelektryczny",
+  "name": "Mitek_1 · Cloudflare",
+  "description": "Klient Mitek_1. Podgląd produkcyjny https://mitek-1.bastilla-u6930438163.workers.dev",
   "requestFramePermissions": [],
   "majorCapabilities": [
     "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"

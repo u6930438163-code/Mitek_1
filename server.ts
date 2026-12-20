@@ -1,3 +1,4 @@
+import {mountCloudflare} from './cloudflareClient.ts';
 import crypto from 'node:crypto';
 import dns from 'node:dns/promises';
 import fs from 'node:fs';
@@ -5019,6 +5020,8 @@ async function startServer(): Promise<void> {
     }
     next();
   });
+
+  mountCloudflare(app,()=>!vmState.localLockdown.active && isLocalOperationPermitted(vmState));
 
   app.get('/api/health', (_req, res) => {
     res.json({ ok: true });

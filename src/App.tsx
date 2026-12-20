@@ -1,3 +1,5 @@
+import {CloudflarePanel} from './components/CloudflarePanel';
+import {Cloud} from 'lucide-react';
 import React, { Suspense, lazy, useEffect, useState } from 'react';
 import { Menu, MessageSquare, Terminal, Cpu, X } from 'lucide-react';
 import { MitekAiChatWorkspace } from './components/MitekAiChatWorkspace';
@@ -10,7 +12,7 @@ const VmConsolePanel = lazy(() =>
   import('./components/VmConsolePanel').then((m) => ({ default: m.VmConsolePanel }))
 );
 
-type WorkspaceTab = 'chat' | 'terminal' | 'machine';
+type WorkspaceTab = 'cloudflare' | 'chat' | 'terminal' | 'machine';
 
 const NAV_ITEMS: Array<{
   id: WorkspaceTab;
@@ -18,6 +20,7 @@ const NAV_ITEMS: Array<{
   icon: React.ComponentType<{ className?: string }>;
 }> = [
   { id: 'chat', label: 'Czat SI', icon: MessageSquare },
+  { id: 'cloudflare', label: 'Cloudflare', icon: Cloud },
   { id: 'terminal', label: 'Terminal Linux', icon: Terminal },
   { id: 'machine', label: 'Maszyna VM', icon: Cpu },
 ];
@@ -137,7 +140,7 @@ function MitekWorkspace() {
     triggerLinuxVmAutonomyAction,
     provisioningVm,
     provisionMitek1Vm,
-  } = useLiveTransmission({ highFreqTelemetry: activeTab !== 'chat' });
+  } = useLiveTransmission({ highFreqTelemetry: activeTab === 'machine' || activeTab === 'terminal' });
 
   const isRunning = state.powerState === 'RUNNING';
   const wsLabel =
@@ -387,6 +390,7 @@ function MitekWorkspace() {
           )}
 
           <div className="flex-1 min-h-0">
+            {activeTab === 'cloudflare' && <CloudflarePanel />}
             {activeTab === 'chat' && (
               <MitekAiChatWorkspace
                 state={state}
