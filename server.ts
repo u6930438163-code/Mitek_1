@@ -12816,7 +12816,7 @@ async function startServer(): Promise<void> {
         {
           phase: '5. Tarcza Serwera & Zależności',
           status: 'VERIFIED',
-          detail: `Ocena ochrony ${postureAfter.scorePct}% · Nagłówki HTTP + CSP + limity HTTP/WebSocket + 0 podatności w ${securityTracker.metrics.dependencyAuditPackagesChecked} pakietach.`,
+          detail: `Ocena ochrony ${postureAfter.scorePct}% · Nagłówki HTTP + CSP + limity HTTP/WebSocket + Stan CVE wymaga niezależnego skanu zależności.`,
         },
       ],
       summary: `Super-Misja Subagenta Linux_Shadow_SI_VM zakończona sukcesem (${postureAfter.scorePct}% ochrony, ${totalRecords} rekordów w 8 bazach, Abarkus Gen #${sealedAb.evolution.generation}, mostek ${targetBus} zweryfikowany kryptograficznie).`,
