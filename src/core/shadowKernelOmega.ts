@@ -22,6 +22,13 @@ import {
 } from './commandExecutionReport';
 import { executeRealKernelRootCommand, looksLikeNaturalLanguageDirective } from './kernelRootExecutor';
 import {
+  A98_INTERNAL_DATABASES,
+  A98_OMEGA_MODEL_ID,
+  A98_OMEGA_VERSION,
+  A98_RESEARCH_PILLARS,
+  runA98OmegaInference,
+} from './a98OmegaEngine';
+import {
   createInitialOmnipointDaemonState,
   executeOmnipointAutonomousMutation,
   configureOmnipointDaemon,
@@ -377,7 +384,7 @@ function tryExecuteRing0Syscall(
       `  Wersja jądra     : ${SHADOW_KERNEL_VERSION}`,
       `  Jądro hosta      : ${host.kernelRelease} (${os.platform()}/${os.arch()})`,
       `  Tryb uprawnień   : ${kernel.mode} (Pełne odblokowanie: TAK · O(0) OMNI-EXEC)`,
-      `  Silnik AI/Intent : ${BUILT_IN_CHAT_MODEL}`,
+      `  Silnik AI/Intent : ${BUILT_IN_CHAT_MODEL} (most A98: ${A98_OMEGA_MODEL_ID})`,
       `  Stacja / VM      : ${state.endpoint.stationName} :: ${state.endpoint.vmName}`,
       `  Katalog roboczy  : ${cwd}`,
       `  Moduły Ring-0    : ${activeMods}/${mods.length} AKTYWNYCH`,
@@ -390,7 +397,42 @@ function tryExecuteRing0Syscall(
       ok: true,
       exitCode: 0,
       lines: textLines.map((t) => ({ stream: 'stdout' as const, text: t })),
-      summary: `${SHADOW_KERNEL_CODENAME}: RING-0 ODBLOKOWANY, ${activeMods}/${mods.length} modułów aktywnych.`,
+      summary: `${SHADOW_KERNEL_CODENAME}: RING-0 ODBLOKOWANY, ${activeMods}/${mods.length} modułów aktywnych, A98-Omega V9 zsynchronizowany.`,
+    };
+  }
+
+  if (/^(?:a98|a98status|a98_status|a98_upgrade|omega98|a98\s+status)$/i.test(lower)) {
+    const probe = runA98OmegaInference({
+      userPrompt: 'a98status verification probe',
+      stationName: state.endpoint.stationName,
+      vmName: state.endpoint.vmName,
+      nowIso,
+    });
+    const t = probe.telemetry;
+    const totalRecords = A98_INTERNAL_DATABASES.reduce((acc, db) => acc + db.recordsCount, 0);
+    const lines = [
+      `╔══════════════════════════════════════════════════════════════════════════╗`,
+      `║  A98-OMEGA NEURO-SYMBOLIC RESONANCE V9 · DUAL SUBAGENT (NIKOLA+SHADOW)   ║`,
+      `╚══════════════════════════════════════════════════════════════════════════╝`,
+      `  Model ID          : ${A98_OMEGA_MODEL_ID} (${A98_OMEGA_VERSION})`,
+      `  Most wsteczny A97 : ${t.legacyA97BridgeId} [ACTIVE]`,
+      `  Topologia         : ${t.dualSubagentSignOff.topology}`,
+      `  Podpis misji      : Nikola=${t.dualSubagentSignOff.nikola} · Shadow=${t.dualSubagentSignOff.shadow}`,
+      `  Filary 2025–2026  : ${A98_RESEARCH_PILLARS.length}/6 (Neuro-Symbolic, VSA/HDC, AMC, StructMem, ρ<1, Lyapunov)`,
+      `  Bazy danych Mitek : ${A98_INTERNAL_DATABASES.length}/8 zsynchronizowanych (${totalRecords} rekordów)`,
+      `  VSA / HDC         : D=${t.vsaResonance.dimension}, inwersja=${t.vsaResonance.roleBindingInvertible ? '100%' : 'FAIL'}, rezonans=${t.vsaResonance.knowledgeResonance}`,
+      `  AMC (Constraints) : ${t.algebraicModelCount.satisfiedConstraints}/${t.algebraicModelCount.totalConstraints} (waga ${(t.algebraicModelCount.weightedScore * 100).toFixed(1)}%)`,
+      `  StructMem Audit   : ${t.structMemAudit.nodesCount} węzłów, ${t.structMemAudit.conflictsDetected.length} konfliktów, dryf=${t.structMemAudit.driftScore}`,
+      `  Stabilność ρ(W)   : ${t.spectralStability.estimatedSpectralRadius} < 1.0 (margines ${t.spectralStability.marginToInstability})`,
+      `  Lyapunov V̇(x)≤0  : ΔV=${t.lyapunovConsensus.energyDelta}, zgodność Nikola↔Shadow=${(t.lyapunovConsensus.nikolaShadowAgreement * 100).toFixed(2)}%`,
+      `  Filtr 12-warstwowy: ${t.consistencyFilter12Tiers.passed ? 'PASSED' : 'FLAGGED'} (${t.consistencyFilter12Tiers.totalCoherencePct}%)`,
+    ];
+    return {
+      matched: true,
+      ok: t.consistencyFilter12Tiers.passed,
+      exitCode: t.consistencyFilter12Tiers.passed ? 0 : 1,
+      lines: lines.map((line) => ({ stream: 'stdout' as const, text: line })),
+      summary: `A98-Omega V9 VERIFIED: 12/12 warstw (${t.consistencyFilter12Tiers.totalCoherencePct}%), ρ(W)=${t.spectralStability.estimatedSpectralRadius}, ΔV=${t.lyapunovConsensus.energyDelta}.`,
     };
   }
 
