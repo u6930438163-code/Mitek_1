@@ -10,6 +10,8 @@ import {
   verifyAndNormalizeSoleOperator,
 } from './securityHardening.ts';
 import { isTrustedLocalWebSocketOrigin, sanitizeServerChatHistory, isDirectLoopbackRequest } from './serverSecurity.ts';
+import { validateEndpointPatch } from './vmEngine.ts';
+import { buildEdgeSecurityHeaders } from './cloudflareEdgeRuntime.ts';
 import type { NikolaChatMessage } from '../types/transmission.ts';
 
 test('accepts WebSocket origins served from localhost', () => {
@@ -245,3 +247,34 @@ test('session cap preserves pinned session while evicting other sessions', () =>
   assert.equal(shield.verifySessionToken(primary.token).valid, true);
   assert.equal(shield.verifySessionToken(secondary.token).valid, false);
 });
+
+test('validateEndpointPatch blocks embedded credentials, metadata IPs, private hosts, and insecure schemes', () => {
+  for (const unsafeUrl of [
+    'ws://example.com/ws',
+    'wss://user:pass@example.com/ws',
+    'wss://169.254.169.254/latest/meta-data',
+    'wss://127.0.0.1:8080/ws',
+    'wss://10.0.0.5/ws',
+    'wss://192.168.1.10/ws',
+    'wss://metadata.google.internal/ws',
+    'wss://localhost/ws',
+  ]) {
+    const res = validateEndpointPatch({ remoteWsUrl: unsafeUrl });
+    assert.equal(res.ok, false, `Expected ${unsafeUrl} to be rejected`);
+  }
+
+  const valid = validateEndpointPatch({ remoteWsUrl: 'wss://mitek-1.bastilla-u6930438163.workers.dev/ws' });
+  assert.equal(valid.ok, true);
+});
+
+test('buildEdgeSecurityHeaders enforces HSTS, Vary: Origin, X-Frame-Options, and API CSP', () => {
+  const apiHeaders = buildEdgeSecurityHeaders(true);
+  assert.equal(apiHeaders.get('Strict-Transport-Security'), 'max-age=31536000; includeSubDomains');
+  assert.equal(apiHeaders.get('Vary'), 'Origin');
+  assert.equal(apiHeaders.get('X-Frame-Options'), 'DENY');
+  assert.equal(
+    apiHeaders.get('Content-Security-Policy'),
+    "default-src 'none'; frame-ancestors 'none'; base-uri 'none'"
+  );
+});
+
