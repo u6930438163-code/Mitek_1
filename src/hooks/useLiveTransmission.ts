@@ -243,6 +243,11 @@ export interface LiveTransmissionApi {
   saveSnapshot: (dataUrl: string, label?: string) => Promise<boolean>;
   deleteSnapshot: (id: string) => Promise<void>;
   refreshSubagentStatus: (agentId?: SubagentAgentId) => Promise<void>;
+  launchNikolaSubagent: (postToChat?: boolean) => Promise<{
+    ok: boolean;
+    execution?: SubagentCommandExecutionRecord;
+    error?: string;
+  }>;
   launchAegis2Subagent: (postToChat?: boolean) => Promise<{
     ok: boolean;
     execution?: SubagentCommandExecutionRecord;
@@ -253,12 +258,17 @@ export interface LiveTransmissionApi {
     execution?: SubagentCommandExecutionRecord;
     error?: string;
   }>;
+  connectBothSubagents: (postToChat?: boolean) => Promise<{
+    ok: boolean;
+    error?: string;
+  }>;
   executeSubagentCommand: (payload: {
     agentId?: SubagentAgentId;
     command: string;
     mode?: 'auto' | 'ai' | 'direct';
     runAsRoot?: boolean;
     postToChat?: boolean;
+    chatChannel?: ChatChannel;
   }) => Promise<{
     ok: boolean;
     execution?: SubagentCommandExecutionRecord;
@@ -2292,6 +2302,45 @@ export function useLiveTransmission(
     [flashNotice]
   );
 
+  const launchNikolaSubagent = useCallback(
+    async (
+      postToChat = true
+    ): Promise<{
+      ok: boolean;
+      execution?: SubagentCommandExecutionRecord;
+      error?: string;
+    }> => {
+      setSubagentBusy(true);
+      try {
+        const res = await shieldFetch('/api/subagent/nikola/connect', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ postToChat }),
+        });
+        const data = await res.json();
+        if (data?.state) setState((prev) => mergeClientVmStatePreservingChat(prev, data.state));
+        if (data?.subagent) setSubagentStatus(data.subagent);
+        if (data?.ok) {
+          setErrorMessage(null);
+          flashNotice(
+            'Podłączono Subagenta Nikola Mitek do przetwarzania poleceń w projekcie AI Studio'
+          );
+          return { ok: true, execution: data.execution };
+        }
+        const err = data?.error || 'Nie udało się podłączyć Subagenta Nikola Mitek.';
+        setErrorMessage(err);
+        return { ok: false, error: err };
+      } catch {
+        const err = 'Błąd połączenia podczas podłączania Subagenta Nikola Mitek.';
+        setErrorMessage(err);
+        return { ok: false, error: err };
+      } finally {
+        setSubagentBusy(false);
+      }
+    },
+    [flashNotice]
+  );
+
   const launchLinuxVmSubagent = useCallback(
     async (
       postToChat = true
@@ -2313,15 +2362,49 @@ export function useLiveTransmission(
         if (data?.ok) {
           setErrorMessage(null);
           flashNotice(
-            'Podłączono Subagenta Shadow (Linux_Shadow_SI_VM @ Mitek_1) do przetwarzania poleceń w projekcie AI Studio'
+            'Podłączono Subagenta Shadow Mitek do przetwarzania poleceń w projekcie AI Studio'
           );
           return { ok: true, execution: data.execution };
         }
-        const err = data?.error || 'Nie udało się podłączyć Subagenta Shadow.';
+        const err = data?.error || 'Nie udało się podłączyć Subagenta Shadow Mitek.';
         setErrorMessage(err);
         return { ok: false, error: err };
       } catch {
-        const err = 'Błąd połączenia podczas podłączania Subagenta Shadow.';
+        const err = 'Błąd połączenia podczas podłączania Subagenta Shadow Mitek.';
+        setErrorMessage(err);
+        return { ok: false, error: err };
+      } finally {
+        setSubagentBusy(false);
+      }
+    },
+    [flashNotice]
+  );
+
+  const connectBothSubagents = useCallback(
+    async (postToChat = true): Promise<{ ok: boolean; error?: string }> => {
+      setSubagentBusy(true);
+      try {
+        const res = await shieldFetch('/api/subagent/both/connect', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ postToChat }),
+        });
+        const data = await res.json();
+        if (data?.state) setState((prev) => mergeClientVmStatePreservingChat(prev, data.state));
+        if (data?.nikolaSubagent) setSubagentStatus(data.nikolaSubagent);
+        if (data?.shadowSubagent) setLinuxVmSubagentStatus(data.shadowSubagent);
+        if (data?.ok) {
+          setErrorMessage(null);
+          flashNotice(
+            'Podłączono Subagenta Nikola Mitek i Shadow Mitek do przetwarzania poleceń w projekcie AI Studio'
+          );
+          return { ok: true };
+        }
+        const err = data?.error || 'Nie udało się podłączyć subagentów Nikola Mitek i Shadow Mitek.';
+        setErrorMessage(err);
+        return { ok: false, error: err };
+      } catch {
+        const err = 'Błąd połączenia podczas podłączania obu subagentów.';
         setErrorMessage(err);
         return { ok: false, error: err };
       } finally {
@@ -2338,6 +2421,7 @@ export function useLiveTransmission(
       mode?: 'auto' | 'ai' | 'direct';
       runAsRoot?: boolean;
       postToChat?: boolean;
+      chatChannel?: ChatChannel;
     }): Promise<{
       ok: boolean;
       execution?: SubagentCommandExecutionRecord;
@@ -2351,7 +2435,7 @@ export function useLiveTransmission(
             : 'linux_shadow_si_vm';
       const label =
         targetAgent === 'linux_shadow_si_vm'
-          ? 'Subagent Shadow (Linux_Shadow_SI_VM)'
+          ? 'Subagent Shadow Mitek'
           : targetAgent === 'aegis2'
             ? 'Subagent AEGIS-2'
             : 'Subagent Nikola Mitek';
@@ -2376,6 +2460,7 @@ export function useLiveTransmission(
             mode: payload.mode ?? 'auto',
             runAsRoot: Boolean(payload.runAsRoot),
             postToChat: Boolean(payload.postToChat),
+            ...(payload.chatChannel ? { chatChannel: payload.chatChannel } : {}),
           }),
         });
         const data = await res.json();
@@ -3988,8 +4073,10 @@ export function useLiveTransmission(
     saveSnapshot,
     deleteSnapshot,
     refreshSubagentStatus,
+    launchNikolaSubagent,
     launchAegis2Subagent,
     launchLinuxVmSubagent,
+    connectBothSubagents,
     executeSubagentCommand,
     dispatchWorldRestoration,
     reprocessPendingRoot,
