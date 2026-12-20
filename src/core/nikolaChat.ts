@@ -187,7 +187,11 @@ async function generateLlmReplySafely(
   input: Parameters<LiveLlmReplyGenerator>[0]
 ): Promise<Awaited<ReturnType<LiveLlmReplyGenerator>>> {
   try {
-    return await generator(input);
+    const result = await generator(input);
+    if (result.ok && result.modelUsed !== BUILT_IN_CHAT_MODEL) {
+      return { ok: false, error: 'Odrzucono odpowiedź bez zgodnego identyfikatora silnika Omega 97.' };
+    }
+    return result;
   } catch (error) {
     return {
       ok: false,
