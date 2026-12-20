@@ -1,6 +1,6 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
-  "name": "shadow-lambda-os",
+  "name": "mitek-1",
   "main": "worker/index.ts",
   "compatibility_date": "2025-12-01",
   "workers_dev": true,
@@ -16,7 +16,7 @@
   "vars": {
     "SHADOW_ENVIRONMENT": "production",
     "GITHUB_OWNER": "u6930438163-code",
-    "GITHUB_REPO": "Shadow",
+    "GITHUB_REPO": "Mitek_1",
     "GITHUB_BRANCH": "main",
     "SHADOW_HOST_FQDN": "0d.earth-binary-electric.sphere.mesh"
   }
