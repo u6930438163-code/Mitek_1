@@ -79,7 +79,7 @@ export async function ensureOperatorShieldSession(
         const res = await fetch('/api/security/shield/session', {
           method: 'POST',
           cache: 'no-store',
-          referrerPolicy: 'no-referrer',
+          referrerPolicy: 'same-origin',
           credentials: 'same-origin',
           headers: {
             'Content-Type': 'application/json',
@@ -165,7 +165,7 @@ export async function shieldFetch(input: RequestInfo | URL, init?: RequestInit):
   const res = await fetch(input, {
     ...init,
     cache: 'no-store',
-    referrerPolicy: 'no-referrer',
+    referrerPolicy: 'same-origin',
     credentials: 'same-origin',
     headers,
   });
