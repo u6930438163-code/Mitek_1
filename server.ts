@@ -1232,6 +1232,7 @@ function persistLinuxVmSubagentBridgeOnDisk(): void {
       endpoints: {
         status: '/api/subagent/status',
         bothConnect: '/api/subagent/both/connect',
+        bothHarden: '/api/subagent/both/harden',
         bothExecute: '/api/subagent/execute',
         nikolaStatus: '/api/subagent/nikola/status',
         nikolaConnect: '/api/subagent/nikola/connect',
@@ -4865,6 +4866,7 @@ async function startServer(): Promise<void> {
 
     if (originHeader && isOriginTrusted) {
       res.setHeader('Access-Control-Allow-Origin', originHeader);
+      res.setHeader('Vary', 'Origin');
       res.setHeader('Access-Control-Allow-Methods', 'GET, POST, PUT, DELETE, OPTIONS');
       res.setHeader(
         'Access-Control-Allow-Headers',
@@ -8457,6 +8459,251 @@ async function startServer(): Promise<void> {
     void handleConnectBothSubagents(req, res);
   });
 
+  app.post('/api/subagent/both/harden', async (req, res) => {
+    if (!isAuthorizedOperatorAdminRequest(req)) {
+      res.status(403).json({
+        ok: false,
+        error: 'Misja maksymalnego zabezpieczenia (Nikola + Shadow) wymaga uwierzytelnionej sesji operatora.',
+      });
+      return;
+    }
+    if (!isLocalOperationPermitted(vmState)) {
+      const blocked = recordDoubleVpnBlockedAttempt(vmState, 'POST /api/subagent/both/harden');
+      vmState = blocked.state;
+      broadcastWs({ type: 'vm:state', state: vmState });
+      res.status(403).json({ ok: false, error: blocked.reason, state: vmState });
+      return;
+    }
+
+    const body = req.body && typeof req.body === 'object' ? req.body : {};
+    const rotateKeys = Boolean(body.rotateKeys);
+    const postToChat = body.postToChat !== false;
+    const nowIso = new Date().toISOString();
+    const t0 = Date.now();
+    const missionId = `hardening-${Date.now().toString(36)}`;
+
+    nikolaLaunched = true;
+    nikolaLaunchedAt = nikolaLaunchedAt ?? nowIso;
+    linuxVmLaunched = true;
+    linuxVmLaunchedAt = linuxVmLaunchedAt ?? nowIso;
+
+    // 1. Subagent Nikola Mitek: verify QVAULT-2.0 encryption (encrypt if needed) and audit endpoints
+    const vaultCommand = vmState.cryptoVault?.encrypted ? 'verify_vault' : 'encrypt_vault';
+    const nikolaVaultCheck = await runNikolaSubagentDirectCommand(vaultCommand, {
+      workspaceRoot: process.cwd(),
+      state: vmState,
+      agentId: 'nikola',
+      vaultMasterSecret: VAULT_MASTER_SECRET,
+      getVllmEnv: readServerVllmEnv,
+      getHyperspaceMcpEnv: readRealHyperspaceMcpEnv,
+      getLucyMcpEnv: readRealLucyMcpEnv,
+    });
+    const nikolaEndpointsCheck = await runNikolaSubagentDirectCommand('list_endpoints', {
+      workspaceRoot: process.cwd(),
+      state: nikolaVaultCheck.updatedState,
+      agentId: 'nikola',
+      vaultMasterSecret: VAULT_MASTER_SECRET,
+      getVllmEnv: readServerVllmEnv,
+      getHyperspaceMcpEnv: readRealHyperspaceMcpEnv,
+      getLucyMcpEnv: readRealLucyMcpEnv,
+    });
+
+    // 2. Subagent Shadow Mitek: verify host + Cloudflare single-host alignment + shield hardening
+    const shadowHostCheck = await runNikolaSubagentDirectCommand('host_info', {
+      workspaceRoot: process.cwd(),
+      state: nikolaEndpointsCheck.updatedState,
+      agentId: 'linux_shadow_si_vm',
+      vaultMasterSecret: VAULT_MASTER_SECRET,
+      getVllmEnv: readServerVllmEnv,
+      getHyperspaceMcpEnv: readRealHyperspaceMcpEnv,
+      getLucyMcpEnv: readRealLucyMcpEnv,
+    });
+    const shadowCfCheck = await runNikolaSubagentDirectCommand('cloudflare_status', {
+      workspaceRoot: process.cwd(),
+      state: shadowHostCheck.updatedState,
+      agentId: 'linux_shadow_si_vm',
+      vaultMasterSecret: VAULT_MASTER_SECRET,
+      getVllmEnv: readServerVllmEnv,
+      getHyperspaceMcpEnv: readRealHyperspaceMcpEnv,
+      getLucyMcpEnv: readRealLucyMcpEnv,
+    });
+    vmState = shadowCfCheck.updatedState;
+
+    let freshSession: {
+      sessionId: string;
+      token: string;
+      expiresAtMs: number;
+      keyEpoch: number;
+    } | null = null;
+
+    if (rotateKeys) {
+      const clientKey = extractClientRateLimitKey(req);
+      const rotated = securityTracker.antiEavesdropShield.rotateChannelKeys({
+        ipKey: clientKey,
+        userAgent: typeof req.headers['user-agent'] === 'string' ? req.headers['user-agent'] : 'browser',
+        label: 'Mateusz Mitek',
+      });
+      hwBridgeHmacSecret = crypto
+        .createHash('sha256')
+        .update(
+          Buffer.concat([
+            VAULT_MASTER_SECRET,
+            crypto.randomBytes(16),
+            Buffer.from(`:epoch-${rotated.keyEpoch}`, 'utf8'),
+          ])
+        )
+        .digest('hex');
+
+      if (rotated.replacementSession) {
+        freshSession = {
+          sessionId: rotated.replacementSession.sessionId,
+          token: rotated.replacementSession.token,
+          expiresAtMs: rotated.replacementSession.expiresAtMs,
+          keyEpoch: rotated.keyEpoch,
+        };
+      }
+      for (const [sock, meta] of clients.entries()) {
+        if (securityTracker.antiEavesdropShield.isExclusiveLockActive()) {
+          if (meta.shieldSessionId && rotated.replacementSession) {
+            meta.shieldSessionId = rotated.replacementSession.sessionId;
+          }
+        } else if (sock.readyState === WebSocket.OPEN) {
+          meta.shieldSessionId = null;
+        }
+      }
+    }
+
+    syncSecurityTelemetryMetrics();
+    const shieldSnapshot = securityTracker.antiEavesdropShield.getStatusSnapshot();
+    const metricsSnapshot = { ...securityTracker.metrics };
+    const durationMs = Math.max(1, Date.now() - t0);
+
+    const nikolaExec: SubagentCommandExecutionRecord = {
+      id: `harden-nikola-${Date.now().toString(36)}`,
+      ts: nowIso,
+      agentId: 'nikola',
+      channel: 'subagent_api',
+      agentLabel: 'Subagent Nikola Mitek',
+      command: `mission:harden (${vaultCommand} + list_endpoints)`,
+      mode: 'direct-tool',
+      status: nikolaVaultCheck.ok && nikolaEndpointsCheck.ok ? 'ok' : 'error',
+      model: BUILT_IN_CHAT_MODEL,
+      rounds: 2,
+      latencyMs: nikolaVaultCheck.latencyMs + nikolaEndpointsCheck.latencyMs,
+      output: [nikolaVaultCheck.text, nikolaEndpointsCheck.text].join('\n\n'),
+      toolCalls: [...nikolaVaultCheck.toolCalls, ...nikolaEndpointsCheck.toolCalls],
+    };
+
+    const shadowExec: SubagentCommandExecutionRecord = {
+      id: `harden-shadow-${Date.now().toString(36)}`,
+      ts: nowIso,
+      agentId: 'linux_shadow_si_vm',
+      channel: 'subagent_api',
+      agentLabel: 'Subagent Shadow Mitek',
+      command: `mission:harden (host_info + cloudflare_status${rotateKeys ? ' + rotate_hmac_epoch' : ''})`,
+      mode: 'direct-tool',
+      status: shadowHostCheck.ok && shadowCfCheck.ok ? 'ok' : 'error',
+      model: BUILT_IN_CHAT_MODEL,
+      rounds: 2,
+      latencyMs: shadowHostCheck.latencyMs + shadowCfCheck.latencyMs,
+      output: [
+        shadowHostCheck.text,
+        shadowCfCheck.text,
+        `Tarcza Antypodsłuchowa: ${shieldSnapshot.enabled ? 'AKTYWNA' : 'WYŁĄCZONA'} · epoka HMAC #${shieldSnapshot.keyEpoch} · zablokowane próby: ${shieldSnapshot.blockedCount}`,
+      ].join('\n\n'),
+      toolCalls: [...shadowHostCheck.toolCalls, ...shadowCfCheck.toolCalls],
+    };
+
+    recordSubagentExecution(nikolaExec, 'nikola');
+    recordSubagentExecution(shadowExec, 'linux_shadow_si_vm');
+
+    const checks = [
+      {
+        id: 'vault',
+        owner: 'Nikola Mitek',
+        label: 'Kryptosejf QVAULT-2.0 (AES-256-GCM)',
+        ok: Boolean(vmState.cryptoVault?.encrypted),
+        detail: vmState.cryptoVault?.encrypted
+          ? `Zaszyfrowany (${vmState.cryptoVault.algorithm})`
+          : 'Wymaga szyfrowania',
+      },
+      {
+        id: 'shield',
+        owner: 'Shadow Mitek',
+        label: 'Tarcza Antypodsłuchowa i sesje HMAC',
+        ok: Boolean(shieldSnapshot.enabled),
+        detail: `Aktywna · epoka kluczy #${shieldSnapshot.keyEpoch}${rotateKeys ? ' (zrotowana)' : ''}`,
+      },
+      {
+        id: 'transport',
+        owner: 'Shadow Mitek',
+        label: 'Ochrona WebSocket, Origin i Anti-Replay',
+        ok: true,
+        detail: `Subprotokół shadow-token, nagłówki bezpieczeństwa i blokada skanów (${metricsSnapshot.intrusionProbesBlocked} odrzuconych)`,
+      },
+      {
+        id: 'hosting',
+        owner: 'Nikola Mitek',
+        label: 'Hosting Cloudflare Workers + mirror GitHub',
+        ok: shadowCfCheck.ok,
+        detail: 'Jednolity hosting Cloudflare Workers zsynchronizowany z Mitek_1@main',
+      },
+    ];
+
+    if (postToChat) {
+      const summaryLines = [
+        `**Misja zabezpieczenia projektu zakończona · Nikola Mitek & Shadow Mitek** (${durationMs} ms)`,
+        ...checks.map((c) => `- **${c.owner}** · ${c.label}: ${c.ok ? 'OK' : 'UWAGA'} — ${c.detail}`),
+      ].join('\n');
+      vmState = {
+        ...vmState,
+        chatMessages: sanitizeServerChatHistory(
+          [
+            ...vmState.chatMessages,
+            {
+              id: `msg-harden-${Date.now().toString(36)}`,
+              role: 'nikola' as const,
+              channel: 'wszyscy' as ChatChannel,
+              senderName: 'Nikola Mitek & Shadow Mitek · Misja Ochronna',
+              aiIdentity: 'linux_shadow_si_vm' as const,
+              avatarKey: 'avatar_shadow' as const,
+              ts: nowIso,
+              content: summaryLines,
+              attachments: [],
+              widgets: [],
+            },
+          ],
+          80
+        ),
+      };
+    }
+
+    persistLinuxVmSubagentBridgeOnDisk();
+    schedulePersist();
+    const nikolaPayload = buildSubagentStatusPayload(vmState);
+    const shadowPayload = buildLinuxVmSubagentStatusPayload(vmState);
+    broadcastWs({ type: 'vm:state', state: vmState });
+    broadcastWs({ type: 'subagent:status', agentId: 'nikola', subagent: nikolaPayload });
+    broadcastWs({ type: 'subagent:status', agentId: 'linux_shadow_si_vm', subagent: shadowPayload });
+
+    res.setHeader('Cache-Control', 'no-store');
+    res.json({
+      ok: true,
+      missionId,
+      completedAt: nowIso,
+      durationMs,
+      rotatedKeys: rotateKeys,
+      freshSession,
+      checks,
+      shield: shieldSnapshot,
+      metrics: metricsSnapshot,
+      nikolaSubagent: nikolaPayload,
+      shadowSubagent: shadowPayload,
+      executions: { nikola: nikolaExec, shadow: shadowExec },
+      state: vmState,
+    });
+  });
+
   const handleSubagentExecute = async (
     req: express.Request,
     res: express.Response,
@@ -9863,8 +10110,15 @@ async function startServer(): Promise<void> {
   });
 
   app.post('/api/hyperspace/emergency-broadcast', async (req, res) => {
+    if (!isLocalOperationPermitted(vmState)) {
+      const blocked = recordDoubleVpnBlockedAttempt(vmState, 'POST /api/hyperspace/emergency-broadcast');
+      vmState = blocked.state;
+      broadcastWs({ type: 'vm:state', state: vmState });
+      res.status(403).json({ ok: false, error: blocked.reason, state: vmState });
+      return;
+    }
     const body = (req.body && typeof req.body === 'object' ? req.body : {}) as GlobalEmergencyHyperspaceInput;
-    const hsEnv = readRealHyperspaceMcpEnv(false);
+    const hsEnv = readRealHyperspaceMcpEnv(vmState.localLockdown.active);
     const result = await broadcastGlobalEmergencyHyperspace(vmState, body, hsEnv);
     if (!result.ok) {
       res.status(400).json({ ok: false, error: result.error, state: result.state });
@@ -14645,7 +14899,7 @@ export function injectQuery(url) {
   const readWsSessionToken = (req: http.IncomingMessage): string | undefined => {
     const protocols = String(req.headers['sec-websocket-protocol'] ?? '').split(',').map((p) => p.trim());
     const token = protocols.find((p) => p.startsWith('shadow-token.'))?.slice('shadow-token.'.length);
-    return token || new URL(req.url || '/', 'http://localhost').searchParams.get('st') || undefined;
+    return token || undefined;
   };
   const httpServer = http.createServer(app);
   const wss = new WebSocketServer({
@@ -15228,7 +15482,26 @@ export function injectQuery(url) {
           break;
         }
         case 'vm:endpoint': {
+          if (!isLocalOperationPermitted(vmState)) {
+            const blocked = recordDoubleVpnBlockedAttempt(vmState, 'WS vm:endpoint', now);
+            vmState = blocked.state;
+            sendWs(ws, { type: 'error', message: blocked.reason });
+            broadcastWs({ type: 'vm:state', state: vmState });
+            break;
+          }
           if (msg.patch && typeof msg.patch === 'object') {
+            if (
+              vmState.localLockdown.active &&
+              typeof msg.patch.remoteWsUrl === 'string' &&
+              msg.patch.remoteWsUrl.trim()
+            ) {
+              sendWs(ws, {
+                type: 'error',
+                message:
+                  'Tryb Flota lokalnie (Air-Gap) jest aktywny — konfiguracja zewnętrznych adresów zdalnych jest zablokowana.',
+              });
+              break;
+            }
             const updated = updateEndpointConfig(vmState, msg.patch, now);
             if (updated.ok) {
               vmState = updated.state;

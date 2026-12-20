@@ -39,6 +39,7 @@ import { MEDIA_ASSETS, resolveMediaAssetUrl } from '../constants/mediaAssets';
 import { INFRA_REPORT_CATEGORY_META } from '../core/lucyInfraNotifications';
 import type { SpontaneousConfigPatch } from '../core/spontaneousChatEngine';
 import { BUILT_IN_CHAT_MODEL } from '../core/vllmHybrid';
+import { shieldFetch } from '../core/clientShieldSession';
 import { compressImageFileForChat } from '../core/imageCompression';
 import {
   ArchiveReaderWidget,
@@ -562,7 +563,7 @@ export const NikolaChatPanel: React.FC<NikolaChatPanelProps> = memo(({
     let active = true;
     const fetchCf = async () => {
       try {
-        const res = await fetch('/api/cloudflare/connection');
+        const res = await shieldFetch('/api/cloudflare/connection');
         const data = await res.json();
         if (active) setCfConnection(data);
       } catch {
