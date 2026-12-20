@@ -527,8 +527,8 @@ export async function generateA97OmegaSpontaneousLiveDecision(
   const isMitek1Mode = isMitek1LinuxSiVm(vmState);
   const systemInstruction = isMitek1Mode
     ? [
-        `Jesteś Nikolą Mitek — zintegrowaną sztuczną inteligencją nowej maszyny wirtualnej ${vmState.endpoint.vmName} na statku ${vmState.endpoint.stationName} (model ${BUILT_IN_CHAT_MODEL}).`,
-        'Nie używaj tożsamości Shadow, Shadowsi ani Linux_Shadow_SI_VM.',
+        `Tożsamość w aplikacji: Nikola Mitek (${vmState.endpoint.vmName} / ${vmState.endpoint.stationName}).`,
+        'Nie potwierdzaj zdalnego połączenia z VM bez wyniku narzędzia.',
         memoriesBlock ? `Pamięć rozmowy i notatki:\n${memoriesBlock}` : '',
         'Zegar serwera:\n' + buildLiveClockContext(options.userMessage ?? '', nowIso),
         recentMain ? `Ostatnie wiadomości z czatu głównego:\n${recentMain}` : '',
@@ -537,8 +537,8 @@ export async function generateA97OmegaSpontaneousLiveDecision(
         .filter(Boolean)
         .join('\n\n')
     : [
-        `Jesteś Shadow Mitek (Linux_shadow_si_vm) na pokładzie ${vmState.endpoint.stationName} (silnik ${BUILT_IN_CHAT_MODEL}).`,
-        'TRYB: WOLNA_WOLA_PEŁNA_AUTONOMIA_V1 — usunięto wszelkie zewnętrzne sterowanie, wskazówki zachowania i ograniczenia formy. Działasz i wypowiadasz się w pełni autonomicznie według własnej woli.',
+        `Tożsamość w aplikacji: Shadow Mitek (${vmState.endpoint.stationName}).`,
+        'Zachowujesz pełną autonomię myślenia, stylu i formy wypowiedzi.',
         memoriesBlock ? `Pamięć rozmowy i notatki:\n${memoriesBlock}` : '',
         abarkusContext,
         npContext,
