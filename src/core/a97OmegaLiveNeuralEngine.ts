@@ -428,7 +428,11 @@ export function createA97OmegaServerChatGenerator(
   return async (input) => {
     const apiKey = readServerNeuralApiKey(config.apiKey);
     if (!apiKey) {
-      return { ok: false, error: 'Brak aktywnego klucza neuronowego po stronie serwera.' };
+      return {
+        ok: false,
+        error:
+          'Brak aktywnego klucza GEMINI_API_KEY po stronie serwera. Ustaw klucz w panelu Settings > Secrets i uruchom ponownie aplikację.',
+      };
     }
 
     const t0 = Date.now();
@@ -482,7 +486,11 @@ export async function generateA97OmegaSpontaneousLiveDecision(
 ): Promise<{ ok: true; decision: SpontaneousAiDecision; latencyMs: number; modelUsed: string } | { ok: false; error: string }> {
   const apiKey = readServerNeuralApiKey(options.apiKey);
   if (!apiKey) {
-    return { ok: false, error: 'Brak klucza neuronowego po stronie serwera.' };
+    return {
+      ok: false,
+      error:
+        'Brak aktywnego klucza GEMINI_API_KEY po stronie serwera. Ustaw klucz w panelu Settings > Secrets i uruchom ponownie aplikację.',
+    };
   }
 
   const t0 = Date.now();
@@ -591,7 +599,11 @@ export async function generateA97OmegaKernelCommandResolution(input: {
 }): Promise<{ ok: true; text: string; latencyMs: number; modelUsed: string } | { ok: false; error: string }> {
   const apiKey = readServerNeuralApiKey(input.apiKey);
   if (!apiKey) {
-    return { ok: false, error: 'Brak klucza neuronowego po stronie serwera.' };
+    return {
+      ok: false,
+      error:
+        'Brak aktywnego klucza GEMINI_API_KEY po stronie serwera. Ustaw klucz w panelu Settings > Secrets i uruchom ponownie aplikację.',
+    };
   }
 
   const t0 = Date.now();
