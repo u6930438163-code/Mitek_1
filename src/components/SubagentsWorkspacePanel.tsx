@@ -65,7 +65,6 @@ interface SubagentsWorkspacePanelProps {
     mode?: 'auto' | 'ai' | 'direct';
     runAsRoot?: boolean;
     postToChat?: boolean;
-    skipUserEcho?: boolean;
   }) => Promise<{
     ok: boolean;
     execution?: SubagentCommandExecutionRecord;
@@ -133,9 +132,6 @@ export const SubagentsWorkspacePanel: React.FC<SubagentsWorkspacePanelProps> = (
     }>;
   } | null>(null);
   const [localResults, setLocalResults] = useState<SubagentCommandExecutionRecord[]>([]);
-  const [pendingCommands, setPendingCommands] = useState<
-    Array<{ id: string; command: string; targetLabel: string; ts: string }>
-  >([]);
 
   const combinedHistory = useMemo(() => {
     const merged = [
@@ -150,65 +146,47 @@ export const SubagentsWorkspacePanel: React.FC<SubagentsWorkspacePanelProps> = (
       seen.add(item.id);
       unique.push(item);
     }
-    return unique.sort((a, b) => Date.parse(b.ts) - Date.parse(a.ts)).slice(0, 20);
+    return unique.sort((a, b) => Date.parse(b.ts) - Date.parse(a.ts)).slice(0, 16);
   }, [localResults, nikolaStatus?.recentExecutions, shadowStatus?.recentExecutions]);
 
   const runCommand = async (rawCommand: string, overrideMode?: 'auto' | 'direct' | 'ai') => {
     const trimmed = rawCommand.trim();
     if (!trimmed || subagentBusy) return;
     const effectiveMode = overrideMode ?? mode;
-    const pendingId = `subpend-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`;
-    const targetLabel =
-      target === 'both'
-        ? 'Nikola Mitek + Shadow Mitek'
-        : target === 'nikola'
-          ? 'Nikola Mitek'
-          : 'Shadow Mitek';
-    setPendingCommands((prev) => [
-      { id: pendingId, command: trimmed, targetLabel, ts: new Date().toISOString() },
-      ...prev,
-    ]);
 
-    try {
-      if (target === 'both') {
-        const [nikolaRes, shadowRes] = await Promise.all([
-          onExecuteCommand({
-            agentId: 'nikola',
-            command: trimmed,
-            mode: effectiveMode,
-            runAsRoot,
-            postToChat,
-          }),
-          onExecuteCommand({
-            agentId: 'linux_shadow_si_vm',
-            command: trimmed,
-            mode: effectiveMode,
-            runAsRoot,
-            postToChat,
-            skipUserEcho: true,
-          }),
-        ]);
-        const added = [shadowRes.execution, nikolaRes.execution].filter(
-          (rec): rec is SubagentCommandExecutionRecord => Boolean(rec)
-        );
-        if (added.length > 0) {
-          setLocalResults((prev) => [...added, ...prev].slice(0, 20));
-        }
-        return;
-      }
-
-      const res = await onExecuteCommand({
-        agentId: target,
+    if (target === 'both') {
+      const nikolaRes = await onExecuteCommand({
+        agentId: 'nikola',
         command: trimmed,
         mode: effectiveMode,
         runAsRoot,
         postToChat,
       });
-      if (res.execution) {
-        setLocalResults((prev) => [res.execution!, ...prev].slice(0, 20));
+      const shadowRes = await onExecuteCommand({
+        agentId: 'linux_shadow_si_vm',
+        command: trimmed,
+        mode: effectiveMode,
+        runAsRoot,
+        postToChat,
+      });
+      const added = [shadowRes.execution, nikolaRes.execution].filter(
+        (rec): rec is SubagentCommandExecutionRecord => Boolean(rec)
+      );
+      if (added.length > 0) {
+        setLocalResults((prev) => [...added, ...prev].slice(0, 16));
       }
-    } finally {
-      setPendingCommands((prev) => prev.filter((p) => p.id !== pendingId));
+      return;
+    }
+
+    const res = await onExecuteCommand({
+      agentId: target,
+      command: trimmed,
+      mode: effectiveMode,
+      runAsRoot,
+      postToChat,
+    });
+    if (res.execution) {
+      setLocalResults((prev) => [res.execution!, ...prev].slice(0, 16));
     }
   };
 
@@ -312,28 +290,33 @@ export const SubagentsWorkspacePanel: React.FC<SubagentsWorkspacePanelProps> = (
   return (
     <section
       aria-label="Subagenci AI Studio Nikola Mitek i Shadow Mitek"
-      className="flex h-full min-h-0 flex-col bg-[#0d1016] border border-white/10 rounded-lg overflow-hidden"
+      className="flex h-full min-h-0 flex-col bg-[#0d1016] border border-white/10 rounded-xl overflow-hidden"
     >
-      {/* Compact Header */}
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 px-3 py-1.5 sm:px-4 shrink-0">
-        <h2 className="font-display text-sm sm:text-base font-semibold text-zinc-100 truncate">
-          Subagenci · Nikola Mitek &amp; Shadow Mitek
-        </h2>
-        <div className="flex flex-wrap items-center gap-1.5">
+      {/* Header */}
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/10 px-5 py-3.5 shrink-0">
+        <div className="space-y-0.5">
+          <h2 className="font-display text-base font-semibold text-zinc-100">
+            Subagenci AI Studio · Nikola Mitek &amp; Shadow Mitek
+          </h2>
+          <p className="text-xs text-zinc-400">
+            Bezpośrednie przetwarzanie poleceń projektu Mitek_1 (pliki, wyszukiwanie, Cloudflare, GitHub, terminal Linux).
+          </p>
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
           <button
             type="button"
             disabled={subagentBusy}
             onClick={() => void onConnectBoth(true)}
-            className="inline-flex items-center gap-1.5 rounded-md bg-cyan-400 px-2.5 py-1 text-xs font-semibold text-zinc-950 hover:bg-cyan-300 disabled:opacity-45 cursor-pointer"
+            className="inline-flex items-center gap-1.5 rounded-lg bg-cyan-400 px-3.5 py-2 text-xs font-semibold text-zinc-950 hover:bg-cyan-300 disabled:opacity-45 cursor-pointer"
           >
             <Link2 className="h-3.5 w-3.5" />
-            Połącz obu
+            Połącz obu subagentów
           </button>
           <button
             type="button"
             disabled={subagentBusy}
             onClick={() => void onRefreshStatus()}
-            className="inline-flex items-center gap-1 rounded-md border border-white/10 bg-[#141821] px-2.5 py-1 text-xs font-medium text-zinc-200 hover:bg-[#1c222e] disabled:opacity-45 cursor-pointer"
+            className="inline-flex items-center gap-1.5 rounded-lg border border-white/10 bg-[#141821] px-3 py-2 text-xs font-medium text-zinc-200 hover:bg-[#1c222e] disabled:opacity-45 cursor-pointer"
           >
             <RefreshCw className="h-3.5 w-3.5" />
             Odśwież
@@ -341,7 +324,7 @@ export const SubagentsWorkspacePanel: React.FC<SubagentsWorkspacePanelProps> = (
           <button
             type="button"
             onClick={onOpenChat}
-            className="inline-flex items-center gap-1 rounded-md border border-white/10 bg-[#141821] px-2.5 py-1 text-xs font-medium text-zinc-200 hover:bg-[#1c222e] cursor-pointer"
+            className="inline-flex items-center gap-1.5 rounded-lg border border-white/10 bg-[#141821] px-3 py-2 text-xs font-medium text-zinc-200 hover:bg-[#1c222e] cursor-pointer"
           >
             <MessageSquare className="h-3.5 w-3.5" />
             Czat SI
@@ -349,7 +332,7 @@ export const SubagentsWorkspacePanel: React.FC<SubagentsWorkspacePanelProps> = (
           <button
             type="button"
             onClick={onOpenTerminal}
-            className="inline-flex items-center gap-1 rounded-md border border-white/10 bg-[#141821] px-2.5 py-1 text-xs font-medium text-zinc-200 hover:bg-[#1c222e] cursor-pointer"
+            className="inline-flex items-center gap-1.5 rounded-lg border border-white/10 bg-[#141821] px-3 py-2 text-xs font-medium text-zinc-200 hover:bg-[#1c222e] cursor-pointer"
           >
             <Terminal className="h-3.5 w-3.5" />
             Terminal
@@ -358,24 +341,16 @@ export const SubagentsWorkspacePanel: React.FC<SubagentsWorkspacePanelProps> = (
       </div>
 
       {/* Scrollable Body */}
-      <div className="flex-1 min-h-0 overflow-y-auto scroll-touch-y p-2.5 sm:p-3.5 space-y-3">
+      <div className="flex-1 min-h-0 overflow-y-auto scroll-touch-y p-5 space-y-5">
         {/* Dual Subagent Status Cards */}
-        <details className="rounded-lg border border-white/10 bg-[#11151e] px-3 py-2">
-          <summary className="cursor-pointer flex flex-wrap items-center justify-between gap-2 text-xs text-zinc-200">
-            <span className="font-medium">
-              Stan subagentów: Nikola ({nikolaStatus?.active ? 'Podłączony' : 'Oczekuje'} · {nikolaStatus?.totalExecutions ?? 0}) · Shadow ({shadowStatus?.active ? 'Podłączony' : 'Oczekuje'} · {shadowStatus?.totalExecutions ?? 0})
-            </span>
-            <span className="text-[11px] text-zinc-400">Rozwiń karty</span>
-          </summary>
-          <div className="grid gap-3 md:grid-cols-2 pt-3">
-            {renderAgentCard('Nikola Mitek', 'nikola', nikolaStatus, () => {
-              void onConnectNikola(true);
-            })}
-            {renderAgentCard('Shadow Mitek', 'linux_shadow_si_vm', shadowStatus, () => {
-              void onConnectShadow(true);
-            })}
-          </div>
-        </details>
+        <div className="grid gap-4 md:grid-cols-2">
+          {renderAgentCard('Nikola Mitek', 'nikola', nikolaStatus, () => {
+            void onConnectNikola(true);
+          })}
+          {renderAgentCard('Shadow Mitek', 'linux_shadow_si_vm', shadowStatus, () => {
+            void onConnectShadow(true);
+          })}
+        </div>
 
         {/* Dual-Subagent Security Hardening Mission */}
         <div className="rounded-xl border border-emerald-500/25 bg-[#0f1719] p-4 space-y-3">
@@ -573,29 +548,12 @@ export const SubagentsWorkspacePanel: React.FC<SubagentsWorkspacePanelProps> = (
             </h3>
           </div>
 
-          {pendingCommands.length === 0 && combinedHistory.length === 0 ? (
-            <div className="rounded-xl border border-white/10 bg-[#11151e] p-5 text-center text-xs text-zinc-400">
+          {combinedHistory.length === 0 ? (
+            <div className="rounded-xl border border-white/10 bg-[#11151e] p-6 text-center text-xs text-zinc-400">
               Brak zarejestrowanych poleceń. Uruchom szybkie polecenie powyżej, aby przetestować Subagenta Nikola Mitek i Shadow Mitek.
             </div>
           ) : (
             <div className="space-y-2.5">
-              {pendingCommands.map((p) => (
-                <article
-                  key={p.id}
-                  role="status"
-                  className="rounded-xl border border-cyan-400/35 bg-[#101824] p-3.5 space-y-1.5"
-                >
-                  <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-                    <span className="font-mono text-cyan-200 font-semibold">{p.targetLabel}</span>
-                    <span className="font-mono text-[11px] text-cyan-300">
-                      {formatTime(p.ts)} · przetwarzanie…
-                    </span>
-                  </div>
-                  <div className="font-mono text-[13px] sm:text-sm text-zinc-100 break-words">
-                    {p.command}
-                  </div>
-                </article>
-              ))}
               {combinedHistory.map((rec) => {
                 const isNikola = rec.agentId === 'nikola';
                 return (
@@ -614,7 +572,7 @@ export const SubagentsWorkspacePanel: React.FC<SubagentsWorkspacePanelProps> = (
                         >
                           {isNikola ? 'Nikola Mitek' : 'Shadow Mitek'}
                         </span>
-                        <span className="font-mono text-zinc-100 text-[13px]">{rec.command}</span>
+                        <span className="font-mono text-zinc-200">{rec.command}</span>
                       </div>
                       <div className="flex items-center gap-2 font-mono text-[11px] text-zinc-400 tabular-nums">
                         <span className={rec.status === 'ok' ? 'text-emerald-400' : 'text-rose-400'}>
@@ -638,7 +596,7 @@ export const SubagentsWorkspacePanel: React.FC<SubagentsWorkspacePanelProps> = (
                       </div>
                     )}
 
-                    <pre className="max-h-72 overflow-auto rounded-lg border border-white/8 bg-[#080b10] p-3 font-mono text-[13px] sm:text-[13.5px] leading-relaxed text-zinc-100 whitespace-pre-wrap break-words">
+                    <pre className="max-h-56 overflow-auto rounded-lg border border-white/8 bg-[#080b10] p-3 font-mono text-[11.5px] leading-relaxed text-zinc-200 whitespace-pre-wrap break-words">
                       {rec.output}
                     </pre>
                   </article>

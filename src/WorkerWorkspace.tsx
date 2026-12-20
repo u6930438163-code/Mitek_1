@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Cpu, MessageSquare, PanelLeft, PanelLeftClose, Terminal, X } from 'lucide-react';
+import { Menu, MessageSquare, Terminal, Cpu, X } from 'lucide-react';
 import { MitekAiChatWorkspace } from './components/MitekAiChatWorkspace';
 import {shieldFetch} from './core/clientShieldSession'
 import type {NikolaChatMessage,ChatSendPayload} from './types/transmission'
@@ -27,7 +27,7 @@ async function request(path:string,body?:object){
 }
 export default function WorkerWorkspace(){
   const [activeTab, setActiveTab] = useState<WorkspaceTab>('chat');
-  const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [externalDraft, setExternalDraft] = useState<string | null>(null);
 
 
@@ -79,30 +79,21 @@ export default function WorkerWorkspace(){
   const handleQuickPrompt = (promptText: string) => {
     setActiveTab('chat');
     setExternalDraft(promptText);
-    setSidebarOpen(false);
+    setMobileMenuOpen(false);
   };
 
   return (
     <div className="flex h-[100dvh] w-full flex-col bg-[#090a0c] text-zinc-100 overflow-hidden">
       {/* Strict 3-Zone Top Bar */}
-      <header className="flex items-center justify-between gap-2 sm:gap-5 border-b border-white/10 bg-[#0b0d12] px-2 py-1 sm:px-3.5 sm:py-1.5 shrink-0 min-w-0">
-        <div className="flex items-center gap-1.5 sm:gap-2.5 min-w-0">
+      <header className="flex items-center justify-between gap-8 border-b border-white/10 bg-[#0b0d12] px-5 py-3 shrink-0">
+        <div className="flex items-center gap-3 min-w-0">
           <button
             type="button"
-            aria-label={sidebarOpen ? 'Ukryj panel boczny' : 'Pokaż panel boczny'}
-            aria-expanded={sidebarOpen}
-            title={sidebarOpen ? 'Ukryj panel boczny' : 'Pokaż panel boczny'}
-            onClick={() => setSidebarOpen((open) => !open)}
-            className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-white/10 text-zinc-300 hover:text-zinc-100 hover:bg-white/5 cursor-pointer shrink-0"
+            aria-label="Otwórz panel boczny"
+            onClick={() => setMobileMenuOpen((open) => !open)}
+            className="lg:hidden inline-flex h-10 w-10 items-center justify-center rounded-lg border border-white/10 text-zinc-200 hover:bg-white/5 cursor-pointer"
           >
-            {sidebarOpen ? (
-              <>
-                <X className="h-4 w-4 lg:hidden" />
-                <PanelLeftClose className="hidden h-4 w-4 lg:block" />
-              </>
-            ) : (
-              <PanelLeft className="h-4 w-4" />
-            )}
+            {mobileMenuOpen ? <X className="h-4 w-4" /> : <Menu className="h-4 w-4" />}
           </button>
           <a
             href="#top"
@@ -110,13 +101,13 @@ export default function WorkerWorkspace(){
               e.preventDefault();
               setActiveTab('chat');
             }}
-            className="font-display text-sm sm:text-base font-bold tracking-tight text-zinc-100 truncate min-w-0"
+            className="font-display text-lg font-bold tracking-tight text-zinc-100 whitespace-nowrap shrink-0"
           >
             Mitek_1 Linux SI
           </a>
         </div>
 
-        <nav aria-label="Nawigacja główna" className="hidden md:flex items-center gap-4 lg:gap-6 shrink-0">
+        <nav aria-label="Nawigacja główna" className="hidden md:flex items-center gap-6">
           {NAV_ITEMS.map((item) => {
             const active = activeTab === item.id;
             return (
@@ -124,7 +115,7 @@ export default function WorkerWorkspace(){
                 key={item.id}
                 type="button"
                 onClick={() => setActiveTab(item.id)}
-                className={`text-xs sm:text-[13px] font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer pb-0.5 border-b-2 ${
+                className={`text-sm font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer pb-0.5 border-b-2 ${
                   active
                     ? 'text-zinc-100 border-cyan-400'
                     : 'text-zinc-400 border-transparent hover:text-zinc-100'
@@ -143,16 +134,9 @@ export default function WorkerWorkspace(){
             onClick={() =>
               void provisionMitek1Vm()
             }
-            className="rounded-lg bg-cyan-400 px-2.5 py-1 text-[11px] sm:px-3 sm:py-1.5 sm:text-xs font-semibold text-zinc-950 hover:bg-cyan-300 disabled:opacity-45 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+            className="rounded-lg bg-cyan-400 px-4 py-2 text-xs font-semibold text-zinc-950 hover:bg-cyan-300 disabled:opacity-45 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
           >
-            {provisioningVm ? (
-              'Podłączanie…'
-            ) : (
-              <>
-                <span className="sm:hidden">Nowa VM</span>
-                <span className="hidden sm:inline">Nowa VM na Mitek_1</span>
-              </>
-            )}
+            {provisioningVm ? 'Podłączanie…' : 'Nowa VM na Mitek_1'}
           </button>
         </div>
       </header>
@@ -160,7 +144,7 @@ export default function WorkerWorkspace(){
       {/* Mobile Nav Strip */}
       <nav
         aria-label="Nawigacja mobilna"
-        className="flex md:hidden items-center gap-1 border-b border-white/10 bg-[#0b0d12] px-2 py-1 overflow-x-auto no-scrollbar shrink-0"
+        className="flex md:hidden items-center gap-2 border-b border-white/10 bg-[#0b0d12] px-4 py-2 overflow-x-auto no-scrollbar shrink-0"
       >
         {NAV_ITEMS.map((item) => {
           const active = activeTab === item.id;
@@ -169,7 +153,7 @@ export default function WorkerWorkspace(){
               key={item.id}
               type="button"
               onClick={() => setActiveTab(item.id)}
-              className={`px-2 py-1 rounded-md text-[11px] font-medium whitespace-nowrap shrink-0 cursor-pointer ${
+              className={`px-3 py-1.5 rounded-md text-xs font-medium whitespace-nowrap shrink-0 cursor-pointer ${
                 active ? 'bg-cyan-400 text-zinc-950 font-semibold' : 'text-zinc-300 hover:bg-white/5'
               }`}
             >
@@ -180,25 +164,12 @@ export default function WorkerWorkspace(){
       </nav>
 
       {/* Main Workspace Grid */}
-      <div
-        className={`relative flex-1 min-h-0 grid grid-cols-1 ${
-          sidebarOpen ? 'lg:grid-cols-[272px_minmax(0,1fr)]' : 'lg:grid-cols-1'
-        }`}
-      >
-        {sidebarOpen && (
-          <div
-            aria-hidden="true"
-            onClick={() => setSidebarOpen(false)}
-            className="fixed inset-0 z-30 bg-black/60 lg:hidden"
-          />
-        )}
+      <div className="relative flex-1 min-h-0 grid grid-cols-1 lg:grid-cols-[272px_minmax(0,1fr)]">
         {/* Sidebar */}
         <aside
           className={`${
-            sidebarOpen
-              ? 'fixed inset-y-0 left-0 z-40 w-[272px] pt-14 lg:pt-4 lg:static lg:block'
-              : 'hidden'
-          } border-r border-white/10 bg-[#0b0d12] p-4 overflow-y-auto scroll-touch-y space-y-6`}
+            mobileMenuOpen ? 'fixed inset-y-[57px] left-0 z-40 w-[272px]' : 'hidden'
+          } lg:static lg:block border-r border-white/10 bg-[#0b0d12] p-4 overflow-y-auto scroll-touch-y space-y-6`}
         >
           {/* Connected Machine Summary */}
           <div className="space-y-3">
@@ -316,7 +287,7 @@ export default function WorkerWorkspace(){
         </aside>
 
         {/* Main Viewport */}
-        <main className="flex flex-col min-w-0 min-h-0 p-0 sm:p-1.5 gap-1 bg-[#090a0c]">
+        <main className="flex flex-col min-w-0 min-h-0 p-4 lg:p-5 gap-3 bg-[#090a0c]">
           {(errorMessage || syncNotice) && (
             <div
               role="status"
