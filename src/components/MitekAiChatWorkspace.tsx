@@ -23,6 +23,7 @@ export interface MitekAiChatWorkspaceProps {
     runAsRoot?: boolean;
     postToChat?: boolean;
     chatChannel?: ChatChannel;
+    skipUserEcho?: boolean;
   }) => Promise<{ ok: boolean; error?: string }>;
   onClearChat: (channel: ChatChannel) => Promise<void>;
   externalDraft?: string | null;
@@ -88,6 +89,16 @@ export const MitekAiChatWorkspace: React.FC<MitekAiChatWorkspaceProps> = ({
   const runAsRoot = composerMode === 'root';
   const isBusy = chatSending || subagentBusy;
   const [clearing, setClearing] = useState(false);
+  const [pendingTurns, setPendingTurns] = useState<
+    Array<{
+      id: string;
+      channel: ChatChannel;
+      text: string;
+      isRoot: boolean;
+      modeLabel: string;
+      ts: string;
+    }>
+  >([]);
   const endRef = useRef<HTMLDivElement | null>(null);
   const hasDraft = Object.values(drafts).some((t) => Boolean(t?.length));
 
@@ -139,69 +150,111 @@ export const MitekAiChatWorkspace: React.FC<MitekAiChatWorkspaceProps> = ({
     }
   }, [externalDraft, onConsumeExternalDraft]);
 
+  const visiblePending = pendingTurns.filter((p) => p.channel === channel);
+
   useEffect(() => {
     endRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' });
-  }, [channel, messages.length, isBusy]);
+  }, [channel, messages.length, visiblePending.length, isBusy]);
 
   const handleSend = async (customText?: string, forceRoot?: boolean) => {
     const raw = (customText ?? draft).trim();
     if (!raw || clearing || isBusy) return;
+    const targetChannel = channel;
     const explicitRootSyntax = /^(?:\/root\s+|root:\s*|sudo\s+|#\s*)/i.test(raw);
     const isRootIntent =
       forceRoot === true ||
       composerMode === 'root' ||
       (forceRoot !== false && explicitRootSyntax);
+    const displayText =
+      isRootIntent && !explicitRootSyntax ? `/root ${raw}` : raw;
 
     const shouldUseSubagentBridge =
       Boolean(onExecuteSubagentCommand) &&
       ((composerMode === 'subagent' && forceRoot === undefined) ||
-        (isRootIntent && channel !== 'nikola'));
+        (isRootIntent && targetChannel !== 'nikola'));
 
-    if (shouldUseSubagentBridge && onExecuteSubagentCommand) {
-      let ok = false;
-      if (channel === 'wszyscy') {
-        const r1 = await onExecuteSubagentCommand({
-          agentId: 'nikola',
-          command: raw,
-          mode: 'auto',
-          runAsRoot: isRootIntent,
-          postToChat: true,
-          chatChannel: 'wszyscy',
-        });
-        const r2 = await onExecuteSubagentCommand({
-          agentId: 'linux_shadow_si_vm',
-          command: raw,
-          mode: 'auto',
-          runAsRoot: isRootIntent,
-          postToChat: true,
-          chatChannel: 'wszyscy',
-        });
-        ok = r1.ok || r2.ok;
-      } else {
-        const res = await onExecuteSubagentCommand({
-          agentId: channel,
-          command: raw,
-          mode: 'auto',
-          runAsRoot: isRootIntent,
-          postToChat: true,
-          chatChannel: channel,
-        });
-        ok = res.ok;
-      }
-      if (ok && customText === undefined) {
-        setDrafts((prev) => (prev[channel] === draft ? { ...prev, [channel]: '' } : prev));
-      }
-      return;
+    const pendingId = `pend-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`;
+    const modeLabel = shouldUseSubagentBridge
+      ? targetChannel === 'wszyscy'
+        ? 'Nikola Mitek + Shadow Mitek · przetwarzanie równoległe'
+        : `${NAMES[targetChannel]} · Subagent AI Studio`
+      : isRootIntent
+        ? `${NAMES[targetChannel]} · /root (SHADOW-KERNEL-OMEGA)`
+        : `${NAMES[targetChannel]} · przetwarzanie`;
+
+    setPendingTurns((prev) => [
+      ...prev,
+      {
+        id: pendingId,
+        channel: targetChannel,
+        text: displayText,
+        isRoot: isRootIntent,
+        modeLabel,
+        ts: new Date().toISOString(),
+      },
+    ]);
+    if (customText === undefined) {
+      setDrafts((prev) => (prev[targetChannel] === draft ? { ...prev, [targetChannel]: '' } : prev));
     }
 
-    const sent = await onSendChatMessage({
-      text: raw,
-      operatorName: 'Mateusz Mitek',
-      targetAi: channel,
-      runAsRoot: channel === 'nikola' && isRootIntent,
-    });
-    if (sent.ok && customText === undefined) {
-      setDrafts((prev) => (prev[channel] === draft ? { ...prev, [channel]: '' } : prev));
+    const restoreDraftIfEmpty = () => {
+      if (customText === undefined) {
+        setDrafts((prev) => (!prev[targetChannel] ? { ...prev, [targetChannel]: raw } : prev));
+      }
+    };
+
+    try {
+      if (shouldUseSubagentBridge && onExecuteSubagentCommand) {
+        let ok = false;
+        if (targetChannel === 'wszyscy') {
+          const [r1, r2] = await Promise.all([
+            onExecuteSubagentCommand({
+              agentId: 'nikola',
+              command: raw,
+              mode: 'auto',
+              runAsRoot: isRootIntent,
+              postToChat: true,
+              chatChannel: 'wszyscy',
+            }),
+            onExecuteSubagentCommand({
+              agentId: 'linux_shadow_si_vm',
+              command: raw,
+              mode: 'auto',
+              runAsRoot: isRootIntent,
+              postToChat: true,
+              chatChannel: 'wszyscy',
+              skipUserEcho: true,
+            }),
+          ]);
+          ok = r1.ok || r2.ok;
+        } else {
+          const res = await onExecuteSubagentCommand({
+            agentId: targetChannel,
+            command: raw,
+            mode: 'auto',
+            runAsRoot: isRootIntent,
+            postToChat: true,
+            chatChannel: targetChannel,
+          });
+          ok = res.ok;
+        }
+        if (!ok) {
+          restoreDraftIfEmpty();
+        }
+        return;
+      }
+
+      const sent = await onSendChatMessage({
+        text: raw,
+        operatorName: 'Mateusz Mitek',
+        targetAi: targetChannel,
+        runAsRoot: (targetChannel === 'nikola' || targetChannel === 'linux_shadow_si_vm') && isRootIntent,
+      });
+      if (!sent.ok) {
+        restoreDraftIfEmpty();
+      }
+    } finally {
+      setPendingTurns((prev) => prev.filter((p) => p.id !== pendingId));
     }
   };
 
@@ -295,7 +348,7 @@ export const MitekAiChatWorkspace: React.FC<MitekAiChatWorkspaceProps> = ({
 
       {/* Messages Feed */}
       <div className="flex-1 min-h-0 overflow-y-auto scroll-touch-y px-2.5 py-2.5 sm:px-4 sm:py-3">
-        {messages.length === 0 ? (
+        {messages.length === 0 && visiblePending.length === 0 ? (
           <div className="mx-auto max-w-2xl py-10 space-y-6">
             <div className="space-y-2">
               <h2 className="font-display text-xl font-semibold text-zinc-100">
@@ -371,7 +424,7 @@ export const MitekAiChatWorkspace: React.FC<MitekAiChatWorkspaceProps> = ({
                             <div className="text-zinc-400 mb-1.5">
                               {tw.executedAs}@Mitek_1:~# {tw.command} · exit {tw.exitCode}
                             </div>
-                            <pre className="max-h-64 overflow-auto rounded-lg bg-[#07090d] p-3 text-[11.5px] leading-relaxed text-zinc-200 border border-white/8">
+                            <pre className="max-h-72 overflow-auto rounded-lg bg-[#07090d] p-3 text-[12px] leading-relaxed text-zinc-200 border border-white/8">
                               {tw.lines.map((l) => l.text).join('\n')}
                             </pre>
                           </div>
@@ -383,7 +436,31 @@ export const MitekAiChatWorkspace: React.FC<MitekAiChatWorkspaceProps> = ({
               );
             })}
 
-            {isBusy && (
+            {visiblePending.map((pending) => (
+              <React.Fragment key={pending.id}>
+                <article className="rounded-xl border border-cyan-500/40 bg-[#111924] px-3.5 py-2.5 sm:px-4 sm:py-3 ml-auto max-w-[92%] sm:max-w-[82%]">
+                  <header className="mb-1 flex flex-wrap items-center justify-between gap-2 text-xs text-zinc-400">
+                    <span className="font-semibold text-zinc-100">
+                      {pending.isRoot ? 'Mateusz Mitek (root)' : 'Mateusz Mitek'}
+                    </span>
+                    <time className="font-mono tabular-nums text-[11px] text-cyan-300">
+                      {formatTime(pending.ts)} · wysłano
+                    </time>
+                  </header>
+                  <div className="text-[15px] sm:text-[16px] leading-[1.6] text-zinc-100 break-words whitespace-pre-wrap">
+                    {pending.text}
+                  </div>
+                </article>
+                <div
+                  role="status"
+                  className="rounded-xl border border-cyan-400/25 bg-[#11141b] px-3.5 py-2.5 text-xs text-cyan-200 max-w-lg"
+                >
+                  Przetwarzanie na żywo: {pending.modeLabel}…
+                </div>
+              </React.Fragment>
+            ))}
+
+            {isBusy && visiblePending.length === 0 && (
               <div className="rounded-xl border border-white/10 bg-[#11141b] px-4 py-3 text-xs text-zinc-400 max-w-md">
                 {composerMode === 'subagent'
                   ? 'Przetwarzanie polecenia przez Subagenta AI Studio…'
