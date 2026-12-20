@@ -1,5 +1,5 @@
 import React, { Suspense, lazy, useEffect, useState } from 'react';
-import { Bot, Cloud, Cpu, Menu, MessageSquare, Terminal, X } from 'lucide-react';
+import { Bot, Cloud, Cpu, MessageSquare, PanelLeft, PanelLeftClose, Terminal, X } from 'lucide-react';
 import { CloudflarePanel } from './components/CloudflarePanel';
 import { MitekAiChatWorkspace } from './components/MitekAiChatWorkspace';
 import { MitekVmMachinePanel } from './components/MitekVmMachinePanel';
@@ -106,7 +106,7 @@ export default function App() {
 
 function MitekWorkspace() {
   const [activeTab, setActiveTab] = useState<WorkspaceTab>('chat');
-  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [sidebarOpen, setSidebarOpen] = useState(false);
   const [externalDraft, setExternalDraft] = useState<string | null>(null);
 
   const {
@@ -159,24 +159,39 @@ function MitekWorkspace() {
         ? 'Łączenie…'
         : 'Wznawianie połączenia…';
 
+  const isChatMaximized = activeTab === 'chat';
+
   const handleQuickPrompt = (promptText: string) => {
     setActiveTab('chat');
     setExternalDraft(promptText);
-    setMobileMenuOpen(false);
+    setSidebarOpen(false);
   };
 
   return (
     <div className="flex h-[100dvh] w-full flex-col bg-[#090a0c] text-zinc-100 overflow-hidden">
       {/* Strict 3-Zone Top Bar */}
-      <header className="flex items-center justify-between gap-8 border-b border-white/10 bg-[#0b0d12] px-5 py-3 shrink-0">
-        <div className="flex items-center gap-3 min-w-0">
+      <header
+        className={`flex items-center justify-between gap-3 sm:gap-6 border-b border-white/10 bg-[#0b0d12] shrink-0 ${
+          isChatMaximized ? 'px-2.5 py-1.5 sm:px-3.5' : 'px-4 py-2.5 sm:px-5'
+        }`}
+      >
+        <div className="flex items-center gap-2 sm:gap-2.5 min-w-0">
           <button
             type="button"
-            aria-label="Otwórz panel boczny"
-            onClick={() => setMobileMenuOpen((open) => !open)}
-            className="lg:hidden inline-flex h-10 w-10 items-center justify-center rounded-lg border border-white/10 text-zinc-200 hover:bg-white/5 cursor-pointer"
+            aria-label={sidebarOpen ? 'Ukryj panel boczny' : 'Pokaż panel boczny'}
+            aria-expanded={sidebarOpen}
+            title={sidebarOpen ? 'Ukryj panel boczny' : 'Pokaż panel boczny'}
+            onClick={() => setSidebarOpen((open) => !open)}
+            className="inline-flex h-8 w-8 sm:h-9 sm:w-9 items-center justify-center rounded-lg border border-white/10 text-zinc-300 hover:text-zinc-100 hover:bg-white/5 cursor-pointer shrink-0"
           >
-            {mobileMenuOpen ? <X className="h-4 w-4" /> : <Menu className="h-4 w-4" />}
+            {sidebarOpen ? (
+              <>
+                <X className="h-4 w-4 lg:hidden" />
+                <PanelLeftClose className="hidden h-4 w-4 lg:block" />
+              </>
+            ) : (
+              <PanelLeft className="h-4 w-4" />
+            )}
           </button>
           <a
             href="#top"
@@ -184,13 +199,15 @@ function MitekWorkspace() {
               e.preventDefault();
               setActiveTab('chat');
             }}
-            className="font-display text-lg font-bold tracking-tight text-zinc-100 whitespace-nowrap shrink-0"
+            className={`font-display font-bold tracking-tight text-zinc-100 whitespace-nowrap shrink-0 ${
+              isChatMaximized ? 'text-sm sm:text-base' : 'text-base sm:text-lg'
+            }`}
           >
             Mitek_1 Linux SI
           </a>
         </div>
 
-        <nav aria-label="Nawigacja główna" className="hidden md:flex items-center gap-6">
+        <nav aria-label="Nawigacja główna" className="hidden md:flex items-center gap-4 lg:gap-6">
           {NAV_ITEMS.map((item) => {
             const active = activeTab === item.id;
             return (
@@ -198,7 +215,9 @@ function MitekWorkspace() {
                 key={item.id}
                 type="button"
                 onClick={() => setActiveTab(item.id)}
-                className={`text-sm font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer pb-0.5 border-b-2 ${
+                className={`font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer pb-0.5 border-b-2 ${
+                  isChatMaximized ? 'text-xs sm:text-[13px]' : 'text-sm'
+                } ${
                   active
                     ? 'text-zinc-100 border-cyan-400'
                     : 'text-zinc-400 border-transparent hover:text-zinc-100'
@@ -220,7 +239,9 @@ function MitekWorkspace() {
                 resetChat: true,
               })
             }
-            className="rounded-lg bg-cyan-400 px-4 py-2 text-xs font-semibold text-zinc-950 hover:bg-cyan-300 disabled:opacity-45 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+            className={`rounded-lg bg-cyan-400 font-semibold text-zinc-950 hover:bg-cyan-300 disabled:opacity-45 transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+              isChatMaximized ? 'px-2.5 py-1.5 text-[11px] sm:px-3 sm:text-xs' : 'px-4 py-2 text-xs'
+            }`}
           >
             {provisioningVm ? 'Podłączanie…' : 'Nowa VM na Mitek_1'}
           </button>
@@ -230,7 +251,9 @@ function MitekWorkspace() {
       {/* Mobile Nav Strip */}
       <nav
         aria-label="Nawigacja mobilna"
-        className="flex md:hidden items-center gap-2 border-b border-white/10 bg-[#0b0d12] px-4 py-2 overflow-x-auto no-scrollbar shrink-0"
+        className={`flex md:hidden items-center gap-1.5 border-b border-white/10 bg-[#0b0d12] overflow-x-auto no-scrollbar shrink-0 ${
+          isChatMaximized ? 'px-2.5 py-1' : 'px-4 py-2'
+        }`}
       >
         {NAV_ITEMS.map((item) => {
           const active = activeTab === item.id;
@@ -239,7 +262,7 @@ function MitekWorkspace() {
               key={item.id}
               type="button"
               onClick={() => setActiveTab(item.id)}
-              className={`px-3 py-1.5 rounded-md text-xs font-medium whitespace-nowrap shrink-0 cursor-pointer ${
+              className={`px-2.5 py-1 rounded-md text-xs font-medium whitespace-nowrap shrink-0 cursor-pointer ${
                 active ? 'bg-cyan-400 text-zinc-950 font-semibold' : 'text-zinc-300 hover:bg-white/5'
               }`}
             >
@@ -250,12 +273,25 @@ function MitekWorkspace() {
       </nav>
 
       {/* Main Workspace Grid */}
-      <div className="relative flex-1 min-h-0 grid grid-cols-1 lg:grid-cols-[272px_minmax(0,1fr)]">
+      <div
+        className={`relative flex-1 min-h-0 grid grid-cols-1 ${
+          sidebarOpen ? 'lg:grid-cols-[272px_minmax(0,1fr)]' : 'lg:grid-cols-1'
+        }`}
+      >
+        {sidebarOpen && (
+          <div
+            aria-hidden="true"
+            onClick={() => setSidebarOpen(false)}
+            className="fixed inset-0 z-30 bg-black/60 lg:hidden"
+          />
+        )}
         {/* Sidebar */}
         <aside
           className={`${
-            mobileMenuOpen ? 'fixed inset-y-[57px] left-0 z-40 w-[272px]' : 'hidden'
-          } lg:static lg:block border-r border-white/10 bg-[#0b0d12] p-4 overflow-y-auto scroll-touch-y space-y-6`}
+            sidebarOpen
+              ? 'fixed inset-y-0 left-0 z-40 w-[272px] pt-14 lg:pt-4 lg:static lg:block'
+              : 'hidden'
+          } border-r border-white/10 bg-[#0b0d12] p-4 overflow-y-auto scroll-touch-y space-y-6`}
         >
           {/* Connected Machine Summary */}
           <div className="space-y-3">
@@ -396,7 +432,7 @@ function MitekWorkspace() {
                 type="button"
                 onClick={() => {
                   setActiveTab('subagents');
-                  setMobileMenuOpen(false);
+                  setSidebarOpen(false);
                 }}
                 className="w-full rounded-md border border-cyan-400/30 bg-cyan-400/10 px-2.5 py-1.5 text-xs font-medium text-cyan-200 hover:bg-cyan-400/20 whitespace-nowrap cursor-pointer"
               >
@@ -439,7 +475,11 @@ function MitekWorkspace() {
         </aside>
 
         {/* Main Viewport */}
-        <main className="flex flex-col min-w-0 min-h-0 p-4 lg:p-5 gap-3 bg-[#090a0c]">
+        <main
+          className={`flex flex-col min-w-0 min-h-0 bg-[#090a0c] ${
+            isChatMaximized ? 'p-1 sm:p-1.5 gap-1.5' : 'p-4 lg:p-5 gap-3'
+          }`}
+        >
           {(errorMessage || syncNotice) && (
             <div
               role="status"
