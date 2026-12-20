@@ -22,7 +22,7 @@ import {
   A97_OMEGA_MODEL_ID,
   isOmega97AllowedModel,
 } from './a97OmegaNonStatisticalModel.ts';
-import { runShadowKernelOmegaCommand } from './shadowKernelOmega.ts';
+import { executeUniversalShadowKernelCommand } from './shadowKernelOmega.ts';
 import { createInitialVmState } from './vmEngine.ts';
 
 describe('A98-Omega Neuro-Symbolic Resonance V9 (Nikola + Shadow upgrade from A97)', () => {
@@ -137,7 +137,9 @@ describe('A98-Omega Neuro-Symbolic Resonance V9 (Nikola + Shadow upgrade from A9
 
   it('exposes live a98status syscall through SHADOW-KERNEL-OMEGA', async () => {
     const state = createInitialVmState('2026-12-20T12:14:00.000Z');
-    const res = await runShadowKernelOmegaCommand(state, 'a98status', '2026-12-20T12:14:01.000Z');
+    const res = await executeUniversalShadowKernelCommand('a98status', state, {
+      nowIso: '2026-12-20T12:14:01.000Z',
+    });
     assert.equal(res.ok, true);
     assert.equal(res.exitCode, 0);
     assert.ok(res.lines.some((l) => l.text.includes(A98_OMEGA_MODEL_ID)));
