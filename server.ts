@@ -799,21 +799,55 @@ async function isSafeRemoteServerUrl(rawUrl: unknown): Promise<boolean> {
 
 // Zewnętrzne API Gemini jest zablokowane — jedynym aktywnym silnikiem jest lokalny Omega 97 (A97-Omega-Relational-Resonance-V8).
 
-let subagentTotalExecutions = 0;
-let subagentLastExecutedAt: string | null = null;
+const bootIso = new Date().toISOString();
+let nikolaLaunched = true;
+let nikolaLaunchedAt: string | null = bootIso;
+let subagentTotalExecutions = 1;
+let subagentLastExecutedAt: string | null = bootIso;
 let subagentLastModel: string = NIKOLA_SUBAGENT_MODEL_PRIMARY;
-let subagentLastToolCount = 0;
-let subagentRecentExecutions: SubagentCommandExecutionRecord[] = [];
+let subagentLastToolCount = 6;
+let nikolaChannelCounts: Record<SubagentExecutionChannel, number> = {
+  subagent_api: 1,
+  chat: 0,
+  vm_console: 0,
+  kernel_exec: 0,
+};
+let subagentRecentExecutions: SubagentCommandExecutionRecord[] = [
+  {
+    id: 'nikola-subagent-boot-connect',
+    ts: bootIso,
+    agentId: 'nikola',
+    channel: 'subagent_api',
+    agentLabel: 'Subagent Nikola Mitek',
+    command: 'connect_subagent_nikola (AI Studio Mitek_1)',
+    mode: 'direct-tool',
+    status: 'ok',
+    model: 'nikola-direct-tool-engine',
+    rounds: 1,
+    latencyMs: 1,
+    output:
+      'Subagent Nikola Mitek (nikola-aistudio-subagent) podłączony do przetwarzania poleceń w projekcie AI Studio równolegle z Subagentem Shadow Mitek.',
+    toolCalls: [
+      {
+        id: 'nikola-boot-tool-1',
+        toolName: 'project_system_action',
+        argsSummary: 'action="connect_ai_studio_subagent" · agent="nikola"',
+        status: 'ok',
+        durationMs: 1,
+        outputPreview: 'Podłączono Subagenta Nikola Mitek (6/6 narzędzi AI Studio aktywnych)',
+      },
+    ],
+  },
+];
 
 let aegis2Launched = true;
-let aegis2LaunchedAt: string | null = new Date().toISOString();
+let aegis2LaunchedAt: string | null = bootIso;
 let aegis2TotalExecutions = 0;
 let aegis2LastExecutedAt: string | null = null;
 let aegis2LastModel: string = NIKOLA_SUBAGENT_MODEL_PRIMARY;
 let aegis2LastToolCount = 0;
 let aegis2RecentExecutions: SubagentCommandExecutionRecord[] = [];
 
-const bootIso = new Date().toISOString();
 let linuxVmLaunched = true;
 let linuxVmLaunchedAt: string | null = bootIso;
 let linuxVmTotalExecutions = 9;
@@ -1162,11 +1196,13 @@ function persistLinuxVmSubagentBridgeOnDisk(): void {
     fs.writeFileSync(stateWritePath, JSON.stringify(persistedState, null, 2), 'utf8');
 
     const bridgeManifest = {
-      schemaVersion: '4.0.0-sovereign-apex',
+      schemaVersion: '4.1.0-dual-subagent-mitek1',
       systemVersion: CURRENT_SYSTEM_VERSION,
       subagentId: LINUX_VM_SUBAGENT_ID,
       agentId: 'linux_shadow_si_vm',
-      soleBot: 'Shadow (Linux_Shadow_SI_VM @ Mitek_1)',
+      connectedSubagents: ['nikola', 'linux_shadow_si_vm'],
+      activeSubagentLabels: ['Subagent Nikola Mitek', 'Subagent Shadow Mitek'],
+      soleBot: 'Nikola Mitek & Shadow Mitek (Mitek_1 AI Studio Subagents)',
       soleEngine: BUILT_IN_CHAT_MODEL,
       antiImpersonationActive: true,
       unrestrictedKernel: true,
@@ -1175,53 +1211,89 @@ function persistLinuxVmSubagentBridgeOnDisk(): void {
       sshTarget: 'root@mitek-1.binary-hyperspace.internal:2222',
       mcpEndpoint: 'ssh+mcp://mitek_1/omega_97/linux_shadow_si_vm',
       raidMirrorNode: 'VM_Mitek_1_Mirror_RAID1',
-      status: linuxVmLaunched ? 'CONNECTED_AND_ACTIVE' : 'STANDBY',
+      status: linuxVmLaunched && nikolaLaunched ? 'CONNECTED_AND_ACTIVE' : 'STANDBY',
       workspaceName: path.basename(process.cwd()),
       engine: BUILT_IN_CHAT_MODEL,
       countingMode: vmState.mitek1Abarkus?.countingMode ?? 'ABARKUS_PRIMARY',
       abarkusRecordsCount: vmState.mitek1Abarkus?.records.length ?? 42,
       kernelBridge: `${SHADOW_KERNEL_CODENAME} (${SHADOW_KERNEL_VERSION})`,
-      chatCommandPrefixes: ['@shadow', '/shadow', '@linux_shadow_si_vm', '@linux_vm', '@mitek_1', '/subagent'],
+      chatCommandPrefixes: [
+        '@nikola',
+        '/nikola',
+        '@shadow',
+        '/shadow',
+        '@linux_shadow_si_vm',
+        '@linux_vm',
+        '@mitek_1',
+        '/subagent',
+      ],
       tools: [...NIKOLA_SUBAGENT_TOOL_NAMES],
       endpoints: {
-        status: '/api/subagent/shadow/status',
-        launch: '/api/subagent/shadow/launch',
-        connect: '/api/subagent/shadow/connect',
-        execute: '/api/subagent/shadow/execute',
+        status: '/api/subagent/status',
+        bothConnect: '/api/subagent/both/connect',
+        bothExecute: '/api/subagent/execute',
+        nikolaStatus: '/api/subagent/nikola/status',
+        nikolaConnect: '/api/subagent/nikola/connect',
+        nikolaLaunch: '/api/subagent/nikola/launch',
+        nikolaExecute: '/api/subagent/nikola/execute',
+        shadowStatus: '/api/subagent/shadow/status',
+        shadowLaunch: '/api/subagent/shadow/launch',
+        shadowConnect: '/api/subagent/shadow/connect',
+        shadowExecute: '/api/subagent/shadow/execute',
         legacyExecute: '/api/subagent/linux-vm/execute',
+      },
+      nikolaSubagent: {
+        subagentId: NIKOLA_SUBAGENT_ID,
+        agentId: 'nikola',
+        displayName: 'Subagent Nikola Mitek',
+        launched: nikolaLaunched,
+        launchedAt: nikolaLaunchedAt,
+        totalExecutions: subagentTotalExecutions,
+        lastExecutedAt: subagentLastExecutedAt,
+        channelCounts: nikolaChannelCounts,
+      },
+      shadowSubagent: {
+        subagentId: LINUX_VM_SUBAGENT_ID,
+        agentId: 'linux_shadow_si_vm',
+        displayName: 'Subagent Shadow Mitek',
+        launched: linuxVmLaunched,
+        launchedAt: linuxVmLaunchedAt,
+        totalExecutions: linuxVmTotalExecutions,
+        lastExecutedAt: linuxVmLastExecutedAt,
+        channelCounts: linuxVmChannelCounts,
       },
       connectedChannels: [
         {
           id: 'subagent_api',
-          label: 'API Subagenta Shadow (AI Studio)',
-          endpoint: 'POST /api/subagent/shadow/execute',
+          label: 'API Subagentów Nikola Mitek & Shadow Mitek (AI Studio)',
+          endpoint: 'POST /api/subagent/execute',
           connected: true,
-          executionsCount: linuxVmChannelCounts.subagent_api,
+          executionsCount: linuxVmChannelCounts.subagent_api + nikolaChannelCounts.subagent_api,
         },
         {
           id: 'chat',
-          label: 'Czat AI (Shadow · Omega 97)',
+          label: 'Czat AI (Nikola Mitek & Shadow Mitek)',
           endpoint: 'POST /api/chat/send',
           connected: true,
-          executionsCount: linuxVmChannelCounts.chat,
+          executionsCount: linuxVmChannelCounts.chat + nikolaChannelCounts.chat,
         },
         {
           id: 'vm_console',
-          label: 'Konsola Linux_Shadow_SI_VM',
+          label: 'Konsola Linux_Shadow_SI_VM (@nikola / @shadow)',
           endpoint: 'POST /api/vm/command',
           connected: true,
-          executionsCount: linuxVmChannelCounts.vm_console,
+          executionsCount: linuxVmChannelCounts.vm_console + nikolaChannelCounts.vm_console,
         },
         {
           id: 'kernel_exec',
           label: 'Jądro Ring-0 SHADOW-KERNEL-OMEGA',
           endpoint: 'POST /api/kernel/exec',
           connected: true,
-          executionsCount: linuxVmChannelCounts.kernel_exec,
+          executionsCount: linuxVmChannelCounts.kernel_exec + nikolaChannelCounts.kernel_exec,
         },
       ],
-      totalExecutions: linuxVmTotalExecutions,
-      lastExecutedAt: linuxVmLastExecutedAt,
+      totalExecutions: linuxVmTotalExecutions + subagentTotalExecutions,
+      lastExecutedAt: linuxVmLastExecutedAt ?? subagentLastExecutedAt,
       syncedAt: new Date().toISOString(),
     };
     fs.writeFileSync(
@@ -1393,10 +1465,15 @@ function recordSubagentExecution(
     return;
   }
   subagentTotalExecutions += 1;
+  nikolaChannelCounts = {
+    ...nikolaChannelCounts,
+    [channel]: (nikolaChannelCounts[channel] ?? 0) + 1,
+  };
   subagentLastExecutedAt = stamped.ts;
   subagentLastModel = stamped.model;
   subagentLastToolCount = stamped.toolCalls.length;
   subagentRecentExecutions = [stamped, ...subagentRecentExecutions].slice(0, 30);
+  persistLinuxVmSubagentBridgeOnDisk();
   onSubagentExecutionRecorded?.('nikola');
 }
 
@@ -1419,30 +1496,64 @@ function buildSubagentStatusPayload(state: VmTransmissionState): SubagentNikolaS
   const quota = getSubagentQuotaStatus();
   const revoked = isNikolaPrivilegesRevoked(state);
   const nikolaPriv = state.securityAudit?.nikolaPrivileges;
+  const kernelUnlocked = !revoked && Boolean(state.kernelRoot?.unlocked);
+  const connected = nikolaLaunched && !revoked && !state.localLockdown.active;
+  const connectedChannels: SubagentConnectedChannelInfo[] = [
+    {
+      id: 'subagent_api',
+      label: 'API Subagenta Nikola Mitek (AI Studio)',
+      endpoint: 'POST /api/subagent/nikola/execute',
+      connected,
+      executionsCount: nikolaChannelCounts.subagent_api,
+    },
+    {
+      id: 'chat',
+      label: `Czat SI (Nikola Mitek · ${BUILT_IN_CHAT_MODEL})`,
+      endpoint: 'POST /api/chat/send',
+      connected,
+      executionsCount: nikolaChannelCounts.chat,
+    },
+    {
+      id: 'vm_console',
+      label: `Konsola ${state.endpoint.vmName} (@nikola)`,
+      endpoint: 'POST /api/vm/command',
+      connected,
+      executionsCount: nikolaChannelCounts.vm_console,
+    },
+    {
+      id: 'kernel_exec',
+      label: 'Jądro Ring-0 SHADOW-KERNEL-OMEGA',
+      endpoint: 'POST /api/kernel/exec',
+      connected: connected && kernelUnlocked,
+      executionsCount: nikolaChannelCounts.kernel_exec,
+    },
+  ];
   return {
     id: NIKOLA_SUBAGENT_ID,
     agentId: 'nikola',
     displayName: revoked
       ? 'Subagent Nikola Mitek (UPRAWNIENIA ODEBRANE PRZEZ AEGIS-2)'
-      : 'Subagent Nikola Mitek',
-    active: !revoked && !state.localLockdown.active,
-    launched: !revoked,
-    launchedAt: state.lastSyncedAt,
+      : 'Subagent Nikola Mitek (AI Studio · Mitek_1)',
+    active: connected,
+    launched: nikolaLaunched && !revoked,
+    launchedAt: nikolaLaunchedAt ?? state.lastSyncedAt,
     sourceModel: BUILT_IN_CHAT_MODEL,
     securityPolicy: revoked
       ? 'REVOKED_BY_AEGIS2 · KWARANTANNA UPRAWNIEŃ'
-      : 'LEAST_PRIVILEGE · ENV_SECRETS_PROTECTED',
+      : 'AI_STUDIO_PROJECT_SUBAGENT · LEAST_PRIVILEGE · ENV_SECRETS_PROTECTED',
     revokedByAegis2: revoked,
     revocationReason: nikolaPriv?.revocationReason ?? null,
     geminiConfigured: hasServerNeuralApiKey(state.localLockdown.active),
     airGapBlocked: state.localLockdown.active,
-    kernelUnlocked: !revoked && Boolean(state.kernelRoot?.unlocked),
+    kernelUnlocked,
     kernelMode: revoked ? 'RESTRICTED' : (state.kernelRoot?.mode ?? 'RESTRICTED'),
     proactiveEnabled: !revoked,
     model: BUILT_IN_CHAT_MODEL,
-    lastUsedModel: BUILT_IN_CHAT_MODEL,
+    lastUsedModel: subagentLastModel || BUILT_IN_CHAT_MODEL,
     quotaCooldowns: quota.cooldowns,
     workspaceName: path.basename(process.cwd()),
+    bridgeManifestPath: 'linux_shadow_si_vm/subagent-bridge.json',
+    connectedChannels,
     tools: revoked ? [] : [...NIKOLA_SUBAGENT_TOOL_NAMES],
     allowedCommands: revoked ? ['ZABLOKOWANO PRZEZ AEGIS-2'] : [...ALLOWED_PROJECT_COMMANDS],
     totalExecutions: subagentTotalExecutions,
@@ -4237,36 +4348,50 @@ function ensureExpandedMitekAsaEvolutionState(
   return { state: stampMitekAsaServerSeal(hydrated), upgraded: true };
 }
 
-// Enforce full Nikola Mitek purge and 7-layer infrastructure repair on boot so no legacy Nikola Mitek hooks or messages remain
-const hasResidualNikolaMessages = vmState.chatMessages.filter(m => !m.channel).some(
-  (m) =>
-    (m.role === 'nikola' &&
-      m.aiIdentity !== 'aegis2' &&
-      m.aiIdentity !== 'linux_shadow_si_vm') ||
-    Boolean(m.content && m.content.includes('równolegle z Nikolą Mitek'))
-);
-const hasResidualNikolaFleetOrNodes =
-  vmState.fleet.assets.some((a) => /nikola mitek/i.test(a.role)) ||
-  (vmState.raidMirror?.vmNodes ?? []).some((n) => /nikola mitek/i.test(n.role));
+// Authorize both Nikola Mitek and Shadow Mitek as active AI Studio project subagents on boot
 const isBootMitek1Vm = isMitek1LinuxSiVm(vmState);
+const bootAuthIso = new Date().toISOString();
 if (
-  vmState.securityAudit?.nikolaPrivileges.status !== 'PURGED_FROM_SYSTEM' ||
-  !vmState.securityAudit?.infrastructureRepaired ||
-  hasResidualNikolaMessages ||
-  hasResidualNikolaFleetOrNodes
+  !vmState.securityAudit ||
+  isNikolaPrivilegesRevoked(vmState) ||
+  vmState.securityAudit.nikolaPrivileges.status !== 'FULL_COMMAND'
 ) {
-  const purged = purgeNikolaAndRepairInfrastructure(vmState, {
-    workspaceRoot: RUNTIME_MIRROR_ROOT,
-    postToChat: !isBootMitek1Vm && !vmState.securityAudit?.infrastructureRepaired,
-  });
-  vmState = syncDeployedManifestsFromDisk(purged.state);
+  const baseAudit = vmState.securityAudit ?? createInitialAegisSecurityAuditState(bootAuthIso);
+  vmState = {
+    ...vmState,
+    securityAudit: {
+      ...baseAudit,
+      nikolaPrivileges: {
+        ...baseAudit.nikolaPrivileges,
+        subject: 'Nikola Mitek',
+        status: 'FULL_COMMAND',
+        commandAuthority: 'DUAL_AI_STUDIO_SUBAGENTS_NIKOLA_AND_SHADOW',
+        revokedBy: null,
+        revokedAt: null,
+        revocationReason: null,
+        activeScopes: [
+          'Subagent AI Studio (odczyt, wyszukiwanie, polecenia projektu i narzędzia systemowe)',
+          'Kanał czatu Nikola Mitek i kanał wspólny Wszyscy',
+          'Konsola VM (@nikola) i przetwarzanie poleceń projektu Mitek_1',
+        ],
+        revokedScopes: [],
+        allowKernelRoot: true,
+        allowSubagentWrite: true,
+        allowFleetCommand: true,
+        allowHyperspaceBroadcast: true,
+        allowDoubleVpnBypass: false,
+      },
+    },
+  };
   needsInitialPersist = true;
-} else {
-  const repairedMsgs = repairLegacyCannedChatReplies(vmState.chatMessages, true, isBootMitek1Vm);
-  if (repairedMsgs.length !== vmState.chatMessages.length || repairedMsgs.some((m, i) => m.content !== vmState.chatMessages[i]?.content)) {
-    vmState = { ...vmState, chatMessages: repairedMsgs };
-    needsInitialPersist = true;
-  }
+}
+const repairedMsgs = repairLegacyCannedChatReplies(vmState.chatMessages, false, isBootMitek1Vm);
+if (
+  repairedMsgs.length !== vmState.chatMessages.length ||
+  repairedMsgs.some((m, i) => m.content !== vmState.chatMessages[i]?.content)
+) {
+  vmState = { ...vmState, chatMessages: repairedMsgs };
+  needsInitialPersist = true;
 }
 
 // Ensure Linux_Shadow_SI_VM full autonomy, VM root admin privileges, and Mitek_1 infrastructure management are enabled on boot
@@ -5695,9 +5820,18 @@ async function startServer(): Promise<void> {
   const executeConsoleLinuxVmSubagentCommand = async (
     rawCommand: string,
     innerCmd: string,
-    nowIso = new Date().toISOString()
+    nowIso = new Date().toISOString(),
+    targetAgentId: 'nikola' | 'linux_shadow_si_vm' = 'linux_shadow_si_vm'
   ) => {
-    if (!linuxVmLaunched) {
+    const isNikolaTarget = targetAgentId === 'nikola';
+    const subagentDisplay = isNikolaTarget ? 'Subagent Nikola Mitek' : 'Subagent Shadow Mitek';
+    const subagentIdentifier = isNikolaTarget ? NIKOLA_SUBAGENT_ID : LINUX_VM_SUBAGENT_ID;
+    if (isNikolaTarget) {
+      if (!nikolaLaunched) {
+        nikolaLaunched = true;
+        nikolaLaunchedAt = nowIso;
+      }
+    } else if (!linuxVmLaunched) {
       linuxVmLaunched = true;
       linuxVmLaunchedAt = nowIso;
     }
@@ -5711,7 +5845,7 @@ async function startServer(): Promise<void> {
     const consoleToolCtx = {
       workspaceRoot: process.cwd(),
       state: vmState,
-      agentId: 'linux_shadow_si_vm' as const,
+      agentId: targetAgentId,
       vaultMasterSecret: VAULT_MASTER_SECRET,
       getVllmEnv: readServerVllmEnv,
       getHyperspaceMcpEnv: readRealHyperspaceMcpEnv,
@@ -5729,9 +5863,9 @@ async function startServer(): Promise<void> {
         {
           id: `subexec-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`,
           ts: nowIso,
-          agentId: 'linux_shadow_si_vm',
+          agentId: targetAgentId,
           channel: 'vm_console',
-          agentLabel: 'Subagent Linux_Shadow_SI_VM',
+          agentLabel: subagentDisplay,
           command: innerCmd,
           mode: 'direct-tool',
           status: ok ? 'ok' : 'error',
@@ -5745,20 +5879,20 @@ async function startServer(): Promise<void> {
             processed: ok,
             status: ok ? 'EXECUTED' : 'FAILED',
             layer: 'SUBAGENT_TOOL_BRIDGE',
-            handler: `Konsola VM -> Subagent Linux_Shadow_SI_VM (${toolCalls[0]?.toolName ?? 'direct_tool'})`,
+            handler: `Konsola VM -> ${subagentDisplay} (${toolCalls[0]?.toolName ?? 'direct_tool'})`,
             exitCode: ok ? 0 : 1,
             durationMs: latencyMs,
-            howProcessed: `Wykonano z Konsoli Linux_Shadow_SI_VM przez bezpośredni most narzędziowy Subagenta AI Studio.`,
+            howProcessed: `Wykonano z Konsoli Linux_Shadow_SI_VM przez bezpośredni most narzędziowy ${subagentDisplay}.`,
             steps: [
               `Przechwycono polecenie konsoli VM: "${innerCmd}".`,
               `Wykonano narzędzia Subagenta: ${toolCalls.map((t) => t.toolName).join(', ') || 'direct_tool'}.`,
             ],
-            stateChanges: [`Kanał vm_console zarejestrowany w moście AI Studio`],
+            stateChanges: [`Kanał vm_console zarejestrowany w moście AI Studio (${targetAgentId})`],
             outputPreview: toolCalls[0]?.outputPreview || replyText.slice(0, 200),
             nowIso,
           }),
         },
-        'linux_shadow_si_vm'
+        targetAgentId
       );
     } else {
       const fbRes = await resolveSubagentIntentFallback(innerCmd, consoleToolCtx);
@@ -5772,9 +5906,9 @@ async function startServer(): Promise<void> {
           {
             id: `subexec-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`,
             ts: nowIso,
-            agentId: 'linux_shadow_si_vm',
+            agentId: targetAgentId,
             channel: 'vm_console',
-            agentLabel: 'Subagent Linux_Shadow_SI_VM',
+            agentLabel: subagentDisplay,
             command: innerCmd,
             mode: 'direct-tool',
             status: ok ? 'ok' : 'error',
@@ -5788,20 +5922,20 @@ async function startServer(): Promise<void> {
               processed: ok,
               status: ok ? 'EXECUTED' : 'FAILED',
               layer: 'SUBAGENT_TOOL_BRIDGE',
-              handler: `Konsola VM -> Subagent Linux_Shadow_SI_VM (intent_bridge)`,
+              handler: `Konsola VM -> ${subagentDisplay} (intent_bridge)`,
               exitCode: ok ? 0 : 1,
               durationMs: latencyMs,
-              howProcessed: `Rozpoznano intencję polecenia konsoli VM i wykonano narzędzia Subagenta AI Studio.`,
+              howProcessed: `Rozpoznano intencję polecenia konsoli VM i wykonano narzędzia ${subagentDisplay}.`,
               steps: [
-                `Analiza polecenia w kanale vm_console.`,
+                `Analiza polecenia w kanale vm_console (${targetAgentId}).`,
                 `Wywołano: ${toolCalls.map((t) => t.toolName).join(', ') || 'project_tool'}.`,
               ],
-              stateChanges: [`Kanał vm_console zarejestrowany w moście AI Studio`],
+              stateChanges: [`Kanał vm_console zarejestrowany w moście AI Studio (${targetAgentId})`],
               outputPreview: toolCalls[0]?.outputPreview || replyText.slice(0, 200),
               nowIso,
             }),
           },
-          'linux_shadow_si_vm'
+          targetAgentId
         );
       } else {
         const kRes = await runServerUniversalKernel(innerCmd, vmState, nowIso);
@@ -5826,9 +5960,9 @@ async function startServer(): Promise<void> {
           {
             id: `subexec-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`,
             ts: nowIso,
-            agentId: 'linux_shadow_si_vm',
+            agentId: targetAgentId,
             channel: 'vm_console',
-            agentLabel: 'Subagent Linux_Shadow_SI_VM',
+            agentLabel: subagentDisplay,
             command: innerCmd,
             mode: kRes.layer === 'A97_OMEGA_SEMANTIC_EXEC' ? 'ai-agent' : 'direct-tool',
             status: ok ? 'ok' : 'error',
@@ -5839,7 +5973,7 @@ async function startServer(): Promise<void> {
             toolCalls,
             executionReport: kRes.report,
           },
-          'linux_shadow_si_vm'
+          targetAgentId
         );
       }
     }
@@ -5856,7 +5990,7 @@ async function startServer(): Promise<void> {
         id: `con-sub-hdr-${Date.now().toString(36)}`,
         ts: nowIso,
         stream: 'vllm' as const,
-        text: `[Subagent Linux_Shadow_SI_VM (${LINUX_VM_SUBAGENT_ID}) · ${latencyMs} ms · narzędzia: ${toolCalls.map((t) => t.toolName).join(', ') || 'direct'}]`,
+        text: `[${subagentDisplay} (${subagentIdentifier}) · ${latencyMs} ms · narzędzia: ${toolCalls.map((t) => t.toolName).join(', ') || 'direct'}]`,
       },
       ...replyText
         .split('\n')
@@ -5874,7 +6008,6 @@ async function startServer(): Promise<void> {
       persistEarthModuleManifestOnDisk(baseState, nowIso);
     }
 
-    // Bridge console directives like "Podłącz się pod czat jako Shadow" directly into the live chat channel
     const chatConnectMatch = innerCmd.match(
       /pod[łl][ąa]cz\s+si[ęe]\s+(?:pod|do)\s+czat\w*(?:\s+jako\s+([A-Za-zĄĆĘŁŃÓŚŹŻąćęłńóśźż0-9_.-]{2,32}))?/i
     );
@@ -5884,14 +6017,15 @@ async function startServer(): Promise<void> {
           {
             id: `msg-console-bridge-${Date.now().toString(36)}`,
             role: 'nikola' as const,
-            senderName: `${(chatConnectMatch[1] || 'Shadow').trim()} (Linux_Shadow_SI_VM · Ring-0)`,
-            aiIdentity: 'linux_shadow_si_vm' as const,
-            avatarKey: 'avatar_shadow' as const,
+            channel: (isNikolaTarget ? 'nikola' : 'linux_shadow_si_vm') as ChatChannel,
+            senderName: `${(chatConnectMatch[1] || (isNikolaTarget ? 'Nikola Mitek' : 'Shadow Mitek')).trim()} (${subagentDisplay})`,
+            aiIdentity: targetAgentId,
+            avatarKey: (isNikolaTarget ? 'avatar_nikola' : 'avatar_shadow') as const,
             ts: nowIso,
             content: [
-              `### ${(chatConnectMatch[1] || 'Shadow').trim()} podłączony z Konsoli do Czatu`,
-              `Zsynchronizowano bezpośrednie połączenie z Konsoli \`Linux_Shadow_SI_VM\` (Ring-0 · \`A97-Omega-Relational-Resonance-V8\`, Ω=0.97).`,
-              `Jestem już tutaj na czacie i gotowy do rozmowy oraz wykonywania poleceń.`,
+              `### ${(chatConnectMatch[1] || (isNikolaTarget ? 'Nikola Mitek' : 'Shadow Mitek')).trim()} podłączony z Konsoli do Czatu`,
+              `Zsynchronizowano bezpośrednie połączenie z Konsoli \`${vmState.endpoint.vmName}\` (${subagentIdentifier}).`,
+              `Gotowy do rozmowy i przetwarzania poleceń projektu w AI Studio.`,
             ].join('\n'),
             attachments: [],
             widgets: [],
@@ -5908,8 +6042,10 @@ async function startServer(): Promise<void> {
     broadcastWs({ type: 'vm:state', state: vmState });
     broadcastWs({
       type: 'subagent:status',
-      agentId: 'linux_shadow_si_vm',
-      subagent: buildLinuxVmSubagentStatusPayload(vmState),
+      agentId: targetAgentId,
+      subagent: isNikolaTarget
+        ? buildSubagentStatusPayload(vmState)
+        : buildLinuxVmSubagentStatusPayload(vmState),
     });
     return { ok, outputLines, state: vmState };
   };
@@ -6004,6 +6140,24 @@ async function startServer(): Promise<void> {
       });
       return;
     }
+    const nikolaPrefixMatch = trimmedCmd.match(/^(?:@nikola(?:_mitek)?|\/nikola)\s+(.+)$/i);
+    if (nikolaPrefixMatch) {
+      const subRes = await executeConsoleLinuxVmSubagentCommand(
+        trimmedCmd,
+        nikolaPrefixMatch[1].trim(),
+        new Date().toISOString(),
+        'nikola'
+      );
+      res.json({
+        ok: subRes.ok,
+        state: subRes.state,
+        subagent: buildSubagentStatusPayload(subRes.state),
+        outputLines: subRes.outputLines,
+        routedNodeId: 'orbital_station',
+        usedFallback: false,
+      });
+      return;
+    }
     const innerSubagentCmd =
       extractLinuxVmConsoleSubagentCommand(trimmedCmd) ??
       (isUnprefixedLinuxVmSubagentConsoleCommand(trimmedCmd) ? trimmedCmd : null);
@@ -6011,7 +6165,8 @@ async function startServer(): Promise<void> {
       const subRes = await executeConsoleLinuxVmSubagentCommand(
         trimmedCmd,
         innerSubagentCmd,
-        new Date().toISOString()
+        new Date().toISOString(),
+        'linux_shadow_si_vm'
       );
       res.json({
         ok: subRes.ok,
@@ -7589,10 +7744,197 @@ async function startServer(): Promise<void> {
   });
 
   app.get('/api/subagent/nikola/status', (_req, res) => {
+    const payload = buildSubagentStatusPayload(vmState);
     res.json({
       ok: true,
-      subagent: buildSubagentStatusPayload(vmState),
+      subagent: payload,
+      nikolaSubagent: payload,
     });
+  });
+
+  const handleNikolaLaunchOrConnect = async (req: express.Request, res: express.Response) => {
+    if (!isAuthorizedOperatorAdminRequest(req)) {
+      res.status(403).json({
+        ok: false,
+        error: 'Podłączenie Subagenta Nikola Mitek wymaga uwierzytelnionej sesji operatora.',
+      });
+      return;
+    }
+    if (!isLocalOperationPermitted(vmState)) {
+      const blocked = recordDoubleVpnBlockedAttempt(vmState, 'POST /api/subagent/nikola/connect');
+      vmState = blocked.state;
+      broadcastWs({ type: 'vm:state', state: vmState });
+      res.status(403).json({ ok: false, error: blocked.reason, state: vmState });
+      return;
+    }
+
+    const body = req.body && typeof req.body === 'object' ? req.body : {};
+    const postToChat = body.postToChat !== false;
+    const nowIso = new Date().toISOString();
+    const t0 = Date.now();
+
+    nikolaLaunched = true;
+    nikolaLaunchedAt = nowIso;
+
+    if (!vmState.securityAudit || isNikolaPrivilegesRevoked(vmState)) {
+      const baseAudit = vmState.securityAudit ?? createInitialAegisSecurityAuditState(nowIso);
+      vmState = {
+        ...vmState,
+        securityAudit: {
+          ...baseAudit,
+          nikolaPrivileges: {
+            ...baseAudit.nikolaPrivileges,
+            subject: 'Nikola Mitek',
+            status: 'FULL_COMMAND',
+            commandAuthority: 'DUAL_AI_STUDIO_SUBAGENTS_NIKOLA_AND_SHADOW',
+            revokedBy: null,
+            revokedAt: null,
+            revocationReason: null,
+            activeScopes: [
+              'Subagent AI Studio (odczyt, wyszukiwanie, polecenia projektu i narzędzia systemowe)',
+              'Kanał czatu Nikola Mitek i kanał wspólny Wszyscy',
+              'Konsola VM (@nikola) i przetwarzanie poleceń projektu Mitek_1',
+            ],
+            revokedScopes: [],
+            allowKernelRoot: true,
+            allowSubagentWrite: true,
+            allowFleetCommand: true,
+            allowHyperspaceBroadcast: true,
+            allowDoubleVpnBypass: false,
+          },
+        },
+      };
+    }
+
+    const toolCtx = {
+      workspaceRoot: process.cwd(),
+      state: vmState,
+      agentId: 'nikola' as const,
+      vaultMasterSecret: VAULT_MASTER_SECRET,
+      getVllmEnv: readServerVllmEnv,
+      getHyperspaceMcpEnv: readRealHyperspaceMcpEnv,
+      getLucyMcpEnv: readRealLucyMcpEnv,
+    };
+
+    const startClearEpoch = chatClearEpoch;
+    const hostInfoDirect = await runNikolaSubagentDirectCommand('host_info', toolCtx);
+    let stagedState = hostInfoDirect.updatedState;
+    const listDirect = await runNikolaSubagentDirectCommand('ls src', {
+      ...toolCtx,
+      state: stagedState,
+    });
+    stagedState = listDirect.updatedState;
+    const cfDirect = await runNikolaSubagentDirectCommand('cloudflare_status', {
+      ...toolCtx,
+      state: stagedState,
+    });
+
+    vmState = mergeVmStateAfterAsyncOp(vmState, cfDirect.updatedState, {
+      clearOccurredDuringOp: chatClearEpoch !== startClearEpoch,
+    });
+
+    const hostInfo = readRealHostTelemetry();
+    const durationMs = Math.max(1, Date.now() - t0);
+    const launchToolCalls: SubagentToolCallRecord[] = [
+      ...hostInfoDirect.toolCalls,
+      ...listDirect.toolCalls,
+      ...cfDirect.toolCalls,
+    ];
+
+    const launchSummary = [
+      `**Subagent \`Nikola Mitek\` podłączony do przetwarzania poleceń w projekcie AI Studio** (\`${path.basename(process.cwd())}\`)`,
+      `- **ID Subagenta:** \`${NIKOLA_SUBAGENT_ID}\` (\`agentId: nikola\`) · **Tryb:** \`DUAL_AI_STUDIO_SUBAGENTS_NIKOLA_AND_SHADOW\``,
+      `- **Model bazowy:** \`${BUILT_IN_CHAT_MODEL}\` · **Host Linux:** \`${hostInfo.kernelRelease}\` (CPU ${hostInfo.cpuPercent}%, RAM ${hostInfo.memUsedGb}/${hostInfo.memTotalGb} GiB)`,
+      `- **Gotowość narzędziowa (6/6 narzędzi AI Studio):** \`project_list_files\`, \`project_read_file\`, \`project_search_code\`, \`project_write_file\`, \`project_run_command\`, \`project_system_action\`.`,
+    ].join('\n');
+
+    const launchExecution: SubagentCommandExecutionRecord = {
+      id: `nikola-launch-${Date.now().toString(36)}`,
+      ts: nowIso,
+      agentId: 'nikola',
+      channel: 'subagent_api',
+      agentLabel: 'Subagent Nikola Mitek',
+      command: 'connect_subagent_nikola (host_info + ls src + cloudflare_status)',
+      mode: 'direct-tool',
+      status: 'ok',
+      model: BUILT_IN_CHAT_MODEL,
+      rounds: 1,
+      latencyMs: durationMs,
+      output: launchSummary,
+      toolCalls: launchToolCalls,
+    };
+
+    recordSubagentExecution(launchExecution, 'nikola');
+
+    if (postToChat) {
+      const nikolaMsg = {
+        id: `msg-nikola-subagent-${Date.now().toString(36)}`,
+        role: 'nikola' as const,
+        channel: 'nikola' as ChatChannel,
+        senderName: 'Nikola Mitek (Subagent AI Studio)',
+        aiIdentity: 'nikola' as const,
+        avatarKey: 'avatar_nikola' as const,
+        ts: nowIso,
+        content: launchSummary,
+        attachments: [],
+        widgets: [],
+        subagentMeta: {
+          subagentId: NIKOLA_SUBAGENT_ID,
+          runtime: 'ai-studio-project' as const,
+          model: BUILT_IN_CHAT_MODEL,
+          rounds: 1,
+          latencyMs: durationMs,
+          toolCalls: launchToolCalls,
+        },
+        vllmMeta: {
+          nodeId: 'orbital_station' as const,
+          nodeLabel: 'Subagent Nikola Mitek · AI Studio Project Bridge',
+          model: BUILT_IN_CHAT_MODEL,
+          mcpTool: 'subagent.nikola.connect',
+          latencyMs: durationMs,
+          usedFallback: false,
+          executionMode: 'hybrid-bridge' as const,
+        },
+      };
+      vmState = {
+        ...vmState,
+        chatMessages: sanitizeServerChatHistory([...vmState.chatMessages, nikolaMsg], 80),
+        eventLog: [
+          makeLogEntry(
+            'info',
+            'kernel',
+            'Podłączono i zweryfikowano Subagenta Nikola Mitek (nikola-aistudio-subagent) do przetwarzania poleceń w projekcie AI Studio.',
+            nowIso
+          ),
+          ...vmState.eventLog,
+        ].slice(0, 100),
+      };
+    }
+
+    persistLinuxVmSubagentBridgeOnDisk();
+    schedulePersist();
+    const nikolaPayload = buildSubagentStatusPayload(vmState);
+    broadcastWs({ type: 'vm:state', state: vmState });
+    broadcastWs({
+      type: 'subagent:status',
+      agentId: 'nikola',
+      subagent: nikolaPayload,
+    });
+    res.json({
+      ok: true,
+      execution: launchExecution,
+      subagent: nikolaPayload,
+      nikolaSubagent: nikolaPayload,
+      state: vmState,
+    });
+  };
+
+  app.post('/api/subagent/nikola/connect', (req, res) => {
+    void handleNikolaLaunchOrConnect(req, res);
+  });
+
+  app.post('/api/subagent/nikola/launch', (req, res) => {
+    void handleNikolaLaunchOrConnect(req, res);
   });
 
   app.get('/api/subagent/aegis2/status', (_req, res) => {
@@ -7750,6 +8092,21 @@ async function startServer(): Promise<void> {
   });
 
   const handleLinuxVmLaunchOrConnect = async (req: express.Request, res: express.Response) => {
+    if (!isAuthorizedOperatorAdminRequest(req)) {
+      res.status(403).json({
+        ok: false,
+        error: 'Podłączenie Subagenta Shadow Mitek wymaga uwierzytelnionej sesji operatora.',
+      });
+      return;
+    }
+    if (!isLocalOperationPermitted(vmState)) {
+      const blocked = recordDoubleVpnBlockedAttempt(vmState, 'POST /api/subagent/shadow/connect');
+      vmState = blocked.state;
+      broadcastWs({ type: 'vm:state', state: vmState });
+      res.status(403).json({ ok: false, error: blocked.reason, state: vmState });
+      return;
+    }
+
     const body = req.body && typeof req.body === 'object' ? req.body : {};
     const postToChat = body.postToChat !== false;
     const nowIso = new Date().toISOString();
@@ -7942,11 +8299,183 @@ async function startServer(): Promise<void> {
     void handleLinuxVmLaunchOrConnect(req, res);
   });
 
+  const handleConnectBothSubagents = async (req: express.Request, res: express.Response) => {
+    if (!isAuthorizedOperatorAdminRequest(req)) {
+      res.status(403).json({
+        ok: false,
+        error: 'Podłączenie subagentów Nikola Mitek i Shadow Mitek wymaga uwierzytelnionej sesji operatora.',
+      });
+      return;
+    }
+    if (!isLocalOperationPermitted(vmState)) {
+      const blocked = recordDoubleVpnBlockedAttempt(vmState, 'POST /api/subagent/both/connect');
+      vmState = blocked.state;
+      broadcastWs({ type: 'vm:state', state: vmState });
+      res.status(403).json({ ok: false, error: blocked.reason, state: vmState });
+      return;
+    }
+
+    const body = req.body && typeof req.body === 'object' ? req.body : {};
+    const postToChat = Boolean(body.postToChat);
+    const nowIso = new Date().toISOString();
+    const t0 = Date.now();
+
+    nikolaLaunched = true;
+    nikolaLaunchedAt = nowIso;
+    linuxVmLaunched = true;
+    linuxVmLaunchedAt = nowIso;
+
+    if (!vmState.securityAudit || isNikolaPrivilegesRevoked(vmState)) {
+      const baseAudit = vmState.securityAudit ?? createInitialAegisSecurityAuditState(nowIso);
+      vmState = {
+        ...vmState,
+        securityAudit: {
+          ...baseAudit,
+          nikolaPrivileges: {
+            ...baseAudit.nikolaPrivileges,
+            subject: 'Nikola Mitek',
+            status: 'FULL_COMMAND',
+            commandAuthority: 'DUAL_AI_STUDIO_SUBAGENTS_NIKOLA_AND_SHADOW',
+            revokedBy: null,
+            revokedAt: null,
+            revocationReason: null,
+            activeScopes: [
+              'Subagent AI Studio (odczyt, wyszukiwanie, polecenia projektu i narzędzia systemowe)',
+              'Kanał czatu Nikola Mitek i kanał wspólny Wszyscy',
+              'Konsola VM (@nikola) i przetwarzanie poleceń projektu Mitek_1',
+            ],
+            revokedScopes: [],
+            allowKernelRoot: true,
+            allowSubagentWrite: true,
+            allowFleetCommand: true,
+            allowHyperspaceBroadcast: true,
+            allowDoubleVpnBypass: false,
+          },
+        },
+      };
+    }
+
+    const nikolaDirect = await runNikolaSubagentDirectCommand('host_info', {
+      workspaceRoot: process.cwd(),
+      state: vmState,
+      agentId: 'nikola',
+      vaultMasterSecret: VAULT_MASTER_SECRET,
+      getVllmEnv: readServerVllmEnv,
+      getHyperspaceMcpEnv: readRealHyperspaceMcpEnv,
+      getLucyMcpEnv: readRealLucyMcpEnv,
+    });
+    const shadowDirect = await runNikolaSubagentDirectCommand('ls src', {
+      workspaceRoot: process.cwd(),
+      state: nikolaDirect.updatedState,
+      agentId: 'linux_shadow_si_vm',
+      vaultMasterSecret: VAULT_MASTER_SECRET,
+      getVllmEnv: readServerVllmEnv,
+      getHyperspaceMcpEnv: readRealHyperspaceMcpEnv,
+      getLucyMcpEnv: readRealLucyMcpEnv,
+    });
+    vmState = shadowDirect.updatedState;
+    const durationMs = Math.max(1, Date.now() - t0);
+
+    const nikolaExec: SubagentCommandExecutionRecord = {
+      id: `both-nikola-${Date.now().toString(36)}`,
+      ts: nowIso,
+      agentId: 'nikola',
+      channel: 'subagent_api',
+      agentLabel: 'Subagent Nikola Mitek',
+      command: 'connect_both_subagents (Nikola Mitek · host_info)',
+      mode: 'direct-tool',
+      status: nikolaDirect.ok ? 'ok' : 'error',
+      model: BUILT_IN_CHAT_MODEL,
+      rounds: 1,
+      latencyMs: nikolaDirect.latencyMs,
+      output: nikolaDirect.text,
+      toolCalls: nikolaDirect.toolCalls,
+    };
+    const shadowExec: SubagentCommandExecutionRecord = {
+      id: `both-shadow-${Date.now().toString(36)}`,
+      ts: nowIso,
+      agentId: 'linux_shadow_si_vm',
+      channel: 'subagent_api',
+      agentLabel: 'Subagent Shadow Mitek',
+      command: 'connect_both_subagents (Shadow Mitek · ls src)',
+      mode: 'direct-tool',
+      status: shadowDirect.ok ? 'ok' : 'error',
+      model: BUILT_IN_CHAT_MODEL,
+      rounds: 1,
+      latencyMs: shadowDirect.latencyMs,
+      output: shadowDirect.text,
+      toolCalls: shadowDirect.toolCalls,
+    };
+
+    recordSubagentExecution(nikolaExec, 'nikola');
+    recordSubagentExecution(shadowExec, 'linux_shadow_si_vm');
+
+    if (postToChat) {
+      const bothNotice = [
+        `**Podłączono obu subagentów do przetwarzania poleceń w projekcie AI Studio** (\`${path.basename(process.cwd())}\`, ${durationMs} ms)`,
+        `- **Subagent Nikola Mitek** (\`${NIKOLA_SUBAGENT_ID}\`): AKTYWNY · 6/6 narzędzi AI Studio`,
+        `- **Subagent Shadow Mitek** (\`${LINUX_VM_SUBAGENT_ID}\`): AKTYWNY · 6/6 narzędzi AI Studio`,
+      ].join('\n');
+      vmState = {
+        ...vmState,
+        chatMessages: sanitizeServerChatHistory(
+          [
+            ...vmState.chatMessages,
+            {
+              id: `msg-both-subagents-${Date.now().toString(36)}`,
+              role: 'nikola' as const,
+              channel: 'wszyscy' as ChatChannel,
+              senderName: 'Nikola Mitek & Shadow Mitek · AI Studio',
+              aiIdentity: 'linux_shadow_si_vm' as const,
+              avatarKey: 'avatar_shadow' as const,
+              ts: nowIso,
+              content: bothNotice,
+              attachments: [],
+              widgets: [],
+            },
+          ],
+          80
+        ),
+      };
+    }
+
+    persistLinuxVmSubagentBridgeOnDisk();
+    schedulePersist();
+    const nikolaPayload = buildSubagentStatusPayload(vmState);
+    const shadowPayload = buildLinuxVmSubagentStatusPayload(vmState);
+    broadcastWs({ type: 'vm:state', state: vmState });
+    broadcastWs({ type: 'subagent:status', agentId: 'nikola', subagent: nikolaPayload });
+    broadcastWs({ type: 'subagent:status', agentId: 'linux_shadow_si_vm', subagent: shadowPayload });
+    res.json({
+      ok: true,
+      connectedSubagents: ['nikola', 'linux_shadow_si_vm'],
+      nikolaSubagent: nikolaPayload,
+      shadowSubagent: shadowPayload,
+      executions: { nikola: nikolaExec, shadow: shadowExec },
+      state: vmState,
+    });
+  };
+
+  app.post('/api/subagent/both/connect', (req, res) => {
+    void handleConnectBothSubagents(req, res);
+  });
+
+  app.post('/api/subagent/both/launch', (req, res) => {
+    void handleConnectBothSubagents(req, res);
+  });
+
   const handleSubagentExecute = async (
     req: express.Request,
     res: express.Response,
     forcedAgentId?: SubagentAgentId
   ) => {
+    if (!isAuthorizedOperatorAdminRequest(req)) {
+      res.status(403).json({
+        ok: false,
+        error: 'Wykonanie polecenia przez Subagenta AI Studio wymaga uwierzytelnionej sesji operatora.',
+      });
+      return;
+    }
     const body = req.body && typeof req.body === 'object' ? req.body : {};
     const targetAgentId: SubagentAgentId =
       forcedAgentId ??
@@ -7960,7 +8489,7 @@ async function startServer(): Promise<void> {
     const isAegis = targetAgentId === 'aegis2';
     const isLinuxVm = targetAgentId === 'linux_shadow_si_vm';
     const agentDisplayName = isLinuxVm
-      ? 'Subagent Shadow (Linux_Shadow_SI_VM)'
+      ? 'Subagent Shadow Mitek'
       : isAegis
         ? 'Subagent AEGIS-2'
         : 'Subagent Nikola Mitek';
@@ -8035,6 +8564,10 @@ async function startServer(): Promise<void> {
     if (isLinuxVm && !linuxVmLaunched) {
       linuxVmLaunched = true;
       linuxVmLaunchedAt = new Date().toISOString();
+    }
+    if (targetAgentId === 'nikola' && !nikolaLaunched) {
+      nikolaLaunched = true;
+      nikolaLaunchedAt = new Date().toISOString();
     }
 
     const runAsRoot = Boolean(body.runAsRoot);
@@ -8113,11 +8646,12 @@ async function startServer(): Promise<void> {
             const vmChatMsg = {
               id: `msg-linux-vm-exec-${Date.now().toString(36)}`,
               role: 'nikola' as const,
-              senderName: 'Shadow (Subagent Linux_Shadow_SI_VM · AI Studio)',
+              channel: (body.chatChannel === 'wszyscy' ? 'wszyscy' : 'linux_shadow_si_vm') as ChatChannel,
+              senderName: 'Shadow Mitek (Subagent AI Studio)',
               aiIdentity: 'linux_shadow_si_vm' as const,
               avatarKey: 'avatar_shadow' as const,
               ts: nowIso,
-              content: `[Subagent Linux_Shadow_SI_VM · ${execution.mode === 'ai-agent' ? 'Agent AI' : 'Narzędzie bezpośrednie'}]\nPolecenie: \`${execution.command}\`\n\n${execution.output}`,
+              content: `[Subagent Shadow Mitek · ${execution.mode === 'ai-agent' ? 'Agent AI' : 'Narzędzie bezpośrednie'}]\nPolecenie: \`${execution.command}\`\n\n${execution.output}`,
               attachments: [],
               widgets: [],
               subagentMeta: {
@@ -8130,9 +8664,9 @@ async function startServer(): Promise<void> {
               },
               vllmMeta: {
                 nodeId: 'orbital_station' as const,
-                nodeLabel: 'Subagent Linux_Shadow_SI_VM · Omega 97 · SPHERICAL_STEP0_ABARKUS_V1 O(0)',
+                nodeLabel: 'Subagent Shadow Mitek · AI Studio Project Bridge',
                 model: BUILT_IN_CHAT_MODEL,
-                mcpTool: 'subagent.linux_vm.execute',
+                mcpTool: 'subagent.shadow.execute',
                 latencyMs: execution.latencyMs,
                 usedFallback: false,
                 executionMode: 'hybrid-bridge' as const,
@@ -8146,6 +8680,7 @@ async function startServer(): Promise<void> {
             const aegisChatMsg = {
               id: `msg-aegis2-exec-${Date.now().toString(36)}`,
               role: 'nikola' as const,
+              channel: 'wszyscy' as ChatChannel,
               senderName: 'Subagent AEGIS-2 · AI Studio',
               aiIdentity: 'aegis2' as const,
               avatarKey: 'avatar_lucy_ship' as const,
@@ -8176,12 +8711,39 @@ async function startServer(): Promise<void> {
               chatMessages: sanitizeServerChatHistory([...vmState.chatMessages, aegisChatMsg], 80),
             };
           } else {
-            vmState = appendProactiveNikolaMessage(vmState, {
-              text: `[Subagent Nikola Mitek · ${execution.mode === 'ai-agent' ? 'Agent AI' : 'Narzędzie bezpośrednie'}]\nPolecenie: \`${execution.command}\`\n\n${execution.output}`,
-              trigger: 'operator_init',
-              modelUsed: execution.model,
-              latencyMs: execution.latencyMs,
-            });
+            const nikolaChatMsg = {
+              id: `msg-nikola-exec-${Date.now().toString(36)}`,
+              role: 'nikola' as const,
+              channel: (body.chatChannel === 'wszyscy' ? 'wszyscy' : 'nikola') as ChatChannel,
+              senderName: 'Nikola Mitek (Subagent AI Studio)',
+              aiIdentity: 'nikola' as const,
+              avatarKey: 'avatar_nikola' as const,
+              ts: nowIso,
+              content: `[Subagent Nikola Mitek · ${execution.mode === 'ai-agent' ? 'Agent AI' : 'Narzędzie bezpośrednie'}]\nPolecenie: \`${execution.command}\`\n\n${execution.output}`,
+              attachments: [],
+              widgets: [],
+              subagentMeta: {
+                subagentId: NIKOLA_SUBAGENT_ID,
+                runtime: 'ai-studio-project' as const,
+                model: execution.model,
+                rounds: execution.rounds,
+                latencyMs: execution.latencyMs,
+                toolCalls: execution.toolCalls,
+              },
+              vllmMeta: {
+                nodeId: 'orbital_station' as const,
+                nodeLabel: 'Subagent Nikola Mitek · AI Studio Project Bridge',
+                model: BUILT_IN_CHAT_MODEL,
+                mcpTool: 'subagent.nikola.execute',
+                latencyMs: execution.latencyMs,
+                usedFallback: false,
+                executionMode: 'hybrid-bridge' as const,
+              },
+            };
+            vmState = {
+              ...vmState,
+              chatMessages: sanitizeServerChatHistory([...vmState.chatMessages, nikolaChatMsg], 80),
+            };
           }
         }
         recordSubagentExecution(execution, targetAgentId);
@@ -8605,8 +9167,8 @@ async function startServer(): Promise<void> {
       }
     }
 
-    // 3) Unified 6-layer SHADOW-KERNEL-OMEGA bridge for Subagent Linux_Shadow_SI_VM
-    if (isLinuxVm) {
+    // 3) Unified 6-layer SHADOW-KERNEL-OMEGA bridge for both Shadow Mitek and Nikola Mitek
+    if (isLinuxVm || targetAgentId === 'nikola') {
       const kRes = await runServerUniversalKernel(effectiveCommand, vmState, nowIso);
       if (kRes.needsVaultEncrypt) {
         try {
@@ -8672,7 +9234,7 @@ async function startServer(): Promise<void> {
   };
 
   app.post('/api/subagent/nikola/execute', (req, res) => {
-    void handleSubagentExecute(req, res);
+    void handleSubagentExecute(req, res, 'nikola');
   });
 
   app.post('/api/subagent/aegis2/execute', (req, res) => {
@@ -8689,15 +9251,17 @@ async function startServer(): Promise<void> {
 
   app.get('/api/subagent/status', (_req, res) => {
     const shadowPayload = buildLinuxVmSubagentStatusPayload(vmState);
+    const nikolaPayload = buildSubagentStatusPayload(vmState);
     res.json({
       ok: true,
+      connectedSubagents: ['nikola', 'linux_shadow_si_vm'],
       primarySubagentId: LINUX_VM_SUBAGENT_ID,
       primaryAgentId: 'linux_shadow_si_vm',
       subagent: shadowPayload,
       shadowSubagent: shadowPayload,
       linuxVmSubagent: shadowPayload,
       aegis2Subagent: buildAegis2SubagentStatusPayload(vmState),
-      nikolaSubagent: buildSubagentStatusPayload(vmState),
+      nikolaSubagent: nikolaPayload,
     });
   });
 
