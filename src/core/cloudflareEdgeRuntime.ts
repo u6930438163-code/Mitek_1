@@ -49,6 +49,9 @@ export interface CloudflareAssetsBinding {
 }
 
 export interface CloudflareEdgeEnv {
+  mitekSync?: (prior: VmTransmissionState['githubSync']) => Promise<{ok:boolean; githubSync: VmTransmissionState['githubSync']; status?:number; error?:string; matching?:boolean}>;
+  mitekChat?: (text:string) => Promise<string>;
+  DEPLOY_SHA?: string;
   ASSETS?: CloudflareAssetsBinding;
   SHADOW_STATE_KV?: CloudflareKvNamespace;
   SHADOW_ADMIN_TOKEN?: string;
@@ -688,6 +691,11 @@ export async function handleCloudflareApiRequest(
   }
 
   let state = await loadVmState(env);
+  if (env.mitekSync && state.githubSync && (state.githubSync.repoName !== 'Mitek_1' || state.githubSync.localHeadSha !== env.DEPLOY_SHA)) {
+    const initial = await env.mitekSync(state.githubSync);
+    state = { ...state, githubSync: initial.githubSync };
+    isolateVmState = state;
+  }
   const lambdaOs = state.lambdaOs ?? createInitialLambdaOsState();
 
   // GET /api/state
@@ -1002,6 +1010,11 @@ export async function handleCloudflareApiRequest(
   if ((pathname === '/api/sync' || pathname === '/api/system/sync') && method === 'POST') {
     const parsed = await readSafeJsonBody(request);
     if (!parsed.ok) return edgeJson({ ok: false, error: parsed.error }, parsed.status);
+    if (env.mitekSync) {
+      const result = await env.mitekSync(state.githubSync);
+      if (!result.ok) return edgeJson(result,result.status || 502);
+      state = {...state,githubSync:result.githubSync};
+    }
     const nowIso = new Date().toISOString();
     state = await saveVmState(env, {
       ...state,
@@ -1112,28 +1125,21 @@ export async function handleCloudflareApiRequest(
   }
 
   // GET /api/github/status & POST /api/github/{sync,config}
-  if (pathname === '/api/github/status' && method === 'GET') {
-    return edgeJson({ ok: true, githubSync: state.githubSync, raidMirror: state.raidMirror });
-  }
-  if ((pathname === '/api/github/sync' || pathname === '/api/github/config') && method === 'POST') {
-    const nowIso = new Date().toISOString();
-    state = await saveVmState(env, {
-      ...state,
-      lastSyncedAt: nowIso,
-      syncRevision: state.syncRevision + 1,
-    });
-    return edgeJson({
-      ok: true,
-      message: `Konfiguracja automatycznej obustronnej synchronizacji GitHub (${state.githubSync?.owner ?? 'u6930438163-code'}/${state.githubSync?.repoName ?? 'Shadow'}) zapisana na Cloudflare Edge.`,
-      state,
-    });
+  if ((pathname === '/api/github/status' && method === 'GET') ||
+      ((pathname === '/api/github/sync' || pathname === '/api/github/config') && method === 'POST')) {
+    if (!env.mitekSync) return edgeJson({ok:false,error:'Brak integracji GitHub.'},503);
+    const result = await env.mitekSync(state.githubSync);
+    state = { ...state, githubSync: result.githubSync };
+    if (method === 'POST' && result.ok) state = await saveVmState(env,state);
+    return edgeJson({...result, state, raidMirror:state.raidMirror,
+      message:result.error || (result.matching ? 'Wdrożenie zgodne z main.' : 'Wdrożenie różni się od main.')},result.status || 200);
   }
 
   // POST /api/chat & POST /api/chat/send & POST /api/chat/clear
   if ((pathname === '/api/chat' || pathname === '/api/chat/send') && method === 'POST') {
     const parsed = await readSafeJsonBody(request);
     if (!parsed.ok) return edgeJson({ ok: false, error: parsed.error }, parsed.status);
-    const text = typeof parsed.data.text === 'string' ? parsed.data.text.trim().slice(0, 4000) : '';
+    const text = typeof parsed.data.text === 'string' ? parsed.data.text.trim().slice(0, 120000) : '';
     if (!text) return edgeJson({ ok: false, error: 'Wiadomość nie może być pusta.' }, 400);
 
     const nowIso = new Date().toISOString();
@@ -1161,7 +1167,7 @@ export async function handleCloudflareApiRequest(
       timestamp: nowIso,
     };
 
-    const geminiReply = rootSummary
+    const geminiReply = !rootSummary && env.mitekChat ? await env.mitekChat(text) : rootSummary
       ? null
       : await callEdgeGeminiReply(
           env,
@@ -1199,8 +1205,8 @@ export async function handleCloudflareApiRequest(
       state,
       chatMessages: state.chatMessages,
       reply: aiMsg,
-      liveSynced: true,
-      liveSyncSummary: rootSummary || `Zsynchronizowano globalnie (rewizja #${state.syncRevision})`,
+      liveSynced: false,
+      liveSyncSummary: rootSummary || 'Status repozytorium: /gh status',
       linuxVmSubagent: buildEdgeSubagentStatus(env, state),
       ...(replacementSession ? { replacementSession } : {}),
     });
