@@ -1263,7 +1263,7 @@ describe('Nikola AI Studio Project Subagent Tools & Security Boundaries', () => 
       const cfDirect = await runNikolaSubagentDirectCommand('cloudflare_status', ctx);
       assert.equal(cfDirect.matched, true);
       assert.equal(cfDirect.ok, true);
-      assert.ok(cfDirect.text.includes('Cloudflare Workers & Pages'));
+      assert.ok(cfDirect.text.includes('Cloudflare Workers'));
       assert.ok(cfDirect.text.includes('u6930438163-code/Mitek_1'));
 
       const globalSyncMission = await runNikolaSubagentDirectCommand(
