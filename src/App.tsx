@@ -1,8 +1,9 @@
 import React, { Suspense, lazy, useEffect, useState } from 'react';
-import { Menu, MessageSquare, Terminal, Cpu, Cloud, X } from 'lucide-react';
+import { Bot, Cloud, Cpu, Menu, MessageSquare, Terminal, X } from 'lucide-react';
 import { CloudflarePanel } from './components/CloudflarePanel';
 import { MitekAiChatWorkspace } from './components/MitekAiChatWorkspace';
 import { MitekVmMachinePanel } from './components/MitekVmMachinePanel';
+import { SubagentsWorkspacePanel } from './components/SubagentsWorkspacePanel';
 import { ensureOperatorShieldSession } from './core/clientShieldSession';
 import { BUILT_IN_CHAT_MODEL } from './core/vllmHybrid';
 import { useLiveTransmission } from './hooks/useLiveTransmission';
@@ -11,7 +12,7 @@ const VmConsolePanel = lazy(() =>
   import('./components/VmConsolePanel').then((m) => ({ default: m.VmConsolePanel }))
 );
 
-type WorkspaceTab = 'chat' | 'terminal' | 'machine' | 'cloudflare';
+type WorkspaceTab = 'chat' | 'subagents' | 'terminal' | 'machine' | 'cloudflare';
 
 const NAV_ITEMS: Array<{
   id: WorkspaceTab;
@@ -19,6 +20,7 @@ const NAV_ITEMS: Array<{
   icon: React.ComponentType<{ className?: string }>;
 }> = [
   { id: 'chat', label: 'Czat SI', icon: MessageSquare },
+  { id: 'subagents', label: 'Subagenci', icon: Bot },
   { id: 'terminal', label: 'Terminal Linux', icon: Terminal },
   { id: 'machine', label: 'Maszyna VM', icon: Cpu },
   { id: 'cloudflare', label: 'Cloudflare', icon: Cloud },
@@ -114,6 +116,8 @@ function MitekWorkspace() {
     chatSending,
     unlockBusy,
     kernelBusy,
+    subagentStatus,
+    linuxVmSubagentStatus,
     subagentBusy,
     syncNotice,
     errorMessage,
@@ -129,6 +133,10 @@ function MitekWorkspace() {
     executeUniversalKernelCommand,
     upgradeShadowKernel,
     reprocessPendingRoot,
+    refreshSubagentStatus,
+    launchNikolaSubagent,
+    launchLinuxVmSubagent,
+    connectBothSubagents,
     executeSubagentCommand,
     omnipointDaemon,
     triggerOmnipointPulse,
@@ -368,6 +376,29 @@ function MitekWorkspace() {
                     ? 'Rozwiąż konflikt i wyślij'
                     : 'Synchronizuj GitHub'}
               </button>
+            <div className="rounded-lg border border-white/10 bg-[#10141d] p-2.5 space-y-2 text-xs">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-zinc-400">Subagent Nikola</span>
+                <span className="font-mono text-[11px] text-emerald-400">
+                  {subagentStatus?.active ? 'Podłączony' : 'Aktywny'}
+                </span>
+              </div>
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-zinc-400">Subagent Shadow</span>
+                <span className="font-mono text-[11px] text-emerald-400">
+                  {linuxVmSubagentStatus?.active ? 'Podłączony' : 'Aktywny'}
+                </span>
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  setActiveTab('subagents');
+                  setMobileMenuOpen(false);
+                }}
+                className="w-full rounded-md border border-cyan-400/30 bg-cyan-400/10 px-2.5 py-1.5 text-xs font-medium text-cyan-200 hover:bg-cyan-400/20 whitespace-nowrap cursor-pointer"
+              >
+                Panel Subagentów AI Studio
+              </button>
             </div>
           </div>
 
@@ -433,10 +464,27 @@ function MitekWorkspace() {
               <MitekAiChatWorkspace
                 state={state}
                 chatSending={chatSending}
+                subagentBusy={subagentBusy}
                 onSendChatMessage={sendChatMessage}
+                onExecuteSubagentCommand={executeSubagentCommand}
                 onClearChat={clearChat}
                 externalDraft={externalDraft}
                 onConsumeExternalDraft={() => setExternalDraft(null)}
+              />
+            )}
+
+            {activeTab === 'subagents' && (
+              <SubagentsWorkspacePanel
+                nikolaStatus={subagentStatus}
+                shadowStatus={linuxVmSubagentStatus}
+                subagentBusy={subagentBusy}
+                onRefreshStatus={refreshSubagentStatus}
+                onConnectNikola={launchNikolaSubagent}
+                onConnectShadow={launchLinuxVmSubagent}
+                onConnectBoth={connectBothSubagents}
+                onExecuteCommand={executeSubagentCommand}
+                onOpenChat={() => setActiveTab('chat')}
+                onOpenTerminal={() => setActiveTab('terminal')}
               />
             )}
 
@@ -457,9 +505,10 @@ function MitekWorkspace() {
                   onExecuteUniversalKernel={executeUniversalKernelCommand}
                   onUpgradeShadowKernel={upgradeShadowKernel}
                   onReprocessAllRoot={reprocessPendingRoot}
-                  onRunViaLinuxVmSubagent={async (cmd) => {
+                  onRunViaLinuxVmSubagent={async (cmd, agentId) => {
+                    const targetAgent = agentId ?? 'linux_shadow_si_vm';
                     await executeSubagentCommand({
-                      agentId: 'linux_shadow_si_vm',
+                      agentId: targetAgent,
                       command: cmd,
                       runAsRoot: true,
                       postToChat: true,

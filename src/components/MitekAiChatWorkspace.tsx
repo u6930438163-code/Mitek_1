@@ -1,8 +1,8 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Send, Terminal, Trash2 } from 'lucide-react';
+import { Bot, Send, Terminal, Trash2 } from 'lucide-react';
 import { shieldFetch } from '../core/clientShieldSession';
 import { AGENTS, CHANNELS, NAMES, VM_NAMES, withChannels } from '../core/mitekChannels';
-import type { ChatChannel, VmAgentStatus } from '../types/transmission';
+import type { ChatChannel, SubagentAgentId, VmAgentStatus } from '../types/transmission';
 import { RichMarkdownRenderer } from './ChatInteractiveLibrary';
 import type { ChatSendPayload, NikolaChatMessage, VmTransmissionState } from '../types/transmission';
 
@@ -14,7 +14,16 @@ export interface MitekAiChatWorkspaceProps {
   };
   verified?: boolean;
   chatSending: boolean;
+  subagentBusy?: boolean;
   onSendChatMessage: (payload: ChatSendPayload) => Promise<{ ok: boolean; error?: string }>;
+  onExecuteSubagentCommand?: (payload: {
+    agentId?: SubagentAgentId;
+    command: string;
+    mode?: 'auto' | 'ai' | 'direct';
+    runAsRoot?: boolean;
+    postToChat?: boolean;
+    chatChannel?: ChatChannel;
+  }) => Promise<{ ok: boolean; error?: string }>;
   onClearChat: (channel: ChatChannel) => Promise<void>;
   externalDraft?: string | null;
   onConsumeExternalDraft?: () => void;
@@ -58,7 +67,9 @@ function formatTime(iso: string): string {
 export const MitekAiChatWorkspace: React.FC<MitekAiChatWorkspaceProps> = ({
   state,
   chatSending,
+  subagentBusy = false,
   onSendChatMessage,
+  onExecuteSubagentCommand,
   onClearChat,
   externalDraft,
   onConsumeExternalDraft,
@@ -73,7 +84,9 @@ export const MitekAiChatWorkspace: React.FC<MitekAiChatWorkspaceProps> = ({
   const messages = withChannels(state.chatMessages).filter((m) => m.channel === channel);
   const agents = channel === 'wszyscy' ? AGENTS : [channel];
   const canRun = channel === 'nikola';
-  const [runAsRoot, setRunAsRoot] = useState(false);
+  const [composerMode, setComposerMode] = useState<'chat' | 'root' | 'subagent'>('chat');
+  const runAsRoot = composerMode === 'root';
+  const isBusy = chatSending || subagentBusy;
   const [clearing, setClearing] = useState(false);
   const endRef = useRef<HTMLDivElement | null>(null);
   const hasDraft = Object.values(drafts).some((t) => Boolean(t?.length));
@@ -119,7 +132,7 @@ export const MitekAiChatWorkspace: React.FC<MitekAiChatWorkspaceProps> = ({
   useEffect(() => {
     if (externalDraft) {
       setChannel('nikola');
-      setRunAsRoot(false);
+      setComposerMode('chat');
       setDrafts((prev) => ({ ...prev, nikola: externalDraft }));
       onConsumeExternalDraft?.();
       textareaRef.current?.focus();
@@ -128,11 +141,44 @@ export const MitekAiChatWorkspace: React.FC<MitekAiChatWorkspaceProps> = ({
 
   useEffect(() => {
     endRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' });
-  }, [channel, messages.length, chatSending]);
+  }, [channel, messages.length, isBusy]);
 
   const handleSend = async (customText?: string, forceRoot?: boolean) => {
     const raw = (customText ?? draft).trim();
-    if (!raw || clearing || chatSending) return;
+    if (!raw || clearing || isBusy) return;
+    if (composerMode === 'subagent' && onExecuteSubagentCommand && forceRoot === undefined) {
+      let ok = false;
+      if (channel === 'wszyscy') {
+        const r1 = await onExecuteSubagentCommand({
+          agentId: 'nikola',
+          command: raw,
+          mode: 'auto',
+          postToChat: true,
+          chatChannel: 'wszyscy',
+        });
+        const r2 = await onExecuteSubagentCommand({
+          agentId: 'linux_shadow_si_vm',
+          command: raw,
+          mode: 'auto',
+          postToChat: true,
+          chatChannel: 'wszyscy',
+        });
+        ok = r1.ok || r2.ok;
+      } else {
+        const res = await onExecuteSubagentCommand({
+          agentId: channel,
+          command: raw,
+          mode: 'auto',
+          postToChat: true,
+          chatChannel: channel,
+        });
+        ok = res.ok;
+      }
+      if (ok && customText === undefined) {
+        setDrafts((prev) => (prev[channel] === draft ? { ...prev, [channel]: '' } : prev));
+      }
+      return;
+    }
     const isRoot = canRun && (forceRoot ?? runAsRoot);
     const sent = await onSendChatMessage({
       text: raw,
@@ -146,7 +192,7 @@ export const MitekAiChatWorkspace: React.FC<MitekAiChatWorkspaceProps> = ({
   };
 
   const handleClear = async () => {
-    if (clearing || chatSending) return;
+    if (clearing || isBusy) return;
     setClearing(true);
     try {
       await onClearChat(channel);
@@ -171,7 +217,9 @@ export const MitekAiChatWorkspace: React.FC<MitekAiChatWorkspaceProps> = ({
                 aria-pressed={id === channel}
                 onClick={() => {
                   setChannel(id);
-                  setRunAsRoot(false);
+                  if (composerMode === 'root' && id !== 'nikola') {
+                    setComposerMode('chat');
+                  }
                 }}
                 className={`rounded-lg px-3 py-2 text-xs font-semibold cursor-pointer ${
                   id === channel
@@ -314,9 +362,11 @@ export const MitekAiChatWorkspace: React.FC<MitekAiChatWorkspaceProps> = ({
               );
             })}
 
-            {chatSending && (
+            {isBusy && (
               <div className="rounded-xl border border-white/10 bg-[#11141b] px-4 py-3 text-xs text-zinc-400 max-w-md">
-                Oczekiwanie na odpowiedź…
+                {composerMode === 'subagent'
+                  ? 'Przetwarzanie polecenia przez Subagenta AI Studio…'
+                  : 'Oczekiwanie na odpowiedź…'}
               </div>
             )}
             <div ref={endRef} />
@@ -336,24 +386,42 @@ export const MitekAiChatWorkspace: React.FC<MitekAiChatWorkspaceProps> = ({
           <div
             role="group"
             aria-label="Tryb wiadomości"
-            className="inline-flex items-center rounded-lg bg-[#141821] p-1 border border-white/8"
+            className="inline-flex flex-wrap items-center rounded-lg bg-[#141821] p-1 border border-white/8"
           >
             <button
               type="button"
-              onClick={() => setRunAsRoot(false)}
+              onClick={() => setComposerMode('chat')}
               className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
-                !runAsRoot ? 'bg-cyan-400 text-zinc-950 font-semibold' : 'text-zinc-300 hover:text-white'
+                composerMode === 'chat'
+                  ? 'bg-cyan-400 text-zinc-950 font-semibold'
+                  : 'text-zinc-300 hover:text-white'
               }`}
             >
               Rozmowa z SI
             </button>
+            {onExecuteSubagentCommand && (
+              <button
+                type="button"
+                onClick={() => setComposerMode('subagent')}
+                className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                  composerMode === 'subagent'
+                    ? 'bg-cyan-400 text-zinc-950 font-semibold'
+                    : 'text-zinc-300 hover:text-white'
+                }`}
+              >
+                <Bot className="h-3.5 w-3.5" />
+                <span>Subagent AI Studio</span>
+              </button>
+            )}
             <button
               type="button"
               disabled={!canRun}
               hidden={!canRun}
-              onClick={() => setRunAsRoot(true)}
+              onClick={() => setComposerMode('root')}
               className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
-                runAsRoot ? 'bg-cyan-400 text-zinc-950 font-semibold' : 'text-zinc-300 hover:text-white'
+                composerMode === 'root'
+                  ? 'bg-cyan-400 text-zinc-950 font-semibold'
+                  : 'text-zinc-300 hover:text-white'
               }`}
             >
               <Terminal className="h-3.5 w-3.5" />
@@ -379,9 +447,11 @@ export const MitekAiChatWorkspace: React.FC<MitekAiChatWorkspaceProps> = ({
               }
             }}
             placeholder={
-              runAsRoot
-                ? 'Wpisz polecenie Linuxa lub instrukcję /root (np. uname -a, free -h, kstatus)…'
-                : `Napisz wiadomość · ${NAMES[channel]}…`
+              composerMode === 'subagent'
+                ? `Wpisz polecenie projektu AI Studio dla ${channel === 'wszyscy' ? 'Nikoli Mitek i Shadow Mitek' : NAMES[channel]} (np. ls src, host_info, status)…`
+                : runAsRoot
+                  ? 'Wpisz polecenie Linuxa lub instrukcję /root (np. uname -a, free -h, kstatus)…'
+                  : `Napisz wiadomość · ${NAMES[channel]}…`
             }
             aria-label="Wiadomość"
             className="min-w-0 flex-1 min-h-[48px] max-h-40 resize-y rounded-lg border border-white/12 bg-[#11141b] px-3.5 py-2.5 text-sm text-zinc-100 placeholder:text-zinc-500 focus:outline-none focus:border-cyan-400"
@@ -389,11 +459,11 @@ export const MitekAiChatWorkspace: React.FC<MitekAiChatWorkspaceProps> = ({
 
           <button
             type="submit"
-            disabled={clearing || chatSending || !draft.trim()}
+            disabled={clearing || isBusy || !draft.trim()}
             className="inline-flex h-[48px] items-center gap-2 rounded-lg bg-cyan-400 px-5 py-2 text-sm font-semibold text-zinc-950 hover:bg-cyan-300 disabled:opacity-45 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
           >
             <Send className="h-4 w-4" />
-            <span>{chatSending ? 'Wysyłanie…' : 'Wyślij'}</span>
+            <span>{isBusy ? 'Przetwarzanie…' : 'Wyślij'}</span>
           </button>
         </div>
       </form>
