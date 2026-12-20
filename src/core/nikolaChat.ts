@@ -3895,7 +3895,7 @@ export async function processNikolaChatMessage(
   const strictBuiltIn = Boolean(options.strictBuiltInModel);
   const env = strictBuiltIn ? {} : options.env ?? {};
   const fetcher = options.fetcher ?? defaultRemoteNikolaChatFetcher;
-  const { primary, fallback, autoFailover } = workingState.vllmHybrid;
+  const { primary } = workingState.vllmHybrid;
 
   async function tryNode(
     node: VllmHybridNodeConfig,
@@ -4013,73 +4013,11 @@ export async function processNikolaChatMessage(
     if (primaryAttempt.updatedState) {
       workingState = primaryAttempt.updatedState;
     }
-  } else if (strictBuiltIn) {
-    return {
-      ok: false,
-      error: primaryAttempt.reason || `Wyłączny silnik Omega 97 (${BUILT_IN_CHAT_MODEL}) jest niedostępny.`,
-    };
-  } else if (
-    autoFailover &&
-    !(
-      !isSafeServerEndpointUrl(env.lucy01VllmUrl) &&
-      /429|RESOURCE_EXHAUSTED|Gemini/i.test(primaryAttempt.reason)
-    )
-  ) {
-    const fallbackAttempt = await tryNode(
-      fallback,
-      env.lucy01VllmUrl,
-      env.lucy01VllmApiKey,
-      env.lucy01McpUrl,
-      true
-    );
-    if (fallbackAttempt.ok) {
-      chosenNode = fallback;
-      usedFallback = true;
-      replyText = fallbackAttempt.text;
-      modelUsed = fallbackAttempt.modelUsed;
-      latencyMs = fallbackAttempt.latencyMs;
-      executionMode = fallbackAttempt.mode;
-      subagentMeta = fallbackAttempt.subagentMeta;
-      if (fallbackAttempt.updatedState) {
-        workingState = fallbackAttempt.updatedState;
-      }
-    }
+  } else {
+    return { ok: false, error: primaryAttempt.reason || 'Silnik AI jest niedostępny.' };
   }
 
-  // If all SSH+MCP hybrid nodes are disconnected/disabled/offline,
-  // run directly via the local Nikola Mitek engine (no SSH, no MCP)!
-  const isDirectMode = !chosenNode;
-  if (!chosenNode) {
-    const directNode: VllmHybridNodeConfig = {
-      ...primary,
-      id: 'orbital_station',
-      label: 'Nikola Mitek · Tryb bezpośredni (bez SSH i MCP)',
-      sshTarget: 'rozlaczono',
-      sshTunnelPort: 0,
-      mcpEndpoint: 'rozlaczono',
-      vllmModel: 'Nikola Mitek (Shadow_SI v3.0.0 · Bezpośredni)',
-      enabled: true,
-      health: 'ONLINE',
-      remoteUrlConfigured: false,
-    };
-    const directAttempt = await tryNode(directNode, undefined, undefined, undefined, false);
-    if (!directAttempt.ok) {
-      return {
-        ok: false,
-        error: directAttempt.reason || 'Błąd lokalnego silnika czatu Nikola Mitek.',
-      };
-    }
-    chosenNode = directNode;
-    usedFallback = false;
-    replyText = directAttempt.text;
-    modelUsed = directAttempt.modelUsed;
-    latencyMs = directAttempt.latencyMs;
-    executionMode = directAttempt.mode;
-    subagentMeta = directAttempt.subagentMeta;
-    if (directAttempt.updatedState) {
-      workingState = directAttempt.updatedState;
-    }
-  }
+  const isDirectMode = false;
 
   const baseWidgets = buildInteractiveWidgetsForReply(
     workingState,
