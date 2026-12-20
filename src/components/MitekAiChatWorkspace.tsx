@@ -334,7 +334,7 @@ export const MitekAiChatWorkspace: React.FC<MitekAiChatWorkspaceProps> = ({
         <button
           type="button"
           onClick={() => void handleClear()}
-          disabled={clearing || chatSending || messages.length === 0}
+          disabled={clearing || isBusy || messages.length === 0}
           title="Wyczyść kanał"
           className="inline-flex items-center gap-1.5 rounded-md border border-white/10 bg-[#141821] px-2.5 py-1 text-xs font-medium text-zinc-200 hover:bg-[#1c222e] hover:border-white/20 disabled:opacity-45 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
         >

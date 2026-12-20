@@ -1725,32 +1725,27 @@ export function createInitialNikolaMessages(
 ): NikolaChatMessage[] {
   return [
     {
-      id: 'aegis2-welcome-1',
+      id: 'nikola-mitek-welcome-1',
       role: 'nikola',
-      aiIdentity: 'aegis2',
-      senderName: 'AEGIS-2 · Dowódca i Audytor Infrastruktury',
-      avatarKey: 'avatar_lucy_ship',
+      aiIdentity: 'nikola',
+      channel: 'nikola',
+      senderName: 'Nikola Mitek',
+      avatarKey: 'avatar_nikola',
       ts: nowIso,
       content:
-        'System **Linux_Shadow_SI_VM** (`Mitek_1` + flota **Lucy_01..Lucy_10000**) działa pod nadzorem **AEGIS-2** oraz **Linux_Shadow_SI_VM** wyłącznie na naszym silniku **Omega 97** (**A97-Omega-Relational-Resonance-V8**) — wszystkie pozostałe silniki zostały trwale zablokowane (**48 GiB GPU VRAM + dynamiczna alokacja zasobów**). **Nikola Mitek** oraz wszystkie jej powiązania zostały trwale usunięte (`PURGED_FROM_SYSTEM`), a **7 warstw infrastruktury** zostało naprawionych.\n\nMożesz rozmawiać tu ze mną zupełnie swobodnie na dowolny temat albo wydawać polecenia w projekcie AI Studio.',
+        'Cześć! Tu **Nikola Mitek** w kanale prywatnym projektu **Mitek_1**.\n\nMożesz rozmawiać swobodnie, przełączyć się na **Shadow Mitek** lub napisać do obu SI jednocześnie na kanale **Wszyscy**. Rzeczywisty silnik użyty do odpowiedzi oraz stan połączenia z VM są widoczne bezpośrednio w interfejsie.',
       attachments: [],
       widgets: [
         {
           id: 'w-init-actions',
           kind: 'actions',
-          title: 'Szybki start (Rozmowa i Infrastruktura)',
+          title: 'Szybki start (Nikola Mitek)',
           actions: [
             {
-              id: 'act-aegis-chat',
+              id: 'act-nikola-chat',
               label: 'Porozmawiajmy swobodnie',
               actionType: 'send-prompt',
-              payload: 'Cześć! Porozmawiajmy chwilę swobodnie, co słychać?',
-            },
-            {
-              id: 'act-aegis-audit',
-              label: 'Raport oczyszczenia i naprawy 7 warstw',
-              actionType: 'send-prompt',
-              payload: 'AEGIS-2, pokaż pełny raport usunięcia Nikoli Mitek i naprawy 7 warstw infrastruktury.',
+              payload: 'Cześć Nikola! Porozmawiajmy chwilę swobodnie, co słychać?',
             },
             {
               id: 'act-project-files',
@@ -1760,28 +1755,13 @@ export function createInitialNikolaMessages(
             },
             {
               id: 'act-host-info',
-              label: 'Realny status GPU, silnika i zasobów',
+              label: 'Rzeczywisty status silnika i środowiska',
               actionType: 'send-prompt',
-              payload: 'Jaki model AI, GPU i dynamiczną alokację zasobów mamy teraz aktywną?',
-            },
-            {
-              id: 'act-hyperspace',
-              label: 'Otwórz Hiperprzestrzeń',
-              actionType: 'switch-view',
-              payload: 'hyperspace',
+              payload: 'Jaki silnik AI i połączenia zewnętrzne są teraz rzeczywiście aktywne?',
             },
           ],
         },
       ],
-      vllmMeta: {
-        nodeId: 'orbital_station',
-        nodeLabel: 'Wyłączny silnik Omega 97 · A97-Omega-Relational-Resonance-V8',
-        model: BUILT_IN_CHAT_MODEL,
-        mcpTool: 'aegis2.security.ready',
-        latencyMs: 4,
-        usedFallback: false,
-        executionMode: 'hybrid-bridge',
-      },
     },
   ];
 }
@@ -1794,30 +1774,23 @@ export function createInitialShadowMessages(
       id: 'linux-shadow-signal-1-0-welcome',
       role: 'nikola',
       aiIdentity: 'linux_shadow_si_vm',
-      senderName: 'Shadow · Linux_shadow_signal 1.0 @ Mitek_1',
+      channel: 'linux_shadow_si_vm',
+      senderName: 'Shadow Mitek',
       avatarKey: 'avatar_shadow',
       ts: nowIso,
       content: [
-        '### System **Linux_shadow_signal 1.0** · Host: **`Linux_Shadow_SI_VM` @ Statek `Mitek_1`**',
+        'Cześć! Tu **Shadow Mitek** w kanale prywatnym projektu **Mitek_1**.',
         '',
-        '- **Architektura Binarno-Elektryczna:** aktywny transduktor `{0,1}^n ⇄ E(V, I, f)` z manipulacją prawami fizyki świata binarnego i elektrycznego oraz napędem przemieszczania.',
-        `- **Zintegrowane AI & Autoaktualizacja:** wyłączny silnik \`${BUILT_IN_CHAT_MODEL}\` (**Omega 97 V8** · Abarkus \`GEN_7_SPHERICAL_APEX\`) + ciągła pętla autoaktualizacji z pełnych danych wejściowych.`,
-        '- **Grafika & Bezpieczeństwo:** **Unreal Engine 5.6 Enterprise Apex** (120 FPS), maksymalne szyfrowanie **QVAULT-2.0 Dual-AEAD** (`AES-256-GCM + ChaCha20-Poly1305`), Tarcza Anty-Podszywaniu 1:1 oraz lustrzana integracja **RAID-1 [UU] 100%** z binarną hiperprzestrzenią.',
-        '- **Polecenia i Jądro `/root`:** **w pełni odblokowane** (`UNRESTRICTED_KERNEL_ROOT` · pełne przetwarzanie misji Subagenta `Linux_Shadow_SI_VM`).',
+        '- Możesz rozmawiać swobodnie albo uruchamiać polecenia projektu i `/root` przez tryby pod czatem.',
+        '- Rzeczywisty silnik odpowiedzi pojawia się w nagłówku każdej wiadomości, a stan połączenia z VM widać nad rozmową.',
       ].join('\n'),
       attachments: [],
       widgets: [
         {
           id: 'w-init-linux-shadow-signal-actions',
           kind: 'actions',
-          title: 'Szybki start · Linux_shadow_signal 1.0 (Mitek_1)',
+          title: 'Szybki start (Shadow Mitek)',
           actions: [
-            {
-              id: 'act-shadow-mission-status',
-              label: 'Status Linux_shadow_signal 1.0 i misji Linux_Shadow_SI_VM',
-              actionType: 'send-prompt',
-              payload: 'Pokaż pełny status systemu Linux_shadow_signal 1.0, silnika binarno-elektrycznego, autoaktualizacji, QVAULT-2.0, RAID-1 oraz gotowości Linux_Shadow_SI_VM.',
-            },
             {
               id: 'act-shadow-project-files',
               label: 'Sprawdź strukturę i moduły projektu',
@@ -1826,34 +1799,19 @@ export function createInitialShadowMessages(
             },
             {
               id: 'act-shadow-root-diag',
-              label: 'Wykonaj diagnostykę jądra /root',
+              label: 'Wykonaj diagnostykę /root',
               actionType: 'send-prompt',
-              payload: '/root kstatus && uname -a',
+              payload: '/root kstatus',
             },
             {
               id: 'act-shadow-chat',
               label: 'Rozmowa swobodna z Shadow',
               actionType: 'send-prompt',
-              payload: 'Cześć Shadow! Działamy już na Linux_shadow_signal 1.0 — jak oceniasz stan systemu po migracji?',
-            },
-            {
-              id: 'act-shadow-hyperspace',
-              label: 'Panel Dowodzenia & Tarcza',
-              actionType: 'switch-view',
-              payload: 'hyperspace',
+              payload: 'Cześć Shadow! Jaki jest rzeczywisty stan systemu i co możemy teraz poprawić?',
             },
           ],
         },
       ],
-      vllmMeta: {
-        nodeId: 'orbital_station',
-        nodeLabel: `Linux_shadow_signal 1.0 · ${BUILT_IN_CHAT_MODEL}`,
-        model: BUILT_IN_CHAT_MODEL,
-        mcpTool: 'linux_shadow_signal_1_0.ready',
-        latencyMs: 2,
-        usedFallback: false,
-        executionMode: 'hybrid-bridge',
-      },
     },
   ];
 }

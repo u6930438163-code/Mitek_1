@@ -75,18 +75,9 @@ export function createMitek1WelcomeMessage(
     senderName: 'Nikola Mitek',
     avatarKey: 'avatar_nikola',
     ts: nowIso,
-    content: `**Nikola Mitek** · Mitek_1 · **${vmName}** · ${BUILT_IN_CHAT_MODEL}\n\nWybierz prywatny kanał lub napisz do obu SI na kanale **Wszyscy**. Stan VM sprawdzisz nad rozmową.`,
+    content: `**Nikola Mitek** · Mitek_1 · **${vmName}** · profil VM: ${BUILT_IN_CHAT_MODEL}\n\nWybierz prywatny kanał lub napisz do obu SI na kanale **Wszyscy**. Rzeczywisty silnik odpowiedzi pojawia się w nagłówku każdej wiadomości. Stan VM sprawdzisz nad rozmową.`,
     attachments: [],
     widgets: [],
-    vllmMeta: {
-      nodeId: 'orbital_station',
-      nodeLabel: `Mitek_1 · ${vmName} (Wbudowana SI)`,
-      model: BUILT_IN_CHAT_MODEL,
-      mcpTool: 'mitek1.builtin.ai',
-      usedFallback: false,
-      latencyMs: 0,
-      executionMode: 'hybrid-bridge',
-    },
   };
 }
 
