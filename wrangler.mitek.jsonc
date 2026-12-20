@@ -31,5 +31,14 @@
   ],
   "compatibility_flags": [
     "nodejs_compat"
-  ]
+  ],
+  "kv_namespaces": [
+    {
+      "binding": "SHADOW_STATE_KV",
+      "id": "014a81c9ea5a413b8753f58bcd7164c6"
+    }
+  ],
+  "ai": {
+    "binding": "AI"
+  }
 }
