@@ -1,0 +1,12 @@
+<!doctype html>
+<html lang="pl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content"><meta name="theme-color" content="#090a0c"><title>Mitek_1 · Czat</title>
+<link rel="stylesheet" href="./screen.css"></head>
+<body><main>
+<header><strong>Mitek_1</strong><nav aria-label="Widok"><button data-tab="chat" aria-pressed="true">Czat</button><button data-tab="terminal">Terminal</button><button data-tab="vm">VM</button></nav>
+<button id="focus" aria-label="Rozwiń rozmowę" title="Rozwiń rozmowę"><svg viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></button>
+<button id="more" aria-label="Opcje" aria-expanded="false">•••</button></header>
+<aside hidden><button data-tab="status">Stan aplikacji</button><button data-tab="archive">Archiwum sprzed zmiany</button><button id="clear">Wyczyść nowy czat</button><form action="/_logout" method="post"><button>Wyloguj</button></form></aside>
+<section id="feed" tabindex="0" aria-label="Wiadomości"><div id="list"></div></section>
+<div id="notice" role="status"></div>
+<footer><form id="send"><textarea rows="1" maxlength="119999" placeholder="Napisz wiadomość…" aria-label="Wiadomość"></textarea><button id="submit" aria-label="Wyślij"><svg viewBox="0 0 24 24"><path d="m3 3 18 9-18 9 3-9-3-9Zm3 9h15"/></svg></button></form></footer>
+</main><script type="module" src="./screen.js"></script></body></html>
