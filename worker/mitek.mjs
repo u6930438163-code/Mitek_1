@@ -1,3 +1,4 @@
+import {sync,github,ask} from './github.mjs'
 import app from './index.ts'
 
 const harden = {
@@ -46,7 +47,15 @@ async function handle(req,env) {
   }
   const clean=new Request(req)
   clean.headers.delete('Cookie')
-  const res=await app.fetch(clean,env)
+  if(post && u.pathname==='/api/security/shield/session') clean.headers.set('Authorization','Bearer '+secret)
+  const res=await app.fetch(clean,{...env,
+    mitekSync:prior=>sync(env,prior),
+    mitekChat:async text=>{
+      if(/^\/(github|gh)\b/i.test(text)) return github(env,text)
+      try { return await ask(env,text,'Odpowiadaj po polsku jako asystent Mitek_1. Polecenia GitHub wykonuje tylko /gh, np. /gh status, /gh edit plik instrukcja, /gh help. Nie twierdź, że dokonano zmian bez wyniku API.') }
+      catch {return 'Nie uzyskano odpowiedzi Workers AI. Polecenia GitHub są dostępne przez /gh help.'}
+    }
+  })
   if(res.status===101) return res
   const headers=new Headers(res.headers)
   for(const [k,v] of Object.entries(harden)) headers.set(k,v)
