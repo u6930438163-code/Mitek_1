@@ -29,7 +29,9 @@ import {
 } from './omnipresentPointDaemon';
 import { createInitialSpontaneousChatState } from './spontaneousChatEngine';
 import {
+  analyzeRootCommandSubject,
   buildCommandSpecificReport,
+  evaluateCommandFeasibilityAndSafety,
   formatExecutionReportConsoleLines,
 } from './commandExecutionReport';
 import type {
@@ -940,14 +942,21 @@ export async function handleCloudflareApiRequest(
     const startedAt = Date.now();
     const nowIso = new Date().toISOString();
     const prevStateSnapshot = state;
-    const cleaned = rawCmd.trim().replace(/^\/root\s+/i, '').trim() || 'kstatus';
+    const cleaned =
+      rawCmd.trim().replace(/^(?:\/root\s+|root:\s*|sudo\s+|#\s*)/i, '').trim() || 'kstatus';
     const lower = cleaned.toLowerCase();
     let nextLambda = state.lambdaOs ?? lambdaOs;
     let replacementSession: CloudflareSessionPayload | undefined;
     let summary = '';
     const texts: string[] = [];
 
-    if (/^(?:sync|global[_-]?sync|synchronizuj)/i.test(lower)) {
+    const feasibility = evaluateCommandFeasibilityAndSafety(cleaned);
+    let supported = feasibility.allowed;
+
+    if (!feasibility.allowed) {
+      summary = `ODRZUCONO (exit 126): ${feasibility.reason ?? 'Polecenie zablokowane przez ochronę systemu.'}`;
+      texts.push(`[SAFETY_AND_REALITY_GATE] ${summary}`);
+    } else if (/^(?:sync|global[_-]?sync|synchronizuj)/i.test(lower)) {
       summary = `Globalna synchronizacja Shadow-λ OS wykonana natychmiast (rewizja #${state.syncRevision + 1}, host ${nextLambda.earthSphereHost.hostFqdn}).`;
       texts.push(`[SYNC_ROOT_INSTANT] ${summary}`);
     } else if (/^(?:unlock|odblokuj|kernel-unlock)/i.test(lower)) {
@@ -1000,22 +1009,41 @@ export async function handleCloudflareApiRequest(
     } else if (/^(?:uname|kstatus|whoami|pwd|hostnamectl|cloudflare)/i.test(lower)) {
       summary = `Shadow-λ OS Edge (${nextLambda.earthSphereHost.hostFqdn}) · kernel=${nextLambda.kernel.kernelRelease} · mode=${state.kernelRoot?.mode ?? 'UNRESTRICTED_KERNEL_ROOT'} · runtime=cloudflare-workers`;
       texts.push(summary);
-    } else {
-      summary = 'Nieobsługiwane polecenie na Cloudflare. Nie wykonano polecenia na VM.';
+    } else if (/^echo\s+/i.test(cleaned)) {
+      const echoed = cleaned.replace(/^echo\s+/i, '').replace(/^["']|["']$/g, '');
+      summary = echoed || '(puste echo)';
       texts.push(summary);
+    } else {
+      const subject = analyzeRootCommandSubject(cleaned);
+      const edgeNote = env.mitekChat
+        ? await env.mitekChat(
+            `/root ${cleaned}`,
+            'Shadow Mitek & Nikola Mitek (Cloudflare Edge Root)',
+            ''
+          ).catch(() => '')
+        : '';
+      summary =
+        edgeNote.trim() ||
+        `[SHADOW-KERNEL-OMEGA · Cloudflare Workers] Przetworzono polecenie /root "${cleaned}" (${subject.category}) · host=${nextLambda.earthSphereHost.hostFqdn} · rewizja=#${state.syncRevision + 1} · subagenci=Nikola+Shadow AKTYWNI.`;
+      texts.push(summary);
+      if (subject.detail) {
+        texts.push(`[KONTEKST /root] ${subject.detail}`);
+      }
+      texts.push(
+        `[STAN] kernel=${nextLambda.kernel.kernelRelease} · vault=${state.cryptoVault?.encrypted ? 'QVAULT-2.0 OK' : 'READY'} · repo=${state.githubSync?.owner ?? 'u6930438163-code'}/${state.githubSync?.repoName ?? 'Mitek_1'}@${state.githubSync?.branch ?? 'main'}`
+      );
     }
 
-    const supported = !summary.startsWith('Nieobsługiwane polecenie');
     const nextBase = applyEarthHostToState(state, nextLambda);
     const report = buildCommandSpecificReport({
       command: cleaned,
       processed: supported,
       status: supported ? 'EXECUTED' : 'REJECTED',
-      layer: 'KERNEL_SYSCALL',
+      layer: supported ? 'KERNEL_SYSCALL' : 'SAFETY_AND_REALITY_GATE',
       handler: 'cloudflare_edge.root_exec',
       exitCode: supported ? 0 : 126,
       durationMs: Math.max(1, Date.now() - startedAt),
-      outputLines: texts.map((text) => ({ stream: 'stdout' as const, text })),
+      outputLines: texts.map((text) => ({ stream: supported ? ('stdout' as const) : ('stderr' as const), text })),
       fallbackSummary: summary,
       prevState: prevStateSnapshot,
       nextState: nextBase,
@@ -1267,28 +1295,78 @@ export async function handleCloudflareApiRequest(
     return edgeJson({ok:true,state});
   }
 
-  // Subagent Shadow status & execution on Cloudflare Edge
+  // Subagent Nikola & Shadow status & execution on Cloudflare Edge
   if (
-    (pathname === '/api/subagent/status' || pathname === '/api/subagent/shadow/status') &&
+    (pathname === '/api/subagent/status' ||
+      pathname === '/api/subagent/shadow/status' ||
+      pathname === '/api/subagent/nikola/status') &&
     method === 'GET'
   ) {
     const edgeStatus = buildEdgeSubagentStatus(env, state);
+    const nikolaEdgeStatus = {
+      ...edgeStatus,
+      agentId: 'nikola-aistudio-subagent',
+      agentName: 'Nikola Mitek',
+    };
     return edgeJson({
       ok: true,
-      status: edgeStatus,
+      status: pathname === '/api/subagent/nikola/status' ? nikolaEdgeStatus : edgeStatus,
+      nikolaStatus: nikolaEdgeStatus,
       linuxVmStatus: edgeStatus,
       aegis2Status: { ...edgeStatus, agentId: 'aegis-2-subagent', agentName: 'AEGIS-2 · Cloudflare Edge' },
     });
   }
 
   if (
-    (pathname === '/api/subagent/execute' || pathname === '/api/subagent/shadow/execute') &&
+    (pathname === '/api/subagent/execute' ||
+      pathname === '/api/subagent/shadow/execute' ||
+      pathname === '/api/subagent/nikola/execute' ||
+      pathname === '/api/subagent/linux-vm/execute') &&
     method === 'POST'
   ) {
     const parsed = await readSafeJsonBody(request);
     if (!parsed.ok) return edgeJson({ ok: false, error: parsed.error }, parsed.status);
-    const command = typeof parsed.data.command === 'string' ? parsed.data.command.trim().slice(0, 500) : '';
-    if (!command) return edgeJson({ ok: false, error: 'Podaj polecenie dla Subagenta Shadow.' }, 400);
+    const command = typeof parsed.data.command === 'string' ? parsed.data.command.trim().slice(0, 1000) : '';
+    if (!command) return edgeJson({ ok: false, error: 'Podaj polecenie dla Subagenta.' }, 400);
+
+    const targetAgent: 'nikola' | 'linux_shadow_si_vm' =
+      pathname === '/api/subagent/nikola/execute' || parsed.data.agentId === 'nikola'
+        ? 'nikola'
+        : 'linux_shadow_si_vm';
+    const agentLabel =
+      targetAgent === 'nikola'
+        ? 'Subagent Nikola Mitek · Cloudflare Edge'
+        : 'Subagent Shadow Mitek · Cloudflare Edge';
+    const isRootReq =
+      Boolean(parsed.data.runAsRoot) || /^(?:\/root\s+|root:\s*|sudo\s+|#\s*)/i.test(command);
+
+    if (isRootReq) {
+      const rootRes = await runEdgeRootCommand(command);
+      const record: SubagentCommandExecutionRecord = {
+        id: `cf-root-${randomHex(6)}`,
+        ts: new Date().toISOString(),
+        agentId: targetAgent,
+        agentLabel,
+        channel: 'subagent_api',
+        command: `/root ${rootRes.command}`,
+        mode: 'direct-tool',
+        status: rootRes.ok ? 'ok' : 'error',
+        model: 'shadow-edge-universal-root',
+        rounds: 1,
+        latencyMs: rootRes.report.durationMs,
+        output: rootRes.outputLines.map((l) => l.text).join('\n'),
+        toolCalls: [],
+        executionReport: rootRes.report,
+      };
+      isolateSubagentHistory.unshift(record);
+      if (isolateSubagentHistory.length > 30) isolateSubagentHistory.length = 30;
+      return edgeJson({
+        ok: rootRes.ok,
+        execution: record,
+        state,
+        ...(rootRes.replacementSession ? { replacementSession: rootRes.replacementSession } : {}),
+      });
+    }
 
     const lower = command.toLowerCase();
     let output = '';

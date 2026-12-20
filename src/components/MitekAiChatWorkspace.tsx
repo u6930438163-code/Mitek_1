@@ -83,7 +83,7 @@ export const MitekAiChatWorkspace: React.FC<MitekAiChatWorkspaceProps> = ({
   const setDraft = (value: string) => setDrafts((prev) => ({ ...prev, [channel]: value }));
   const messages = withChannels(state.chatMessages).filter((m) => m.channel === channel);
   const agents = channel === 'wszyscy' ? AGENTS : [channel];
-  const canRun = channel === 'nikola';
+  const canRun = channel === 'nikola' || Boolean(onExecuteSubagentCommand);
   const [composerMode, setComposerMode] = useState<'chat' | 'root' | 'subagent'>('chat');
   const runAsRoot = composerMode === 'root';
   const isBusy = chatSending || subagentBusy;
@@ -146,13 +146,25 @@ export const MitekAiChatWorkspace: React.FC<MitekAiChatWorkspaceProps> = ({
   const handleSend = async (customText?: string, forceRoot?: boolean) => {
     const raw = (customText ?? draft).trim();
     if (!raw || clearing || isBusy) return;
-    if (composerMode === 'subagent' && onExecuteSubagentCommand && forceRoot === undefined) {
+    const explicitRootSyntax = /^(?:\/root\s+|root:\s*|sudo\s+|#\s*)/i.test(raw);
+    const isRootIntent =
+      forceRoot === true ||
+      composerMode === 'root' ||
+      (forceRoot !== false && explicitRootSyntax);
+
+    const shouldUseSubagentBridge =
+      Boolean(onExecuteSubagentCommand) &&
+      ((composerMode === 'subagent' && forceRoot === undefined) ||
+        (isRootIntent && channel !== 'nikola'));
+
+    if (shouldUseSubagentBridge && onExecuteSubagentCommand) {
       let ok = false;
       if (channel === 'wszyscy') {
         const r1 = await onExecuteSubagentCommand({
           agentId: 'nikola',
           command: raw,
           mode: 'auto',
+          runAsRoot: isRootIntent,
           postToChat: true,
           chatChannel: 'wszyscy',
         });
@@ -160,6 +172,7 @@ export const MitekAiChatWorkspace: React.FC<MitekAiChatWorkspaceProps> = ({
           agentId: 'linux_shadow_si_vm',
           command: raw,
           mode: 'auto',
+          runAsRoot: isRootIntent,
           postToChat: true,
           chatChannel: 'wszyscy',
         });
@@ -169,6 +182,7 @@ export const MitekAiChatWorkspace: React.FC<MitekAiChatWorkspaceProps> = ({
           agentId: channel,
           command: raw,
           mode: 'auto',
+          runAsRoot: isRootIntent,
           postToChat: true,
           chatChannel: channel,
         });
@@ -179,12 +193,12 @@ export const MitekAiChatWorkspace: React.FC<MitekAiChatWorkspaceProps> = ({
       }
       return;
     }
-    const isRoot = canRun && (forceRoot ?? runAsRoot);
+
     const sent = await onSendChatMessage({
       text: raw,
       operatorName: 'Mateusz Mitek',
       targetAi: channel,
-      runAsRoot: isRoot,
+      runAsRoot: channel === 'nikola' && isRootIntent,
     });
     if (sent.ok && customText === undefined) {
       setDrafts((prev) => (prev[channel] === draft ? { ...prev, [channel]: '' } : prev));
