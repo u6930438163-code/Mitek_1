@@ -42,7 +42,17 @@ export const A97_OMEGA_ALIASES = [
 
 export const OMEGA_97_DISPLAY_NAME = 'Omega 97 (A97-Omega-Relational-Resonance-V8)';
 
-export const OMEGA_97_ALLOWED_MODELS = A97_OMEGA_ALIASES;
+export const OMEGA_97_ALLOWED_MODELS = [
+  ...A97_OMEGA_ALIASES,
+  'A98-Omega-NeuroSymbolic-Resonance-V9',
+  'A98-Omega-Relational-Resonance-V9',
+  'A98-Omega',
+  'omega-98',
+  'omega 98',
+  'omega98',
+  'omega_98',
+  'a98',
+] as const;
 
 export const BLOCKED_CHAT_ENGINES = [
   'gemini-4-hydrogen',
