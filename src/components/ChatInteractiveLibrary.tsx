@@ -382,11 +382,14 @@ const MARKDOWN_COMPONENTS: Components = {
   },
 };
 
-export const RichMarkdownRenderer: React.FC<{ content: string }> = memo(({ content }) => {
-  const processedContent = useMemo(() => preprocessMarkdownMath(content), [content]);
+export const RichMarkdownRenderer: React.FC<{ content: string; className?: string }> = memo(
+  ({ content, className }) => {
+    const processedContent = useMemo(() => preprocessMarkdownMath(content), [content]);
 
-  return (
-    <div className="space-y-2.5 text-[14px] leading-[1.72] text-zinc-100 break-words [overflow-wrap:anywhere] min-w-0 max-w-full">
+    return (
+      <div
+        className={`space-y-2.5 ${className ?? 'text-[14px] leading-[1.72]'} text-zinc-100 break-words [overflow-wrap:anywhere] min-w-0 max-w-full`}
+      >
       <ReactMarkdown remarkPlugins={REMARK_PLUGINS} components={MARKDOWN_COMPONENTS}>
         {processedContent}
       </ReactMarkdown>
