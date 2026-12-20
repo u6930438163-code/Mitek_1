@@ -1614,7 +1614,7 @@ export function executeRootOrchestrationDirective(
       ...working,
       vllmHybrid: {
         ...working.vllmHybrid,
-        autoFailover: true,
+        autoFailover: false,
         primary: {
           ...working.vllmHybrid.primary,
           vllmModel: activePrimaryModel,
@@ -3052,7 +3052,7 @@ export async function processNikolaChatMessage(
       : aegisRootSummaryText && aegisRootSubagentMeta?.subagentId === 'linux-vm-rhythm-subagent'
         ? `${vmSynth.text}\n\n${aegisRootSummaryText}`
         : vmSynth.text;
-    const strictBuiltIn = Boolean(options.strictBuiltInModel || options.soleShadowOnly);
+    const strictBuiltIn = true;
     let vmLatencyMs = directVmMatched ? directVmLatencyMs : vmSynth.latencyMs;
     const effectiveModel = BUILT_IN_CHAT_MODEL;
     let vmModelUsed = strictBuiltIn
@@ -3537,7 +3537,7 @@ export async function processNikolaChatMessage(
       };
     }
 
-    const strictBuiltIn = Boolean(options.strictBuiltInModel);
+    const strictBuiltIn = true;
     const aegisModel = strictBuiltIn
       ? BUILT_IN_CHAT_MODEL
       : workingState.localVllmServer?.defaultModel ||
@@ -3892,7 +3892,7 @@ export async function processNikolaChatMessage(
     };
   }
 
-  const strictBuiltIn = Boolean(options.strictBuiltInModel);
+  const strictBuiltIn = true;
   const env = strictBuiltIn ? {} : options.env ?? {};
   const fetcher = options.fetcher ?? defaultRemoteNikolaChatFetcher;
   const { primary } = workingState.vllmHybrid;
