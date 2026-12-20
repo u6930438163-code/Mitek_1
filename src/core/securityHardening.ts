@@ -56,8 +56,12 @@ export function stripUnsafeObjectKeys<T>(
   onBlockedKey?: (key: string) => void,
   depth = 0
 ): T {
-  if (depth > 24 || input === null || typeof input !== 'object') {
+  if (input === null || typeof input !== 'object') {
     return input;
+  }
+  if (depth > 24) {
+    onBlockedKey?.('[maximum JSON depth]');
+    return (Array.isArray(input) ? [] : {}) as T;
   }
   if (Array.isArray(input)) {
     return input.map((item) => stripUnsafeObjectKeys(item, onBlockedKey, depth + 1)) as unknown as T;
@@ -280,8 +284,8 @@ export class AntiEavesdropShield {
     };
 
     if (this.sessions.size >= 128) {
-      const oldest = this.sessions.keys().next().value;
-      if (oldest && oldest !== this.pinnedSessionId) {
+      const oldest = Array.from(this.sessions.keys()).find((id) => id !== this.pinnedSessionId);
+      if (oldest) {
         this.sessions.delete(oldest);
       }
     }
