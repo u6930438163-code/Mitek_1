@@ -291,6 +291,7 @@ export interface LiveTransmissionApi {
     runAsRoot?: boolean;
     postToChat?: boolean;
     chatChannel?: ChatChannel;
+    skipUserEcho?: boolean;
   }) => Promise<{
     ok: boolean;
     execution?: SubagentCommandExecutionRecord;
@@ -2520,6 +2521,7 @@ export function useLiveTransmission(
       runAsRoot?: boolean;
       postToChat?: boolean;
       chatChannel?: ChatChannel;
+      skipUserEcho?: boolean;
     }): Promise<{
       ok: boolean;
       execution?: SubagentCommandExecutionRecord;
@@ -2559,6 +2561,7 @@ export function useLiveTransmission(
             runAsRoot: Boolean(payload.runAsRoot),
             postToChat: Boolean(payload.postToChat),
             ...(payload.chatChannel ? { chatChannel: payload.chatChannel } : {}),
+            ...(payload.skipUserEcho ? { skipUserEcho: true } : {}),
           }),
         });
         const data = await res.json();

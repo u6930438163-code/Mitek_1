@@ -5678,10 +5678,10 @@ async function startServer(): Promise<void> {
     }
     const rawCommand = typeof req.body?.command === 'string' ? req.body.command : '';
     const trimmed = rawCommand.trim().replace(/^\/root\s+/i, '').trim() || rawCommand.trim();
-    if (!trimmed || trimmed.length > 2000) {
+    if (!trimmed || trimmed.length > 8000) {
       res.status(400).json({
         ok: false,
-        error: 'Polecenie dla jądra SHADOW-KERNEL-OMEGA musi zawierać od 1 do 2000 znaków.',
+        error: 'Polecenie dla jądra SHADOW-KERNEL-OMEGA musi zawierać od 1 do 8000 znaków.',
       });
       return;
     }
@@ -6066,8 +6066,8 @@ async function startServer(): Promise<void> {
       res.status(403).json({ ok: false, error: blocked.reason, state: vmState });
       return;
     }
-    if (!command.trim() || command.length > 1024) {
-      res.status(400).json({ ok: false, error: 'Polecenie musi zawierać od 1 do 1024 znaków.' });
+    if (!command.trim() || command.length > 8000) {
+      res.status(400).json({ ok: false, error: 'Polecenie musi zawierać od 1 do 8000 znaków.' });
       return;
     }
     const trimmedCmd = command.trim();
@@ -8882,18 +8882,65 @@ async function startServer(): Promise<void> {
           };
         }
         if (postToChat) {
+          const skipUserEcho = Boolean(body.skipUserEcho);
+          const resolvedChannel: ChatChannel = isAegis
+            ? 'wszyscy'
+            : body.chatChannel === 'wszyscy'
+              ? 'wszyscy'
+              : isLinuxVm
+                ? 'linux_shadow_si_vm'
+                : 'nikola';
+          const userTs = new Date(Math.max(0, Date.parse(nowIso) - 1)).toISOString();
+          const userMsg =
+            !skipUserEcho
+              ? {
+                  id: `msg-user-exec-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`,
+                  role: 'user' as const,
+                  channel: resolvedChannel,
+                  senderName: runAsRoot ? 'Mateusz Mitek (root)' : 'Mateusz Mitek',
+                  ts: userTs,
+                  content: effectiveCommand,
+                  attachments: [],
+                  widgets: [],
+                }
+              : null;
+          const isRootReport =
+            runAsRoot || /^(?:\/root\s+|root:\s*|sudo\s+|#\s*)/i.test(execution.command);
+          const terminalWidgets = isRootReport
+            ? [
+                {
+                  id: `w-sub-term-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 5)}`,
+                  kind: 'terminal' as const,
+                  title: `${agentDisplayName} · ${execution.command.slice(0, 72)}`,
+                  prompt: `root@${vmState.endpoint.vmName}:${vmState.kernelRoot?.cwd ?? '/app/applet'}#`,
+                  command: execution.command.replace(/^\/root\s+/i, '').trim() || execution.command,
+                  executedAs: 'root' as const,
+                  mcpTool: execution.toolCalls[0]?.toolName ?? 'shadow_kernel.omni_exec',
+                  exitCode: execution.executionReport?.exitCode ?? (execution.status === 'ok' ? 0 : 1),
+                  lines: execution.output
+                    .split('\n')
+                    .slice(0, 80)
+                    .map((text) => ({
+                      stream: (execution.status === 'ok' ? 'stdout' : 'stderr') as ConsoleStreamKind,
+                      text,
+                    })),
+                  ...(execution.executionReport ? { executionReport: execution.executionReport } : {}),
+                },
+              ]
+            : [];
+
           if (isLinuxVm) {
             const vmChatMsg = {
               id: `msg-linux-vm-exec-${Date.now().toString(36)}`,
               role: 'nikola' as const,
-              channel: (body.chatChannel === 'wszyscy' ? 'wszyscy' : 'linux_shadow_si_vm') as ChatChannel,
+              channel: resolvedChannel,
               senderName: 'Shadow Mitek (Subagent AI Studio)',
               aiIdentity: 'linux_shadow_si_vm' as const,
               avatarKey: 'avatar_shadow' as const,
               ts: nowIso,
               content: `[Subagent Shadow Mitek · ${execution.mode === 'ai-agent' ? 'Agent AI' : 'Narzędzie bezpośrednie'}]\nPolecenie: \`${execution.command}\`\n\n${execution.output}`,
               attachments: [],
-              widgets: [],
+              widgets: terminalWidgets,
               subagentMeta: {
                 subagentId: LINUX_VM_SUBAGENT_ID,
                 runtime: 'ai-studio-project' as const,
@@ -8914,7 +8961,10 @@ async function startServer(): Promise<void> {
             };
             vmState = {
               ...vmState,
-              chatMessages: sanitizeServerChatHistory([...vmState.chatMessages, vmChatMsg], 80),
+              chatMessages: sanitizeServerChatHistory(
+                [...vmState.chatMessages, ...(userMsg ? [userMsg] : []), vmChatMsg],
+                80
+              ),
             };
           } else if (isAegis) {
             const aegisChatMsg = {
@@ -8927,7 +8977,7 @@ async function startServer(): Promise<void> {
               ts: nowIso,
               content: `[Subagent AEGIS-2 · ${execution.mode === 'ai-agent' ? 'Omega 97 AI' : 'Narzędzie bezpośrednie'}]\nPolecenie: \`${execution.command}\`\n\n${execution.output}`,
               attachments: [],
-              widgets: [],
+              widgets: terminalWidgets,
               subagentMeta: {
                 subagentId: AEGIS2_SUBAGENT_ID,
                 runtime: 'ai-studio-project' as const,
@@ -8948,20 +8998,23 @@ async function startServer(): Promise<void> {
             };
             vmState = {
               ...vmState,
-              chatMessages: sanitizeServerChatHistory([...vmState.chatMessages, aegisChatMsg], 80),
+              chatMessages: sanitizeServerChatHistory(
+                [...vmState.chatMessages, ...(userMsg ? [userMsg] : []), aegisChatMsg],
+                80
+              ),
             };
           } else {
             const nikolaChatMsg = {
               id: `msg-nikola-exec-${Date.now().toString(36)}`,
               role: 'nikola' as const,
-              channel: (body.chatChannel === 'wszyscy' ? 'wszyscy' : 'nikola') as ChatChannel,
+              channel: resolvedChannel,
               senderName: 'Nikola Mitek (Subagent AI Studio)',
               aiIdentity: 'nikola' as const,
               avatarKey: 'avatar_nikola' as const,
               ts: nowIso,
               content: `[Subagent Nikola Mitek · ${execution.mode === 'ai-agent' ? 'Agent AI' : 'Narzędzie bezpośrednie'}]\nPolecenie: \`${execution.command}\`\n\n${execution.output}`,
               attachments: [],
-              widgets: [],
+              widgets: terminalWidgets,
               subagentMeta: {
                 subagentId: NIKOLA_SUBAGENT_ID,
                 runtime: 'ai-studio-project' as const,
@@ -8982,7 +9035,10 @@ async function startServer(): Promise<void> {
             };
             vmState = {
               ...vmState,
-              chatMessages: sanitizeServerChatHistory([...vmState.chatMessages, nikolaChatMsg], 80),
+              chatMessages: sanitizeServerChatHistory(
+                [...vmState.chatMessages, ...(userMsg ? [userMsg] : []), nikolaChatMsg],
+                80
+              ),
             };
           }
         }
@@ -9017,6 +9073,13 @@ async function startServer(): Promise<void> {
         schedulePersist();
         if (!ranImmediateGithub) {
           scheduleLiveGithubAutoSync(`Wykonanie polecenia subagenta ${agentDisplayName}`, 2500);
+        }
+        if (postToChat) {
+          broadcastWs({
+            type: 'chat:sync',
+            chatMessages: vmState.chatMessages,
+            syncRevision: vmState.syncRevision,
+          });
         }
         if (subagentClearedChat || subagentNeedsGithubSync) {
           broadcastWs({
@@ -9344,59 +9407,64 @@ async function startServer(): Promise<void> {
           { command: effectiveCommand },
           toolCtx
         );
-        const durationMs = Math.max(1, Date.now() - t0);
-        const toolRec: SubagentToolCallRecord = {
-          id: `direct-cmd-${Date.now().toString(36)}`,
-          toolName: 'project_run_command',
-          argsSummary: `command="${effectiveCommand.slice(0, 80)}"`,
-          status: shellRes.ok ? 'ok' : 'error',
-          durationMs,
-          outputPreview: shellRes.outputPreview,
-        };
-        const stdout = typeof shellRes.output.stdout === 'string' ? shellRes.output.stdout : '';
-        const stderr = typeof shellRes.output.stderr === 'string' ? shellRes.output.stderr : '';
-        nextState = shellRes.updatedState ?? vmState;
-        const exitCode =
-          typeof shellRes.output.exitCode === 'number'
-            ? shellRes.output.exitCode
-            : shellRes.ok
-              ? 0
-              : 1;
-        const directShellReport = buildDetailedCommandExecutionReport({
-          command: effectiveCommand,
-          processed: shellRes.ok,
-          status: shellRes.ok ? 'EXECUTED' : 'FAILED',
-          layer: 'HOST_LINUX_SHELL',
-          handler: `Subagent ${agentDisplayName} · project_run_command`,
-          exitCode,
-          durationMs,
-          howProcessed: `Wykonano przez narzędzie project_run_command Subagenta ${agentDisplayName} z weryfikacją listy dozwolonych poleceń.`,
-          steps: [
-            `Walidacja bezpieczeństwa i listy poleceń w ${targetAgentId}.`,
-            `Uruchomienie polecenia projektowego (exitCode=${exitCode}, ${durationMs} ms).`,
-          ],
-          stateChanges: [`Rewizja stanu VM: #${nextState.syncRevision}`],
-          outputPreview: shellRes.outputPreview,
-          nowIso,
-        });
-        execution = {
-          id: `subexec-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`,
-          ts: nowIso,
-          agentId: targetAgentId,
-          channel: 'subagent_api',
-          agentLabel: agentDisplayName,
-          command: effectiveCommand,
-          mode: 'direct-tool',
-          status: shellRes.ok ? 'ok' : 'error',
-          model: directEngineName,
-          rounds: 1,
-          latencyMs: durationMs,
-          output: `${shellRes.outputPreview}\n\`\`\`\n${stdout}${stderr ? `\n[stderr]\n${stderr}` : ''}\n\`\`\``,
-          toolCalls: [toolRec],
-          executionReport: directShellReport,
-        };
-        await finalizeAndRespond();
-        return;
+        if (!shellRes.ok && (isLinuxVm || targetAgentId === 'nikola')) {
+          // Zero-dead-end: fall through safely to SHADOW-KERNEL-OMEGA universal pipeline
+          // (still enforces catastrophic host command protection).
+        } else {
+          const durationMs = Math.max(1, Date.now() - t0);
+          const toolRec: SubagentToolCallRecord = {
+            id: `direct-cmd-${Date.now().toString(36)}`,
+            toolName: 'project_run_command',
+            argsSummary: `command="${effectiveCommand.slice(0, 80)}"`,
+            status: shellRes.ok ? 'ok' : 'error',
+            durationMs,
+            outputPreview: shellRes.outputPreview,
+          };
+          const stdout = typeof shellRes.output.stdout === 'string' ? shellRes.output.stdout : '';
+          const stderr = typeof shellRes.output.stderr === 'string' ? shellRes.output.stderr : '';
+          nextState = shellRes.updatedState ?? vmState;
+          const exitCode =
+            typeof shellRes.output.exitCode === 'number'
+              ? shellRes.output.exitCode
+              : shellRes.ok
+                ? 0
+                : 1;
+          const directShellReport = buildDetailedCommandExecutionReport({
+            command: effectiveCommand,
+            processed: shellRes.ok,
+            status: shellRes.ok ? 'EXECUTED' : 'FAILED',
+            layer: 'HOST_LINUX_SHELL',
+            handler: `Subagent ${agentDisplayName} · project_run_command`,
+            exitCode,
+            durationMs,
+            howProcessed: `Wykonano przez narzędzie project_run_command Subagenta ${agentDisplayName}.`,
+            steps: [
+              `Walidacja bezpieczeństwa w ${targetAgentId}.`,
+              `Uruchomienie polecenia projektowego (exitCode=${exitCode}, ${durationMs} ms).`,
+            ],
+            stateChanges: [`Rewizja stanu VM: #${nextState.syncRevision}`],
+            outputPreview: shellRes.outputPreview,
+            nowIso,
+          });
+          execution = {
+            id: `subexec-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`,
+            ts: nowIso,
+            agentId: targetAgentId,
+            channel: 'subagent_api',
+            agentLabel: agentDisplayName,
+            command: effectiveCommand,
+            mode: 'direct-tool',
+            status: shellRes.ok ? 'ok' : 'error',
+            model: directEngineName,
+            rounds: 1,
+            latencyMs: durationMs,
+            output: `${shellRes.outputPreview}\n\`\`\`\n${stdout}${stderr ? `\n[stderr]\n${stderr}` : ''}\n\`\`\``,
+            toolCalls: [toolRec],
+            executionReport: directShellReport,
+          };
+          await finalizeAndRespond();
+          return;
+        }
       }
     }
 
@@ -9518,15 +9586,21 @@ async function startServer(): Promise<void> {
     // 3) Unified 6-layer SHADOW-KERNEL-OMEGA bridge for both Shadow Mitek and Nikola Mitek
     if (isLinuxVm || targetAgentId === 'nikola') {
       const kRes = await runServerUniversalKernel(effectiveCommand, vmState, nowIso);
+      let workingState = kRes.updatedState ?? vmState;
       if (kRes.needsVaultEncrypt) {
         try {
-          const enc = encryptWorkspaceVaultOnDisk(process.cwd(), vmState, VAULT_MASTER_SECRET, nowIso);
-          vmState = enc.state;
+          const enc = encryptWorkspaceVaultOnDisk(process.cwd(), workingState, VAULT_MASTER_SECRET, nowIso);
+          workingState = enc.state;
         } catch {
           // non-fatal vault sync error
         }
       }
-      nextState = recordUniversalKernelExecutionInState(vmState, effectiveCommand, kRes, nowIso);
+      workingState = recordUniversalKernelExecutionInState(workingState, effectiveCommand, kRes, nowIso);
+      nextState = {
+        ...workingState,
+        syncRevision: workingState.syncRevision + 1,
+        lastSyncedAt: nowIso,
+      };
       writeShadowKernelOmegaManifest(process.cwd(), nextState, nowIso);
       const outputText = kRes.lines.map((l) => l.text).join('\n').trim() || kRes.summary;
       execution = {

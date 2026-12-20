@@ -1113,7 +1113,9 @@ export async function executeSubagentToolCall(
 
       const isAegisAgent = ctx.agentId === 'aegis2';
       const isLinuxVmAgent = ctx.agentId === 'linux_shadow_si_vm';
-      const isAuthorizedSubagent = isAegisAgent || isLinuxVmAgent;
+      const isNikolaAgent = ctx.agentId === 'nikola';
+      const isAuthorizedSubagent =
+        isAegisAgent || isLinuxVmAgent || (isNikolaAgent && !isNikolaPrivilegesRevoked(ctx.state));
       const kernelUnlocked =
         ctx.state.kernelRoot?.unlocked === true &&
         ctx.state.kernelRoot?.allowArbitraryShell === true &&
@@ -1122,8 +1124,9 @@ export async function executeSubagentToolCall(
         isAuthorizedSubagent && isAuditedAegisReadOnlyCommand(cmdRaw, ctx.workspaceRoot);
 
       if (!kernelUnlocked && !aegisReadOnlyAllowed) {
+        const label = isLinuxVmAgent ? 'Linux_Shadow_SI_VM' : isNikolaAgent ? 'Nikola Mitek' : 'AEGIS-2';
         const msg = isAuthorizedSubagent
-          ? `KERNEL /root pozostaje w trybie RESTRICTED — Subagent ${isLinuxVmAgent ? 'Linux_Shadow_SI_VM' : 'AEGIS-2'} zablokował nieaudytowane polecenie "${cmdRaw}". Użyj bezpiecznych skrótów (host_info, typecheck, lint, test, build, git_status, git_log, list_endpoints) lub audytowanej diagnostyki read-only (uname -a, node -v, free -h, df -h, ls -la, cat /proc/version).`
+          ? `KERNEL /root pozostaje w trybie RESTRICTED — Subagent ${label} zablokował nieaudytowane polecenie "${cmdRaw}". Użyj bezpiecznych skrótów (host_info, typecheck, lint, test, build, git_status, git_log, list_endpoints) lub audytowanej diagnostyki read-only (uname -a, node -v, free -h, df -h, ls -la, cat /proc/version).`
           : `KERNEL /root jest zablokowany polityką bezpieczeństwa AEGIS-2 — dla polecenia "${cmdRaw}" użyj bezpiecznych narzędzi diagnostycznych (host_info, typecheck, lint, test, build, git_status, list_endpoints).`;
         return { ok: false, output: { error: msg }, outputPreview: msg };
       }
@@ -1151,7 +1154,11 @@ export async function executeSubagentToolCall(
         lastExitCode: null,
         unlockedAt: null,
       };
-      const agentTag = isLinuxVmAgent ? 'Linux_Shadow_SI_VM' : 'AEGIS-2';
+      const agentTag = isLinuxVmAgent
+        ? 'Linux_Shadow_SI_VM'
+        : isNikolaAgent
+          ? 'Nikola Mitek'
+          : 'AEGIS-2';
       return {
         ok: kRes.ok,
         output: {

@@ -3080,13 +3080,20 @@ export async function processNikolaChatMessage(
     const history = channelHistory(messages,channel);
     const scoped = {...state, chatMessages:history};
     const command = payload.runAsRoot || /^\/(?:root|gh|github|subagent|exec)\b/i.test(rawText);
-    if (channel === 'nikola' && (!options.privateNikolaRoute || command)) {
+    if ((channel === 'nikola' && (!options.privateNikolaRoute || command)) || (channel === 'linux_shadow_si_vm' && command)) {
       const turn = await processNikolaChatMessage(scoped,
-        {...payload, targetAi:'nikola'}, {...options, routed:true, soleShadowOnly:true});
+        {...payload, targetAi: channel === 'linux_shadow_si_vm' ? 'linux_shadow_si_vm' : 'nikola'},
+        {...options, routed:true, soleShadowOnly:true});
       if (!turn.ok) return turn;
+      const isShadowChannel = channel === 'linux_shadow_si_vm';
       const userMessage = {...turn.userMessage, channel};
-      const replyMessage:NikolaChatMessage = {...turn.replyMessage, channel, aiIdentity:'nikola',
-        senderName:'Nikola Mitek', avatarKey:'avatar_nikola'};
+      const replyMessage:NikolaChatMessage = {
+        ...turn.replyMessage,
+        channel,
+        aiIdentity: isShadowChannel ? 'linux_shadow_si_vm' : 'nikola',
+        senderName: isShadowChannel ? 'Shadow Mitek' : 'Nikola Mitek',
+        avatarKey: isShadowChannel ? 'avatar_shadow' : 'avatar_nikola',
+      };
       const previous = turn.didClearChat ? messages.filter(m => m.channel !== channel) : messages;
       const chatMessages = [...previous, ...(!turn.didClearChat ? [userMessage] : []), replyMessage].slice(-80);
       return {...turn, userMessage, replyMessage, state:{...turn.state,chatMessages}};
