@@ -262,6 +262,28 @@ export interface LiveTransmissionApi {
     ok: boolean;
     error?: string;
   }>;
+  runDualSubagentHardeningMission: (options?: {
+    rotateKeys?: boolean;
+    postToChat?: boolean;
+  }) => Promise<{
+    ok: boolean;
+    missionId?: string;
+    completedAt?: string;
+    durationMs?: number;
+    rotatedKeys?: boolean;
+    checks?: Array<{
+      id: string;
+      owner: string;
+      label: string;
+      ok: boolean;
+      detail: string;
+    }>;
+    executions?: {
+      nikola: SubagentCommandExecutionRecord;
+      shadow: SubagentCommandExecutionRecord;
+    };
+    error?: string;
+  }>;
   executeSubagentCommand: (payload: {
     agentId?: SubagentAgentId;
     command: string;
@@ -2414,6 +2436,82 @@ export function useLiveTransmission(
     [flashNotice]
   );
 
+  const runDualSubagentHardeningMission = useCallback(
+    async (options?: {
+      rotateKeys?: boolean;
+      postToChat?: boolean;
+    }): Promise<{
+      ok: boolean;
+      missionId?: string;
+      completedAt?: string;
+      durationMs?: number;
+      rotatedKeys?: boolean;
+      checks?: Array<{
+        id: string;
+        owner: string;
+        label: string;
+        ok: boolean;
+        detail: string;
+      }>;
+      executions?: {
+        nikola: SubagentCommandExecutionRecord;
+        shadow: SubagentCommandExecutionRecord;
+      };
+      error?: string;
+    }> => {
+      setSubagentBusy(true);
+      try {
+        const res = await shieldFetch('/api/subagent/both/harden', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            rotateKeys: Boolean(options?.rotateKeys),
+            postToChat: options?.postToChat !== false,
+          }),
+        });
+        const data = await res.json();
+        if (data?.freshSession?.token && data?.freshSession?.sessionId) {
+          setOperatorShieldSession({
+            sessionId: data.freshSession.sessionId,
+            token: data.freshSession.token,
+            keyEpoch: Number(data.freshSession.keyEpoch) || 1,
+            expiresAtMs: Number(data.freshSession.expiresAtMs) || Date.now() + 3_600_000,
+          });
+        }
+        if (data?.state) setState((prev) => mergeClientVmStatePreservingChat(prev, data.state));
+        if (data?.nikolaSubagent) setSubagentStatus(data.nikolaSubagent);
+        if (data?.shadowSubagent) setLinuxVmSubagentStatus(data.shadowSubagent);
+        if (data?.ok) {
+          setErrorMessage(null);
+          flashNotice(
+            options?.rotateKeys
+              ? 'Misja ochronna Nikola + Shadow zakończona (klucze HMAC zrotowane, sejf zweryfikowany)'
+              : 'Misja ochronna Nikola + Shadow zakończona — projekt zabezpieczony'
+          );
+          return {
+            ok: true,
+            missionId: data.missionId,
+            completedAt: data.completedAt,
+            durationMs: data.durationMs,
+            rotatedKeys: Boolean(data.rotatedKeys),
+            checks: Array.isArray(data.checks) ? data.checks : [],
+            executions: data.executions,
+          };
+        }
+        const err = data?.error || 'Nie udało się uruchomić misji zabezpieczenia Nikola + Shadow.';
+        setErrorMessage(err);
+        return { ok: false, error: err };
+      } catch {
+        const err = 'Błąd połączenia podczas misji zabezpieczenia Nikola + Shadow.';
+        setErrorMessage(err);
+        return { ok: false, error: err };
+      } finally {
+        setSubagentBusy(false);
+      }
+    },
+    [flashNotice]
+  );
+
   const executeSubagentCommand = useCallback(
     async (payload: {
       agentId?: SubagentAgentId;
@@ -4077,6 +4175,7 @@ export function useLiveTransmission(
     launchAegis2Subagent,
     launchLinuxVmSubagent,
     connectBothSubagents,
+    runDualSubagentHardeningMission,
     executeSubagentCommand,
     dispatchWorldRestoration,
     reprocessPendingRoot,

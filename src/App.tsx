@@ -137,6 +137,7 @@ function MitekWorkspace() {
     launchNikolaSubagent,
     launchLinuxVmSubagent,
     connectBothSubagents,
+    runDualSubagentHardeningMission,
     executeSubagentCommand,
     omnipointDaemon,
     triggerOmnipointPulse,
@@ -484,6 +485,7 @@ function MitekWorkspace() {
                 onConnectNikola={launchNikolaSubagent}
                 onConnectShadow={launchLinuxVmSubagent}
                 onConnectBoth={connectBothSubagents}
+                onRunHardeningMission={runDualSubagentHardeningMission}
                 onExecuteCommand={executeSubagentCommand}
                 onOpenChat={() => setActiveTab('chat')}
                 onOpenTerminal={() => setActiveTab('terminal')}

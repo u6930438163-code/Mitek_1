@@ -6,6 +6,7 @@ import {
   MessageSquare,
   Play,
   RefreshCw,
+  ShieldCheck,
   Terminal,
   Wrench,
 } from 'lucide-react';
@@ -34,6 +35,28 @@ interface SubagentsWorkspacePanelProps {
   }>;
   onConnectBoth: (postToChat?: boolean) => Promise<{
     ok: boolean;
+    error?: string;
+  }>;
+  onRunHardeningMission: (options?: {
+    rotateKeys?: boolean;
+    postToChat?: boolean;
+  }) => Promise<{
+    ok: boolean;
+    missionId?: string;
+    completedAt?: string;
+    durationMs?: number;
+    rotatedKeys?: boolean;
+    checks?: Array<{
+      id: string;
+      owner: string;
+      label: string;
+      ok: boolean;
+      detail: string;
+    }>;
+    executions?: {
+      nikola: SubagentCommandExecutionRecord;
+      shadow: SubagentCommandExecutionRecord;
+    };
     error?: string;
   }>;
   onExecuteCommand: (payload: {
@@ -83,6 +106,7 @@ export const SubagentsWorkspacePanel: React.FC<SubagentsWorkspacePanelProps> = (
   onConnectNikola,
   onConnectShadow,
   onConnectBoth,
+  onRunHardeningMission,
   onExecuteCommand,
   onOpenChat,
   onOpenTerminal,
@@ -92,6 +116,20 @@ export const SubagentsWorkspacePanel: React.FC<SubagentsWorkspacePanelProps> = (
   const [command, setCommand] = useState('');
   const [runAsRoot, setRunAsRoot] = useState(false);
   const [postToChat, setPostToChat] = useState(true);
+  const [rotateKeysOnHarden, setRotateKeysOnHarden] = useState(false);
+  const [hardeningReport, setHardeningReport] = useState<{
+    missionId: string;
+    completedAt: string;
+    durationMs: number;
+    rotatedKeys: boolean;
+    checks: Array<{
+      id: string;
+      owner: string;
+      label: string;
+      ok: boolean;
+      detail: string;
+    }>;
+  } | null>(null);
   const [localResults, setLocalResults] = useState<SubagentCommandExecutionRecord[]>([]);
 
   const combinedHistory = useMemo(() => {
@@ -311,6 +349,86 @@ export const SubagentsWorkspacePanel: React.FC<SubagentsWorkspacePanelProps> = (
           {renderAgentCard('Shadow Mitek', 'linux_shadow_si_vm', shadowStatus, () => {
             void onConnectShadow(true);
           })}
+        </div>
+
+        {/* Dual-Subagent Security Hardening Mission */}
+        <div className="rounded-xl border border-emerald-500/25 bg-[#0f1719] p-4 space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="space-y-0.5">
+              <h3 className="font-display text-sm font-semibold text-zinc-100 flex items-center gap-2">
+                <ShieldCheck className="h-4 w-4 text-emerald-400 shrink-0" />
+                Misja Ochronna · Nikola Mitek &amp; Shadow Mitek
+              </h3>
+              <p className="text-xs text-zinc-400">
+                Wspólna weryfikacja kryptosejfu QVAULT-2.0, tarczy antypodsłuchowej, punktów końcowych i hostingu Cloudflare Workers.
+              </p>
+            </div>
+            <div className="flex flex-wrap items-center gap-3">
+              <label className="inline-flex items-center gap-1.5 text-xs text-zinc-300 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={rotateKeysOnHarden}
+                  onChange={(e) => setRotateKeysOnHarden(e.target.checked)}
+                  className="accent-emerald-400"
+                />
+                <span>Rotuj klucze HMAC</span>
+              </label>
+              <button
+                type="button"
+                disabled={subagentBusy}
+                onClick={async () => {
+                  const res = await onRunHardeningMission({
+                    rotateKeys: rotateKeysOnHarden,
+                    postToChat,
+                  });
+                  if (res.ok && res.checks) {
+                    setHardeningReport({
+                      missionId: res.missionId ?? 'hardening',
+                      completedAt: res.completedAt ?? new Date().toISOString(),
+                      durationMs: res.durationMs ?? 1,
+                      rotatedKeys: Boolean(res.rotatedKeys),
+                      checks: res.checks,
+                    });
+                    const added = [res.executions?.shadow, res.executions?.nikola].filter(
+                      (rec): rec is SubagentCommandExecutionRecord => Boolean(rec)
+                    );
+                    if (added.length > 0) {
+                      setLocalResults((prev) => [...added, ...prev].slice(0, 16));
+                    }
+                  }
+                }}
+                className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-400 px-3.5 py-2 text-xs font-semibold text-zinc-950 hover:bg-emerald-300 disabled:opacity-45 cursor-pointer"
+              >
+                <ShieldCheck className="h-3.5 w-3.5" />
+                {subagentBusy ? 'Zabezpieczanie…' : 'Uruchom maksymalne zabezpieczenie'}
+              </button>
+            </div>
+          </div>
+
+          {hardeningReport && (
+            <div className="grid gap-2 sm:grid-cols-2 pt-1">
+              {hardeningReport.checks.map((check) => (
+                <div
+                  key={check.id}
+                  className="rounded-lg border border-white/8 bg-[#090d11] px-3 py-2 text-xs space-y-0.5"
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="font-medium text-zinc-100">{check.label}</span>
+                    <span
+                      className={`font-mono text-[11px] font-semibold ${
+                        check.ok ? 'text-emerald-400' : 'text-amber-400'
+                      }`}
+                    >
+                      {check.ok ? 'OK' : 'UWAGA'}
+                    </span>
+                  </div>
+                  <div className="text-[11px] text-zinc-400">
+                    <span className="text-cyan-300/90 font-mono">{check.owner}</span> · {check.detail}
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
         </div>
 
         {/* Command Runner */}
