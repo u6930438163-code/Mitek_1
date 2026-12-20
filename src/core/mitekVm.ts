@@ -63,10 +63,10 @@ async function invoke(
   return typeof data.text === 'string' ? data.text.trim().slice(0, 120000) : '';
 }
 
-export function vmResponder(env: VmSettings, local: Respond, blocked: boolean, ssh?: SshCall): Respond {
+export function vmResponder(env: VmSettings, _local: Respond, blocked: boolean, ssh?: SshCall): Respond {
   return async (agent, text, history) => {
     const { transport } = vmRoute(env, agent);
-    if (!transport) return local(agent, text, history);
+    if (!transport) throw new Error('Brak konfiguracji VM — zastępczy model wyłączony.');
     if (blocked) throw Error();
     await invoke(env, agent, 'mitek_status', {}, ssh);
     const content = await invoke(
