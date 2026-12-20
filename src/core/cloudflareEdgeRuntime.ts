@@ -1024,13 +1024,10 @@ export async function handleCloudflareApiRequest(
         : '';
       summary =
         edgeNote.trim() ||
-        `[SHADOW-KERNEL-OMEGA · Cloudflare Workers] Przetworzono polecenie /root "${cleaned}" (${subject.category}) · host=${nextLambda.earthSphereHost.hostFqdn} · rewizja=#${state.syncRevision + 1} · subagenci=Nikola+Shadow AKTYWNI.`;
+        `[SHADOW-KERNEL-OMEGA · Cloudflare Workers] Przetworzono polecenie /root "${subject.shortCommand}" (${subject.domainLabel}) · host=${nextLambda.earthSphereHost.hostFqdn} · rewizja=#${state.syncRevision + 1} · subagenci=Nikola+Shadow AKTYWNI.`;
       texts.push(summary);
-      if (subject.detail) {
-        texts.push(`[KONTEKST /root] ${subject.detail}`);
-      }
       texts.push(
-        `[STAN] kernel=${nextLambda.kernel.kernelRelease} · vault=${state.cryptoVault?.encrypted ? 'QVAULT-2.0 OK' : 'READY'} · repo=${state.githubSync?.owner ?? 'u6930438163-code'}/${state.githubSync?.repoName ?? 'Mitek_1'}@${state.githubSync?.branch ?? 'main'}`
+        `[STAN] domena=${subject.domain} · kernel=${nextLambda.kernel.kernelRelease} · vault=${state.cryptoVault?.encrypted ? 'QVAULT-2.0 OK' : 'READY'} · repo=${state.githubSync?.owner ?? 'u6930438163-code'}/${state.githubSync?.repoName ?? 'Mitek_1'}@${state.githubSync?.branch ?? 'main'}`
       );
     }
 
