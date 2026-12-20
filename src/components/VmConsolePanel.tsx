@@ -96,6 +96,7 @@ export const VmConsolePanel: React.FC<VmConsolePanelProps> = ({
   );
   const [showModulesDrawer, setShowModulesDrawer] = useState(false);
   const [subagentInputHint, setSubagentInputHint] = useState<string | null>(null);
+  const [pendingCmd, setPendingCmd] = useState<string | null>(null);
 
   const outputRef = useRef<HTMLDivElement | null>(null);
   const inputRef = useRef<HTMLInputElement | null>(null);
@@ -124,7 +125,7 @@ export const VmConsolePanel: React.FC<VmConsolePanelProps> = ({
     if (outputRef.current) {
       outputRef.current.scrollTop = outputRef.current.scrollHeight;
     }
-  }, [state.consoleLines]);
+  }, [state.consoleLines, pendingCmd]);
 
   const dispatchConsoleCommand = async (rawCmd: string) => {
     const cmd = rawCmd.trim();
@@ -133,23 +134,28 @@ export const VmConsolePanel: React.FC<VmConsolePanelProps> = ({
       await onSendCommand('clear');
       return;
     }
-    if (
-      /^(?:@nikola(?:_mitek)?|\/nikola|@linux_shadow_si_vm|@linux[-_]vm|@shadow(?:_si_vm)?|@mitek_?1|\/subagent\b|subagent\s)/i.test(
-        cmd
-      )
-    ) {
+    setPendingCmd(cmd);
+    try {
+      if (
+        /^(?:@nikola(?:_mitek)?|\/nikola|@linux_shadow_si_vm|@linux[-_]vm|@shadow(?:_si_vm)?|@mitek_?1|\/subagent\b|subagent\s)/i.test(
+          cmd
+        )
+      ) {
+        await onSendCommand(cmd);
+        return;
+      }
+      if (dispatchMode === 'kernel-universal' && onExecuteUniversalKernel) {
+        await onExecuteUniversalKernel(cmd);
+        return;
+      }
+      if (dispatchMode === 'subagent' && onRunViaLinuxVmSubagent) {
+        await onRunViaLinuxVmSubagent(cmd, selectedSubagent);
+        return;
+      }
       await onSendCommand(cmd);
-      return;
+    } finally {
+      setPendingCmd(null);
     }
-    if (dispatchMode === 'kernel-universal' && onExecuteUniversalKernel) {
-      await onExecuteUniversalKernel(cmd);
-      return;
-    }
-    if (dispatchMode === 'subagent' && onRunViaLinuxVmSubagent) {
-      await onRunViaLinuxVmSubagent(cmd, selectedSubagent);
-      return;
-    }
-    await onSendCommand(cmd);
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -207,11 +213,11 @@ export const VmConsolePanel: React.FC<VmConsolePanelProps> = ({
         : 'text-rose-400';
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-2.5">
       {/* SHADOW-KERNEL-OMEGA v10.0-SOVEREIGN Universal Kernel Control Bar */}
       <div
         data-testid="shadow-kernel-banner"
-        className="rounded-xl border border-emerald-500/35 bg-[#09121a] px-4 py-3.5 space-y-3"
+        className="rounded-lg border border-emerald-500/35 bg-[#09121a] px-3 py-2 space-y-2"
       >
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="space-y-1 min-w-0">
@@ -572,8 +578,8 @@ export const VmConsolePanel: React.FC<VmConsolePanelProps> = ({
       </div>
 
       {/* Synchronized Console Viewport */}
-      <div className="rounded-xl border border-slate-800/90 bg-[#06090f] flex flex-col h-[56dvh] min-h-[300px] sm:h-[500px] overflow-hidden shadow-[0_12px_40px_-24px_rgba(0,0,0,0.9)]">
-        <div className="flex items-center justify-between px-3 sm:px-4 py-2.5 border-b border-slate-800/80 bg-[#0b1019] text-xs font-mono text-slate-400 gap-2">
+      <div className="rounded-lg border border-slate-800/90 bg-[#06090f] flex flex-col h-[68dvh] min-h-[420px] overflow-hidden shadow-[0_12px_40px_-24px_rgba(0,0,0,0.9)]">
+        <div className="flex items-center justify-between px-3 py-1.5 border-b border-slate-800/80 bg-[#0b1019] text-xs font-mono text-slate-400 gap-2">
           <span className="truncate">
             root@{state.endpoint.vmName} · {kernelCodename} ({dispatchMode === 'kernel-universal' ? 'OMNI-EXEC 6-Layer' : `Subagent ${state.endpoint.vmName} + OMNI-EXEC`})
           </span>
@@ -584,7 +590,7 @@ export const VmConsolePanel: React.FC<VmConsolePanelProps> = ({
           ref={outputRef}
           data-testid="console-output"
           onClick={() => inputRef.current?.focus()}
-          className="flex-1 overflow-y-auto p-3 sm:p-4 font-mono text-xs sm:text-[13px] leading-6 space-y-0.5 cursor-text overscroll-y-contain"
+          className="flex-1 overflow-y-auto p-3 sm:p-4 font-mono text-[13px] sm:text-[14px] leading-6 space-y-0.5 cursor-text overscroll-y-contain"
         >
           {state.consoleLines.map((entry) => {
             const colorClass =
@@ -603,6 +609,16 @@ export const VmConsolePanel: React.FC<VmConsolePanelProps> = ({
               </div>
             );
           })}
+          {pendingCmd && (
+            <div role="status" className="pt-1 space-y-0.5">
+              <div className="text-cyan-300 font-medium whitespace-pre-wrap break-words">
+                root@{state.endpoint.vmName}:{state.kernelRoot?.cwd ?? '~'}# {pendingCmd}
+              </div>
+              <div className="text-amber-300 text-xs">
+                Przetwarzanie na żywo…
+              </div>
+            </div>
+          )}
         </div>
 
         <form
