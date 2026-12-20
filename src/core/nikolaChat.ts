@@ -4633,27 +4633,10 @@ export async function processNikolaChatMessage(
             `Wyłączny silnik Omega 97 (${BUILT_IN_CHAT_MODEL}) nie odpowiedział.`,
         };
       }
-      // If external LLM call fails (e.g. fetch failed, offline DNS, 429 quota, or air-gap),
-      // seamlessly fall through to the local Nikola Mitek conversational engine (synthesizeNikolaReply)
-      // so free-form chat NEVER errors out!
+      return { ok: false, reason: !generated.ok ? generated.error : 'Silnik AI nie wygenerował odpowiedzi.' };
     }
 
-    const synth = synthesizeNikolaReply(
-      workingState,
-      effectiveText,
-      attachments,
-      rootExec,
-      node,
-      mcpTool,
-      isFallback
-    );
-    return {
-      ok: true,
-      text: synth.text,
-      modelUsed: strictBuiltIn ? BUILT_IN_CHAT_MODEL : node.vllmModel,
-      latencyMs: synth.latencyMs,
-      mode: 'hybrid-bridge',
-    };
+    return { ok: false, reason: 'Brak dostępnego silnika AI. Nie wygenerowano odpowiedzi zastępczej.' };
   }
 
   let chosenNode: VllmHybridNodeConfig | null = null;
