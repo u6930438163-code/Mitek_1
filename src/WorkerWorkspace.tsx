@@ -17,7 +17,7 @@ const NAV_ITEMS: Array<{
 
 type Packet={source:string;text:string;at:string;role?:string}
 function message(m:Packet):NikolaChatMessage {
-  return {id:crypto.randomUUID(),role:m.role==='user'?'user':'assistant',senderName:m.source,content:m.text,ts:m.at||'',widgets:[]} as NikolaChatMessage
+  return {id:crypto.randomUUID(),role:m.role==='user'?'user':'assistant',senderName:m.source,content:m.text,ts:m.at||'',widgets:[],attachments:[],avatarKey:m.role==='user'?'avatar_operator':'avatar_nikola'}
 }
 async function request(path:string,body?:object){
   const res=await shieldFetch('/api/'+path,body?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}:{})
