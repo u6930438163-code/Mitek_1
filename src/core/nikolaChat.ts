@@ -3762,11 +3762,11 @@ export async function processNikolaChatMessage(
       if (generated.ok && generated.text.trim()) {
         vmReplyText = generated.text.trim();
         vmLatencyMs = generated.latencyMs;
-        vmModelUsed = strictBuiltIn ? BUILT_IN_CHAT_MODEL : generated.modelUsed || BUILT_IN_CHAT_MODEL;
+        vmModelUsed = generated.modelUsed || BUILT_IN_CHAT_MODEL;
         vmSubagentMeta = generated.subagentMeta
           ? {
               ...generated.subagentMeta,
-              model: strictBuiltIn ? BUILT_IN_CHAT_MODEL : generated.subagentMeta.model,
+              model: generated.subagentMeta.model || vmModelUsed,
             }
           : vmSubagentMeta;
         if (generated.updatedState) {
@@ -4613,13 +4613,13 @@ export async function processNikolaChatMessage(
         return {
           ok: true,
           text: generated.text.trim(),
-          modelUsed: strictBuiltIn ? BUILT_IN_CHAT_MODEL : generated.modelUsed || node.vllmModel,
+          modelUsed: generated.modelUsed || node.vllmModel,
           latencyMs: generated.latencyMs,
           mode: 'hybrid-bridge',
           subagentMeta: generated.subagentMeta
             ? {
                 ...generated.subagentMeta,
-                model: strictBuiltIn ? BUILT_IN_CHAT_MODEL : generated.subagentMeta.model,
+                model: generated.subagentMeta.model || generated.modelUsed || node.vllmModel,
               }
             : undefined,
           updatedState: generated.updatedState,

@@ -580,10 +580,10 @@ const serverA97NeuralGenerator: LiveLlmReplyGenerator = async (input) => {
         ok: true,
         text: subRes.text,
         latencyMs: subRes.latencyMs,
-        modelUsed: BUILT_IN_CHAT_MODEL,
+        modelUsed: subRes.modelUsed,
         subagentMeta: {
           ...subRes.subagentMeta,
-          model: BUILT_IN_CHAT_MODEL,
+          model: subRes.subagentMeta.model || subRes.modelUsed,
         },
         updatedState: subRes.updatedState,
         didClearChat: subRes.didClearChat,
@@ -1761,7 +1761,7 @@ async function executeServerSubagentDirectCommand({
     getHyperspaceMcpEnv: readRealHyperspaceMcpEnv,
     getLucyMcpEnv: readRealLucyMcpEnv,
   });
-  const modelUsed = BUILT_IN_CHAT_MODEL;
+  const modelUsed = 'local-direct-tool';
 
   return {
     matched: direct.matched,
@@ -1828,7 +1828,7 @@ const serverSubagentFallbackExecutor: SubagentDirectCommandExecutor = async ({
     getHyperspaceMcpEnv: readRealHyperspaceMcpEnv,
     getLucyMcpEnv: readRealLucyMcpEnv,
   });
-  const modelUsed = BUILT_IN_CHAT_MODEL;
+  const modelUsed = 'local-intent-fallback';
 
   if (fb.matched) {
     recordSubagentExecution(
@@ -9516,7 +9516,7 @@ async function startServer(): Promise<void> {
         command: effectiveCommand,
         mode: 'ai-agent',
         status: 'ok',
-        model: BUILT_IN_CHAT_MODEL,
+        model: subRes.modelUsed,
         rounds: subRes.subagentMeta.rounds,
         latencyMs: subRes.latencyMs,
         output: subRes.text,
@@ -9567,7 +9567,7 @@ async function startServer(): Promise<void> {
         command: effectiveCommand,
         mode: requestedMode === 'ai' ? 'ai-agent' : 'direct-tool',
         status: fb.ok ? 'ok' : 'error',
-        model: BUILT_IN_CHAT_MODEL,
+        model: 'local-intent-tool-bridge',
         rounds: 1,
         latencyMs: fb.latencyMs,
         output: fb.text,
@@ -9614,7 +9614,7 @@ async function startServer(): Promise<void> {
         command: effectiveCommand,
         mode: kRes.layer === 'A97_OMEGA_SEMANTIC_EXEC' ? 'ai-agent' : 'direct-tool',
         status: kRes.ok ? 'ok' : 'error',
-        model: BUILT_IN_CHAT_MODEL,
+        model: `local-kernel-${kRes.layer.toLowerCase()}`,
         rounds: 1,
         latencyMs: kRes.durationMs,
         output: outputText,
@@ -9648,7 +9648,7 @@ async function startServer(): Promise<void> {
       command: effectiveCommand,
       mode: 'ai-agent',
       status: 'ok',
-      model: BUILT_IN_CHAT_MODEL,
+      model: 'local-a97-rule-module',
       rounds: 1,
       latencyMs: inf.telemetry.responseLatencyMs,
       output: inf.responseContent,
@@ -14171,7 +14171,7 @@ async function startServer(): Promise<void> {
             decisionNote,
             newMemoryNote: typeof parsed.newMemoryNote === 'string' ? parsed.newMemoryNote : undefined,
             nextDelaySeconds,
-            modelUsed: BUILT_IN_CHAT_MODEL,
+            modelUsed: liveAutonomous.ok ? liveAutonomous.modelUsed : 'local-spontaneous-template',
             latencyMs,
             markReadImmediately: Boolean(options?.markReadImmediately),
           },
@@ -14197,15 +14197,15 @@ async function startServer(): Promise<void> {
             mood,
             topic,
             decisionNote,
-            modelUsed: BUILT_IN_CHAT_MODEL,
+            modelUsed: liveAutonomous.ok ? liveAutonomous.modelUsed : 'local-spontaneous-template',
             latencyMs,
           },
           vllmMeta: {
             nodeId: 'orbital_station',
             nodeLabel: isMitek1Spont
-              ? `Mitek_1 · ${vmState.endpoint.vmName} (${BUILT_IN_CHAT_MODEL})`
-              : `Linux_Shadow_SI_VM · Omega 97 (${BUILT_IN_CHAT_MODEL})`,
-            model: BUILT_IN_CHAT_MODEL,
+              ? `Mitek_1 · ${vmState.endpoint.vmName} (${liveAutonomous.ok ? liveAutonomous.modelUsed : 'local-spontaneous-template'})`
+              : `Linux_Shadow_SI_VM (${liveAutonomous.ok ? liveAutonomous.modelUsed : 'local-spontaneous-template'})`,
+            model: liveAutonomous.ok ? liveAutonomous.modelUsed : 'local-spontaneous-template',
             mcpTool: 'spontaneous_autonomy_omega_97',
             latencyMs,
             usedFallback: false,
@@ -14328,24 +14328,20 @@ async function startServer(): Promise<void> {
           nowIso,
         })
       : { ok: false as const, error: 'localLockdown active' };
-    const generated = liveReply.ok
-      ? { decision: liveReply.decision, latencyMs: liveReply.latencyMs }
-      : generateOmega97SpontaneousDecision(spontaneousChat, {
-          mode: 'reply',
-          userMessage: rawText,
-          stationName: vmState.endpoint.stationName,
-          vmName: vmState.endpoint.vmName,
-          nowIso,
-          recentMainChatMessages: vmState.chatMessages.slice(-10).map((m) => ({
-            role: m.role,
-            content: m.content,
-            ts: m.ts,
-            senderName: m.senderName,
-          })),
-          mateusz1Summary,
-          nonPositionalSummary: nonPositionalSummaryReply,
-        });
-    const parsed = generated.decision;
+    if (!liveReply.ok) {
+      spontaneousChat = { ...spontaneousChat, aiThinking: false, lastError: liveReply.error };
+      persistSpontaneousChat();
+      broadcastWs({ type: 'spontaneous:typing', active: false });
+      broadcastSpontaneousState();
+      res.status(502).json({
+        ok: false,
+        error: liveReply.error,
+        spontaneousChat,
+      });
+      return;
+    }
+    const parsed = liveReply.decision;
+    const replyModelUsed = liveReply.modelUsed;
 
     const replyMsgIso = new Date().toISOString();
     const appended = appendAiSpontaneousMessage(
@@ -14354,11 +14350,11 @@ async function startServer(): Promise<void> {
         content: parsed.message,
         origin: 'reply',
         mood: parsed.mood || 'W rezonansie',
-        topic: parsed.topic || 'Omega 97 · Rozmowa',
+        topic: parsed.topic || 'Rozmowa',
         nextDelaySeconds: typeof parsed.nextDelaySeconds === 'number' ? parsed.nextDelaySeconds : 90,
         newMemoryNote: parsed.newMemoryNote,
-        modelUsed: BUILT_IN_CHAT_MODEL,
-        latencyMs: Math.max(generated.latencyMs, Date.now() - t0),
+        modelUsed: replyModelUsed,
+        latencyMs: Math.max(liveReply.latencyMs, Date.now() - t0),
         markReadImmediately: true,
       },
       replyMsgIso

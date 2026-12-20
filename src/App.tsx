@@ -418,14 +418,22 @@ function MitekWorkspace() {
             <div className="rounded-lg border border-white/10 bg-[#10141d] p-2.5 space-y-2 text-xs">
               <div className="flex items-center justify-between gap-2">
                 <span className="text-zinc-400">Subagent Nikola</span>
-                <span className="font-mono text-[11px] text-emerald-400">
-                  {subagentStatus?.active ? 'Podłączony' : 'Aktywny'}
+                <span
+                  className={`font-mono text-[11px] ${
+                    subagentStatus?.active ? 'text-emerald-400' : 'text-zinc-400'
+                  }`}
+                >
+                  {subagentStatus?.active ? 'Aktywny' : 'Gotowy (lokalny)'}
                 </span>
               </div>
               <div className="flex items-center justify-between gap-2">
                 <span className="text-zinc-400">Subagent Shadow</span>
-                <span className="font-mono text-[11px] text-emerald-400">
-                  {linuxVmSubagentStatus?.active ? 'Podłączony' : 'Aktywny'}
+                <span
+                  className={`font-mono text-[11px] ${
+                    linuxVmSubagentStatus?.active ? 'text-emerald-400' : 'text-zinc-400'
+                  }`}
+                >
+                  {linuxVmSubagentStatus?.active ? 'Aktywny' : 'Gotowy (lokalny)'}
                 </span>
               </div>
               <button
