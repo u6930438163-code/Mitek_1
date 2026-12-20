@@ -16,20 +16,22 @@ import {
 import { createInitialVmState } from './vmEngine.ts';
 
 describe('Nikola Interactive Chat Engine (root commands + orbital_station vLLM SSH+MCP -> Lucy_01 fallback)', () => {
-  it('initializes with clean AEGIS-2 infrastructure welcome message and quick actions (no fabricated telemetry charts)', () => {
+  it('initializes with clean Nikola Mitek welcome message and quick actions (no fabricated telemetry charts or purge claims)', () => {
     const msgs = createInitialNikolaMessages('2026-12-07T00:00:00.000Z');
     assert.equal(msgs.length, 1);
     const welcome = msgs[0];
     assert.equal(welcome.role, 'nikola');
-    assert.equal(welcome.aiIdentity, 'aegis2');
-    assert.equal(welcome.avatarKey, 'avatar_lucy_ship');
-    assert.ok(welcome.senderName.includes('AEGIS-2'));
-    assert.ok(welcome.content.includes('PURGED_FROM_SYSTEM'));
+    assert.equal(welcome.aiIdentity, 'nikola');
+    assert.equal(welcome.channel, 'nikola');
+    assert.equal(welcome.avatarKey, 'avatar_nikola');
+    assert.equal(welcome.senderName, 'Nikola Mitek');
+    assert.ok(!welcome.content.includes('PURGED_FROM_SYSTEM'));
+    assert.equal(welcome.vllmMeta, undefined);
     assert.ok(!welcome.widgets.some((w) => w.kind === 'chart'));
     assert.ok(!welcome.widgets.some((w) => w.kind === 'progress'));
     const actionsWidget = welcome.widgets.find((w) => w.kind === 'actions');
     assert.ok(actionsWidget && actionsWidget.kind === 'actions');
-    assert.ok(actionsWidget.actions.some((a) => a.id === 'act-aegis-chat'));
+    assert.ok(actionsWidget.actions.some((a) => a.id === 'act-nikola-chat'));
   });
 
   it('executes root commands directly in chat (/root, sudo, direct Linux commands, and runAsRoot mode) and syncs VM console', async () => {

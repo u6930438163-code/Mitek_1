@@ -60,7 +60,8 @@ test('soleShadowOnly chat lock routes all messages exclusively to Shadow on Omeg
   const state = createInitialVmState('2026-12-11T17:00:00.000Z');
   const welcome = createInitialShadowMessages('2026-12-11T17:00:00.000Z');
   assert.equal(welcome[0].aiIdentity, 'linux_shadow_si_vm');
-  assert.equal(welcome[0].vllmMeta?.model, BUILT_IN_CHAT_MODEL);
+  assert.equal(welcome[0].channel, 'linux_shadow_si_vm');
+  assert.equal(welcome[0].vllmMeta, undefined);
 
   // Even when a payload mentions AEGIS-2 or requests dual mode, soleShadowOnly keeps 1:1 Shadow connection
   const chatRes = await processNikolaChatMessage(
