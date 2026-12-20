@@ -8609,7 +8609,7 @@ async function startServer(): Promise<void> {
       output: [
         shadowHostCheck.text,
         shadowCfCheck.text,
-        `Tarcza Antypodsłuchowa: ${shieldSnapshot.enabled ? 'AKTYWNA' : 'WYŁĄCZONA'} · epoka HMAC #${shieldSnapshot.keyEpoch} · zablokowane próby: ${shieldSnapshot.blockedCount}`,
+        `Tarcza Antypodsłuchowa: ${shieldSnapshot.shieldEnabled ? 'AKTYWNA' : 'WYŁĄCZONA'} · epoka HMAC #${shieldSnapshot.keyEpoch} · zablokowane próby: ${shieldSnapshot.blockedAttemptsCount}`,
       ].join('\n\n'),
       toolCalls: [...shadowHostCheck.toolCalls, ...shadowCfCheck.toolCalls],
     };
@@ -8624,14 +8624,14 @@ async function startServer(): Promise<void> {
         label: 'Kryptosejf QVAULT-2.0 (AES-256-GCM)',
         ok: Boolean(vmState.cryptoVault?.encrypted),
         detail: vmState.cryptoVault?.encrypted
-          ? `Zaszyfrowany (${vmState.cryptoVault.algorithm})`
+          ? `Zaszyfrowany (${vmState.cryptoVault.algorithmSuite})`
           : 'Wymaga szyfrowania',
       },
       {
         id: 'shield',
         owner: 'Shadow Mitek',
         label: 'Tarcza Antypodsłuchowa i sesje HMAC',
-        ok: Boolean(shieldSnapshot.enabled),
+        ok: Boolean(shieldSnapshot.shieldEnabled),
         detail: `Aktywna · epoka kluczy #${shieldSnapshot.keyEpoch}${rotateKeys ? ' (zrotowana)' : ''}`,
       },
       {
