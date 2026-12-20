@@ -8882,6 +8882,7 @@ async function startServer(): Promise<void> {
           };
         }
         if (postToChat) {
+          const exec = execution;
           const skipUserEcho = Boolean(body.skipUserEcho);
           const resolvedChannel: ChatChannel = isAegis
             ? 'wszyscy'
@@ -8898,6 +8899,7 @@ async function startServer(): Promise<void> {
                   role: 'user' as const,
                   channel: resolvedChannel,
                   senderName: runAsRoot ? 'Mateusz Mitek (root)' : 'Mateusz Mitek',
+                  avatarKey: 'avatar_operator' as const,
                   ts: userTs,
                   content: effectiveCommand,
                   attachments: [],
@@ -8905,26 +8907,26 @@ async function startServer(): Promise<void> {
                 }
               : null;
           const isRootReport =
-            runAsRoot || /^(?:\/root\s+|root:\s*|sudo\s+|#\s*)/i.test(execution.command);
+            runAsRoot || /^(?:\/root\s+|root:\s*|sudo\s+|#\s*)/i.test(exec.command);
           const terminalWidgets = isRootReport
             ? [
                 {
                   id: `w-sub-term-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 5)}`,
                   kind: 'terminal' as const,
-                  title: `${agentDisplayName} · ${execution.command.slice(0, 72)}`,
+                  title: `${agentDisplayName} · ${exec.command.slice(0, 72)}`,
                   prompt: `root@${vmState.endpoint.vmName}:${vmState.kernelRoot?.cwd ?? '/app/applet'}#`,
-                  command: execution.command.replace(/^\/root\s+/i, '').trim() || execution.command,
+                  command: exec.command.replace(/^\/root\s+/i, '').trim() || exec.command,
                   executedAs: 'root' as const,
-                  mcpTool: execution.toolCalls[0]?.toolName ?? 'shadow_kernel.omni_exec',
-                  exitCode: execution.executionReport?.exitCode ?? (execution.status === 'ok' ? 0 : 1),
-                  lines: execution.output
+                  mcpTool: exec.toolCalls[0]?.toolName ?? 'shadow_kernel.omni_exec',
+                  exitCode: exec.executionReport?.exitCode ?? (exec.status === 'ok' ? 0 : 1),
+                  lines: exec.output
                     .split('\n')
                     .slice(0, 80)
                     .map((text) => ({
-                      stream: (execution.status === 'ok' ? 'stdout' : 'stderr') as ConsoleStreamKind,
+                      stream: (exec.status === 'ok' ? 'stdout' : 'stderr') as 'stdout' | 'stderr',
                       text,
                     })),
-                  ...(execution.executionReport ? { executionReport: execution.executionReport } : {}),
+                  ...(exec.executionReport ? { executionReport: exec.executionReport } : {}),
                 },
               ]
             : [];
