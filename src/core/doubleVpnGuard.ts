@@ -141,6 +141,7 @@ export function applyDoubleVpnPatch(
     const hopPatch = patch[key];
     if (!hopPatch) continue;
     if (hopPatch.name !== undefined) {
+      if (typeof hopPatch.name !== 'string') return { ok: false, error: 'Nieprawidłowa nazwa VPN.' };
       const name = hopPatch.name.trim();
       if (!name || name.length > 64) {
         return { ok: false, error: `Nazwa ${key.toUpperCase()} musi mieć 1–64 znaki.` };
@@ -156,8 +157,9 @@ export function applyDoubleVpnPatch(
         hopPatch.protocol === 'WireGuard' ? 'ChaCha20-Poly1305' : 'AES-256-GCM';
     }
     if (hopPatch.endpoint !== undefined) {
+      if (typeof hopPatch.endpoint !== 'string') return { ok: false, error: 'Nieprawidłowy endpoint VPN.' };
       const ep = hopPatch.endpoint.trim();
-      if (!ENDPOINT_REGEX.test(ep)) {
+      if (!ENDPOINT_REGEX.test(ep) || Number(ep.split(':').pop()) < 1 || Number(ep.split(':').pop()) > 65535) {
         return {
           ok: false,
           error: `Endpoint ${key.toUpperCase()} musi mieć format host:port (np. ch-zrh-01.vpn.internal:51820).`,
@@ -166,7 +168,10 @@ export function applyDoubleVpnPatch(
       target.endpoint = ep;
     }
     if (hopPatch.connected !== undefined) {
-      target.connected = Boolean(hopPatch.connected);
+      if (typeof hopPatch.connected !== 'boolean') {
+        return { ok: false, error: 'Status VPN musi być wartością logiczną.' };
+      }
+      target.connected = hopPatch.connected;
     }
   }
 
