@@ -376,6 +376,8 @@ function MitekWorkspace() {
                     ? 'Rozwiąż konflikt i wyślij'
                     : 'Synchronizuj GitHub'}
               </button>
+            </div>
+
             <div className="rounded-lg border border-white/10 bg-[#10141d] p-2.5 space-y-2 text-xs">
               <div className="flex items-center justify-between gap-2">
                 <span className="text-zinc-400">Subagent Nikola</span>
