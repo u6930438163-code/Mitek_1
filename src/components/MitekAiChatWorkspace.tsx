@@ -5,7 +5,8 @@ import { RichMarkdownRenderer } from './ChatInteractiveLibrary';
 import type { ChatSendPayload, NikolaChatMessage, VmTransmissionState } from '../types/transmission';
 
 export interface MitekAiChatWorkspaceProps {
-  state: VmTransmissionState;
+  state: {chatMessages: NikolaChatMessage[];endpoint: Pick<VmTransmissionState['endpoint'],'stationName'|'vmName'>};
+  verified?: boolean;
   chatSending: boolean;
   onSendChatMessage: (payload: ChatSendPayload) => Promise<{ ok: boolean; error?: string }>;
   onClearChat: () => Promise<void>;
@@ -50,6 +51,7 @@ function formatTime(iso: string): string {
 
 export const MitekAiChatWorkspace: React.FC<MitekAiChatWorkspaceProps> = ({
   state,
+  verified=false,
   chatSending,
   onSendChatMessage,
   onClearChat,
@@ -81,12 +83,13 @@ export const MitekAiChatWorkspace: React.FC<MitekAiChatWorkspaceProps> = ({
     if (customText === undefined) {
       setDraft('');
     }
-    await onSendChatMessage({
+    const result=await onSendChatMessage({
       text: raw,
       operatorName: 'Mateusz Mitek',
       targetAi: 'linux_shadow_si_vm',
       runAsRoot: isRoot,
     });
+    if(!result.ok && customText===undefined)setDraft(prev=>prev||raw);
   };
 
   const handleClear = async () => {
@@ -110,10 +113,10 @@ export const MitekAiChatWorkspace: React.FC<MitekAiChatWorkspaceProps> = ({
       <div className="flex flex-wrap items-center justify-between gap-4 border-b border-white/10 px-5 py-3.5">
         <div className="min-w-0">
           <h1 className="font-display text-base font-semibold text-zinc-100 truncate">
-            Czat na wbudowanym modelu SI
+            {verified?'Czat SI · Mitek_1':'Czat na wbudowanym modelu SI'}
           </h1>
           <div className="mt-0.5 flex flex-wrap items-center gap-x-2 text-xs text-zinc-400">
-            <span className="font-mono text-cyan-300">{BUILT_IN_CHAT_MODEL}</span>
+            <span className="font-mono text-cyan-300">{verified?'Cloudflare Workers AI':BUILT_IN_CHAT_MODEL}</span>
             <span aria-hidden="true">·</span>
             <span>
               {state.endpoint.stationName} / {state.endpoint.vmName}
@@ -140,17 +143,17 @@ export const MitekAiChatWorkspace: React.FC<MitekAiChatWorkspaceProps> = ({
           <div className="mx-auto max-w-2xl py-10 space-y-6">
             <div className="space-y-2">
               <h2 className="font-display text-xl font-semibold text-zinc-100">
-                Połączono z maszyną {state.endpoint.vmName}
+                {verified?'Mitek_1 · Odczyty ze źródeł':'Połączono z maszyną '+state.endpoint.vmName}
               </h2>
               <p className="text-sm text-zinc-400 leading-relaxed max-w-prose">
-                Rozmawiaj bezpośrednio z wbudowanym modelem{' '}
-                <span className="font-mono text-zinc-200">{BUILT_IN_CHAT_MODEL}</span> albo przełącz
+                {verified?'Wpisz /status lub /gh status. Wcześniejsze wiadomości znajdziesz pod /archiwum. Terminal wymaga połączenia z maszyną.':<>Rozmawiaj bezpośrednio z wbudowanym modelem{' '}
+                <span className="font-mono text-zinc-200">{verified?'Cloudflare Workers AI':BUILT_IN_CHAT_MODEL}</span> albo przełącz
                 tryb na <span className="font-mono text-zinc-200">/root</span>, aby wykonywać
-                polecenia Linuxa na pokładzie {state.endpoint.stationName}.
+                polecenia Linuxa na pokładzie {state.endpoint.stationName}.</>}
               </p>
             </div>
             <div className="grid gap-2.5 sm:grid-cols-2">
-              {STARTER_PROMPTS.map((item) => (
+              {(verified?['/status','/gh status','/gh help','/vm'].map((text,i)=>({text,label:['Stan aplikacji','Sprawdź GitHub','Polecenia GitHub','Dostępność VM'][i],runAsRoot:false})):STARTER_PROMPTS).map((item) => (
                 <button
                   key={item.label}
                   type="button"
@@ -224,7 +227,7 @@ export const MitekAiChatWorkspace: React.FC<MitekAiChatWorkspaceProps> = ({
             {chatSending && (
               <div className="rounded-xl border border-white/10 bg-[#11141b] px-4 py-3 text-xs text-zinc-400 max-w-md">
                 Przetwarzanie odpowiedzi na modelu{' '}
-                <span className="font-mono text-cyan-300">{BUILT_IN_CHAT_MODEL}</span>…
+                <span className="font-mono text-cyan-300">{verified?'Cloudflare Workers AI':BUILT_IN_CHAT_MODEL}</span>…
               </div>
             )}
             <div ref={endRef} />
@@ -291,7 +294,7 @@ export const MitekAiChatWorkspace: React.FC<MitekAiChatWorkspaceProps> = ({
             placeholder={
               runAsRoot
                 ? 'Wpisz polecenie Linuxa lub instrukcję /root (np. uname -a, free -h, kstatus)…'
-                : 'Napisz wiadomość do wbudowanego modelu SI na maszynie Mitek_1…'
+                : verified?'Napisz wiadomość do SI…':'Napisz wiadomość do wbudowanego modelu SI na maszynie Mitek_1…'
             }
             className="flex-1 min-h-[48px] max-h-40 resize-y rounded-lg border border-white/12 bg-[#11141b] px-3.5 py-2.5 text-sm text-zinc-100 placeholder:text-zinc-500 focus:outline-none focus:border-cyan-400"
           />

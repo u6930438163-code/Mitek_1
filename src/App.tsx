@@ -1,5 +1,4 @@
 import {CloudflarePanel} from './components/CloudflarePanel';
-import {Cloud} from 'lucide-react';
 import React, { Suspense, lazy, useEffect, useState } from 'react';
 import { Menu, MessageSquare, Terminal, Cpu, X } from 'lucide-react';
 import { MitekAiChatWorkspace } from './components/MitekAiChatWorkspace';
@@ -20,7 +19,6 @@ const NAV_ITEMS: Array<{
   icon: React.ComponentType<{ className?: string }>;
 }> = [
   { id: 'chat', label: 'Czat SI', icon: MessageSquare },
-  { id: 'cloudflare', label: 'Cloudflare', icon: Cloud },
   { id: 'terminal', label: 'Terminal Linux', icon: Terminal },
   { id: 'machine', label: 'Maszyna VM', icon: Cpu },
 ];
@@ -395,7 +393,10 @@ function MitekWorkspace() {
               <MitekAiChatWorkspace
                 state={state}
                 chatSending={chatSending}
-                onSendChatMessage={sendChatMessage}
+                onSendChatMessage={async payload=>{
+                  if(payload.text.trim()==='/cf'){setActiveTab('cloudflare');return {ok:true}}
+                  return sendChatMessage(payload)
+                }}
                 onClearChat={clearChat}
                 externalDraft={externalDraft}
                 onConsumeExternalDraft={() => setExternalDraft(null)}
