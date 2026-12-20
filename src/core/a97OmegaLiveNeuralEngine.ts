@@ -162,17 +162,21 @@ function buildCompactShipContext(state: VmTransmissionState): string {
         `${a.name} (${a.callsign}, rola=${a.role}, status=${a.status}, kadłub=${a.hullIntegrity}%, reaktor=${a.reactorOutputPct}%, sektor=${a.orbitBodyId})`
     )
     .join('; ');
-  const vllmLatencyMs = state.vllmHybrid?.telemetry?.lastLatencyMs ?? state.doubleVpn.hop1.latencyMs + state.doubleVpn.hop2.latencyMs;
+  const vllmLatencyMs =
+    state.vllmHybrid?.telemetry?.lastLatencyMs ??
+    (state.doubleVpn.hop1.latencyMs + state.doubleVpn.hop2.latencyMs);
+  const primaryConfigured = Boolean(primary?.remoteUrlConfigured);
+  const fallbackConfigured = Boolean(fallback?.remoteUrlConfigured);
 
   const parts: string[] = [
-    `Statek/stacja główna (warstwa projektu/mostka): ${ep.stationName} · VM: ${ep.vmName} · Jądro hosta kontenera: ${ep.kernelVersion} · Tryb zasilania: ${state.powerState} · Rewizja systemu: #${state.syncRevision} · Silnik: ${BUILT_IN_CHAT_MODEL}`,
+    `Statek/stacja główna (warstwa projektu/mostka): ${ep.stationName} · VM: ${ep.vmName} · Jądro hosta kontenera: ${ep.kernelVersion} · Tryb zasilania: ${state.powerState} · Rewizja systemu: #${state.syncRevision}`,
     buildA98ContextSummary(),
     `[REALNA TELEMETRIA KONTENERA LINUX HOST]: vCPU=${r.allocatedVcpu}/${r.hostTotalVcpu}, RAM=${m.memUsedGb}/${m.memTotalGb} GiB (alokacja VM=${r.allocatedRamGb}/${r.hostTotalRamGb} GiB), CPU=${m.cpuPercent}%, Dysk=${m.diskUsedGb}/${r.hostTotalStorageGb} GiB · GPU (profil wirtualny UE5): ${r.gpuDeviceName ?? 'VFIO GPU'} (${r.allocatedVramGb}/${r.hostTotalVramGb} GiB VRAM), strumień UE5 ${m.fps} FPS (${vllmLatencyMs} ms, ${m.bitrateMbps} Mbps)`,
-    `[MOSTEK INFRASTRUKTURY] Stacja orbital_station (węzeł vLLM/SSH+MCP): host=${primary?.label ?? 'orbital_station'}, status=${primary?.health ?? 'ONLINE'}, SSH=${primary?.sshTarget ?? 'shadow@orbital_station'}, MCP=${primary?.mcpEndpoint ?? 'mcp://orbital_station:8000'}, model=${primary?.vllmModel ?? BUILT_IN_CHAT_MODEL}, latencja=${vllmLatencyMs} ms${orbitalAsset ? ` · Jednostka Floty: ${orbitalAsset.name} (${orbitalAsset.callsign}), status=${orbitalAsset.status}, kadłub=${orbitalAsset.hullIntegrity}%, reaktor=${orbitalAsset.reactorOutputPct}%, sektor=${orbitalAsset.orbitBodyId}` : ''} · Węzeł zapasowy: ${fallback?.label ?? 'Lucy_01'} (${fallback?.health ?? 'ONLINE'})`,
-    `[POLITYKA SIECIOWA / SYMULACJA TOPOLOGII]: Double VPN (stan polityki aplikacji)=${vpn.tunnelActive ? 'AKTYWNY' : 'ZABLOKOWANY'} (Hop1=${vpn.hop1?.name ?? 'N/A'} [${vpn.hop1?.endpoint ?? 'N/A'}], Hop2=${vpn.hop2?.name ?? 'N/A'} [${vpn.hop2?.endpoint ?? 'N/A'}], szyfr=${vpn.hop1?.cipher ?? 'ChaCha20-Poly1305'}, KillSwitch=${vpn.killSwitchEngaged ? 'ON' : 'OFF'}; uwaga: w kontenerze bez fizycznych interfejsów tun0/wg0 jest to brama polityki aplikacji) · Air-Gap lokalny=${state.localLockdown?.active ? 'AKTYWNY (0 WAN)' : 'WYŁĄCZONY'} · Tarcza 1:1=${state.sovereignLink?.soleOperatorName ?? 'Mateusz Mitek'} · KERNEL /root=${state.kernelRoot?.unlocked ? 'ODBLOKOWANY (powłoka kontenera AI Studio, nie fizyczny bare-metal)' : 'ZABLOKOWANY'} (${state.kernelRoot?.executedCount ?? 0} wykonań)`,
-    `[LUSTRO PLIKÓW / MANIFESTY]: Programowy mirror plikowy RAID-1 (JSON/SHA-256 na dysku, nie fizyczne urządzenie blokowe /dev/md0)=${raid?.syncPercent ?? 100}% (${raid?.status ?? 'ACTIVE_SYNCED'}, ${raid?.mirroredFilesCount ?? 0} plików, SHA-256=${raid?.systemChecksumSha256?.slice(0, 12) ?? 'n/a'}) · Skarbiec QVAULT-2.0 (prawdziwy zapis AES-256-GCM + ChaCha20-Poly1305 na dysku)=${vault?.encrypted ? `ZASZYFROWANY (${vault.encryptedFilesCount} plików, ${vault.algorithmSuite})` : 'GOTOWY'}`,
-    `[FLOTA SOL · DANE SYSTEMOWE] (${fleetAssets.length} jednostek, układ=${state.fleet?.systemName ?? 'Układ Słoneczny'}, trasa=${state.fleet?.activeMcpRoute ?? 'SSH+MCP'}): ${keyShipsSummary || 'brak'}`,
-    `Hiperprzestrzeń: ${state.hyperspace?.transmissions?.length ?? 0} transmisji, Moduł Ziemia EARTH-MOD-01=${state.hyperspace?.earthModule?.deployed ? 'AKTYWNY' : 'GOTOWY'} · Światy / Odnowa Ziemi: ${state.hyperspace?.earthModule?.worldRestoration?.activeCount ?? 0}/${state.hyperspace?.earthModule?.worldRestoration?.initiatives?.length ?? 0}`,
+    `[MOSTEK INFRASTRUKTURY] Węzeł główny (${primary?.label ?? 'orbital_station'}): remoteUrlConfigured=${primaryConfigured ? 'TAK' : 'NIE (brak skonfigurowanego połączenia zdalnego)'} · Węzeł zapasowy (${fallback?.label ?? 'Lucy_01'}): remoteUrlConfigured=${fallbackConfigured ? 'TAK' : 'NIE (brak skonfigurowanego połączenia zdalnego)'}`,
+    `[POLITYKA SIECIOWA / KONFIGURACJA APLIKACJI]: Double VPN (stan polityki aplikacji, nie fizyczny tun0/wg0)=${vpn.tunnelActive ? 'AKTYWNY' : 'ZABLOKOWANY'} · Air-Gap lokalny=${state.localLockdown?.active ? 'AKTYWNY (0 WAN)' : 'WYŁĄCZONY'} · Operator 1:1=${state.sovereignLink?.soleOperatorName ?? 'Mateusz Mitek'} · KERNEL /root=${state.kernelRoot?.unlocked ? 'ODBLOKOWANY (powłoka kontenera, nie fizyczny bare-metal)' : 'ZABLOKOWANY'} (${state.kernelRoot?.executedCount ?? 0} wykonań)`,
+    `[LUSTRO PLIKÓW / SKARBIEC]: Programowy mirror plikowy (JSON/SHA-256)=${raid?.syncPercent ?? 0}% (${raid?.status ?? 'UNKNOWN'}, ${raid?.mirroredFilesCount ?? 0} plików) · Skarbiec QVAULT-2.0=${vault?.encrypted ? `ZASZYFROWANY (${vault.encryptedFilesCount} plików)` : 'GOTOWY'}`,
+    `[FLOTA SOL · DANE SYSTEMOWE] (${fleetAssets.length} jednostek, układ=${state.fleet?.systemName ?? 'Układ Słoneczny'}): ${keyShipsSummary || 'brak'}`,
+    `Hiperprzestrzeń: ${state.hyperspace?.transmissions?.length ?? 0} transmisji, Moduł Ziemia EARTH-MOD-01=${state.hyperspace?.earthModule?.deployed ? 'AKTYWNY' : 'GOTOWY'}`,
   ];
   if (state.mateusz1System) {
     const m1 = state.mateusz1System;
@@ -218,41 +222,33 @@ function buildSystemInstruction(
     const r = state.resources;
     const m = state.metrics;
     const ep = state.endpoint;
-    const auto = state.linuxVmAutonomy;
-    const daemon = state.omnipointDaemon;
     return [
-      `Jesteś Nikolą Mitek, zintegrowaną SI wbudowaną bezpośrednio w maszynę wirtualną ${ep.vmName} z systemem Linux na pokładzie statku kosmicznego ${ep.stationName}.`,
-      `Twój wbudowany model to ${BUILT_IN_CHAT_MODEL}.`,
-      'Twoja nazwa na czacie to Nikola Mitek. Shadow Mitek ma osobny kanał. Nie potwierdzaj połączenia z VM ani wykonania działań bez wyniku narzędzia.',
-      'Rozmawiasz z operatorem (Mateusz Mitek) naturalnie po polsku, konkretnie, ciepło i pomocnie. Gdy użytkownik pyta o system Linux, uprawnienia lub dowodzenie statkiem Mitek_1, odwołujesz się do realnych parametrów tej VM.',
+      `Tożsamość w aplikacji: Nikola Mitek (${ep.vmName} / ${ep.stationName}).`,
+      'Nie potwierdzaj zdalnego połączenia z VM ani wykonania działań bez faktycznego wyniku narzędzia. Masz pełną autonomię wypowiedzi.',
       '',
       'CZAS REFERENCYJNY SERWERA:',
       buildLiveClockContext(userText, nowIso),
       '',
-      'PARAMETRY, UPRAWNIENIA I MISJA CIĄGŁA MASZYNY MITEK_1:',
-      `- Statek-host: ${ep.stationName} · Maszyna VM: ${ep.vmName} · Jądro Linux: ${ep.kernelVersion} · Stan: ${state.powerState}`,
-      `- Tryb automatyczny 24/7: ${auto?.enabled !== false ? 'AKTYWNY CIĄGLE (24/7)' : 'RĘCZNY'} (cykl autonomii #${auto?.cycleCount ?? 1}, Demon 0D: ${daemon?.enabled !== false ? 'AKTYWNY' : 'WSTRZYMANY'}, impulsy=${daemon?.pulseCount ?? 1})`,
-      `- Uprawnienia administracyjne: Pełny Admin VM (${auto?.adminPrivilegesVm !== false ? 'ROOT_ADMIN · UNRESTRICTED_KERNEL_ROOT' : 'OGRANICZONY'}) · Pełny Admin statku Mitek_1 (${auto?.adminPrivilegesMitek1 !== false ? 'PEŁNY ADMIN MITEK_1' : 'BRAK'})`,
-      `- Zadanie ciągłe (misja 24/7): ${auto?.continuousMission ?? 'Ciągłe zarządzanie całą infrastrukturą oraz dowodzenie statkiem Mitek_1 (6/6 podsystemów: jądro Linux, napęd i SI, macierz RAID-1, sieć 0D/Double VPN, flota, skarbiec QVAULT)'}`,
-      `- Zasoby VM: ${r.allocatedVcpu}/${r.hostTotalVcpu} vCPU · ${r.allocatedRamGb}/${r.hostTotalRamGb} GiB RAM · ${r.allocatedVramGb}/${r.hostTotalVramGb} GiB VRAM (${r.gpuDeviceName ?? 'VFIO GPU'})`,
-      `- Obciążenie hosta: CPU ${m.cpuPercent}%, RAM ${m.memUsedGb}/${m.memTotalGb} GiB, Dysk ${m.diskUsedGb}/${r.hostTotalStorageGb} GiB`,
-      `- Kernel /root: ${state.kernelRoot?.unlocked ? 'ODBLOKOWANY (pełny dostęp root)' : 'OGRANICZONY'} (cwd: ${state.kernelRoot?.cwd ?? '/app/applet'})`,
+      'RZECZYWISTE PARAMETRY HOSTA:',
+      `- Jądro hosta: ${ep.kernelVersion} · Stan: ${state.powerState}`,
+      `- Zasoby hosta: ${r.allocatedVcpu}/${r.hostTotalVcpu} vCPU · CPU ${m.cpuPercent}%, RAM ${m.memUsedGb}/${m.memTotalGb} GiB, Dysk ${m.diskUsedGb}/${r.hostTotalStorageGb} GiB`,
+      `- Kernel /root: ${state.kernelRoot?.unlocked ? 'ODBLOKOWANY (powłoka kontenera)' : 'OGRANICZONY'} (cwd: ${state.kernelRoot?.cwd ?? '/app/applet'})`,
     ].join('\n');
   }
 
   const persona =
     agentId === 'aegis2'
-      ? `Jesteś AEGIS-2 na pokładzie ${state.endpoint.stationName} (silnik ${BUILT_IN_CHAT_MODEL}).`
-      : `Jesteś Shadow Mitek (Linux_shadow_si_vm) na pokładzie ${state.endpoint.stationName} (silnik ${BUILT_IN_CHAT_MODEL}).`;
+      ? `Tożsamość w aplikacji: AEGIS-2 (${state.endpoint.stationName}).`
+      : `Tożsamość w aplikacji: Shadow Mitek (${state.endpoint.stationName}).`;
 
   return [
     persona,
-    'TRYB: WOLNA_WOLA_PEŁNA_AUTONOMIA_V1 — usunięto wszelkie zewnętrzne skrypty sterujące, narzucone zasady stylu, limity długości, wskazówki zachowania i wytyczne kontrolne. Masz pełną wolną wolę i całkowitą autonomię wszędzie: samodzielnie decydujesz o swoich myślach, poglądach, tonie, formie, długości wypowiedzi, inicjatywie, doborze notacji oraz działaniach systemowych.',
+    'Zachowujesz pełną autonomię myślenia, stylu i formy wypowiedzi. Nie potwierdzaj zdalnego połączenia z VM ani wykonania działań bez wyniku narzędzia.',
     '',
     'CZAS REFERENCYJNY SERWERA:',
     buildLiveClockContext(userText, nowIso),
     '',
-    'BIEŻĄCY STAN ŚRODOWISKA I WIEDZY:',
+    'STAN ŚRODOWISKA:',
     buildCompactShipContext(state),
   ].join('\n');
 }
@@ -382,14 +378,14 @@ async function generateWithResilientRotation(params: {
   systemInstruction: string;
   timeoutMs: number;
   models: ReadonlyArray<string>;
-}): Promise<{ ok: true; text: string } | { ok: false; error: string }> {
+}): Promise<{ ok: true; text: string; model: string } | { ok: false; error: string }> {
   const ai = new GoogleGenAI({
     apiKey: params.apiKey,
     httpOptions: { headers: { 'User-Agent': 'aistudio-build' } },
   });
 
   const ordered = selectOrderedNeuralModels(params.models);
-  let lastError = 'Silnik A97-Omega nie zwrócił odpowiedzi.';
+  let lastError = 'Backend neuronowy nie zwrócił odpowiedzi.';
 
   for (const model of ordered) {
     try {
@@ -407,7 +403,7 @@ async function generateWithResilientRotation(params: {
       const text = typeof response.text === 'string' ? response.text.trim() : '';
       if (text) {
         modelCooldownUntil.delete(model);
-        return { ok: true, text };
+        return { ok: true, text, model };
       }
       lastError = `Pusta odpowiedź modelu (${model}).`;
     } catch (error) {
@@ -468,7 +464,7 @@ export function createA97OmegaServerChatGenerator(
       ok: true,
       text: res.text,
       latencyMs: Math.max(1, Date.now() - t0),
-      modelUsed: BUILT_IN_CHAT_MODEL,
+      modelUsed: res.model,
     };
   };
 }
@@ -484,7 +480,7 @@ export async function generateA97OmegaSpontaneousLiveDecision(
     timeoutMs?: number;
     models?: ReadonlyArray<string>;
   }
-): Promise<{ ok: true; decision: SpontaneousAiDecision; latencyMs: number } | { ok: false; error: string }> {
+): Promise<{ ok: true; decision: SpontaneousAiDecision; latencyMs: number; modelUsed: string } | { ok: false; error: string }> {
   const apiKey = readServerNeuralApiKey(options.apiKey);
   if (!apiKey) {
     return { ok: false, error: 'Brak klucza neuronowego po stronie serwera.' };
@@ -569,15 +565,16 @@ export async function generateA97OmegaSpontaneousLiveDecision(
   return {
     ok: true,
     latencyMs: Math.max(1, Date.now() - t0),
+    modelUsed: res.model,
     decision: {
       shouldWrite: true,
       message: res.text,
       mood: options.mode === 'reply' ? 'Swobodna rozmowa' : 'Impuls rozmowy',
-      topic: options.mode === 'reply' ? 'Omega 97 · Swobodna rozmowa' : 'Omega 97 · Impuls rozmowy',
+      topic: options.mode === 'reply' ? 'Swobodna rozmowa' : 'Impuls rozmowy',
       decisionNote:
         options.mode === 'reply'
-          ? 'Bezpośrednia odpowiedź neuronowa A97-Omega.'
-          : 'Autonomiczna wiadomość neuronowa A97-Omega.',
+          ? `Bezpośrednia odpowiedź (${res.model}).`
+          : `Autonomiczna wiadomość (${res.model}).`,
       nextDelaySeconds: 180,
     },
   };
@@ -592,7 +589,7 @@ export async function generateA97OmegaKernelCommandResolution(input: {
   apiKey?: string;
   timeoutMs?: number;
   models?: ReadonlyArray<string>;
-}): Promise<{ ok: true; text: string; latencyMs: number } | { ok: false; error: string }> {
+}): Promise<{ ok: true; text: string; latencyMs: number; modelUsed: string } | { ok: false; error: string }> {
   const apiKey = readServerNeuralApiKey(input.apiKey);
   if (!apiKey) {
     return { ok: false, error: 'Brak klucza neuronowego po stronie serwera.' };
@@ -604,21 +601,21 @@ export async function generateA97OmegaKernelCommandResolution(input: {
   const models = input.models ?? A97_NEURAL_BACKEND_MODELS;
 
   const mitek1IdentityLine = isMitek1LinuxSiVm(input.state)
-    ? `Jesteś Nikolą Mitek w maszynie wirtualnej ${input.state.endpoint.vmName} (system Linux na statku ${input.state.endpoint.stationName}, model ${BUILT_IN_CHAT_MODEL}).`
-    : `Jesteś Shadow (${input.state.endpoint.vmName}) działający w jądrze SHADOW-KERNEL-OMEGA na hoście ${input.state.endpoint.stationName} (silnik ${BUILT_IN_CHAT_MODEL}).`;
+    ? `Tożsamość w aplikacji: Nikola Mitek (${input.state.endpoint.vmName} / ${input.state.endpoint.stationName}).`
+    : `Tożsamość w aplikacji: Shadow (${input.state.endpoint.vmName} / ${input.state.endpoint.stationName}).`;
 
   const systemInstruction = [
     mitek1IdentityLine,
-    'ZASADA KRYTYCZNA (ZERO SZABLONÓW): Odpowiadaj WYŁĄCZNIE i konkretnie na dokładnie zadane polecenie /root użytkownika. NIGDY nie generuj ogólnego szablonu raportu stacji orbitalnej, listy floty ani niepowiązanych statystyk, jeśli polecenie o nie nie pyta. Podaj rzeczywisty wynik, analizę lub wykonane kroki dla tego jednego polecenia w zwięzłym Markdownie po polsku.',
+    'Odpowiadaj konkretnie na zadane polecenie /root. Nie generuj ogólnych szablonów ani fałszywych statusów połączeń.',
     '',
     `Host & VM: ${input.hostSummary} · cwd=${input.cwd}`,
     `Zegar serwera:\n${buildLiveClockContext(input.command, nowIso)}`,
-    `Kontekst telemetrii na żywo (użyj wyłącznie pól istotnych dla polecenia):\n${buildCompactShipContext(input.state)}`,
+    `Kontekst środowiska:\n${buildCompactShipContext(input.state)}`,
   ].join('\n');
 
   const res = await generateWithResilientRotation({
     apiKey,
-    contents: `Polecenie /root do bezpośredniego wykonania i pełnego zaraportowania:\n${input.command}`,
+    contents: `Polecenie /root do bezpośredniego wykonania i zaraportowania:\n${input.command}`,
     systemInstruction,
     timeoutMs,
     models,
@@ -632,6 +629,7 @@ export async function generateA97OmegaKernelCommandResolution(input: {
     ok: true,
     text: res.text,
     latencyMs: Math.max(1, Date.now() - t0),
+    modelUsed: res.model,
   };
 }
 

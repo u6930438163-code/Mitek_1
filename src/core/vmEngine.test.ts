@@ -110,9 +110,14 @@ describe('Mitek_1 / Linux_Shadow_SI_VM engine (host migrated to spaceship Mitek_
     const badUrl = validateEndpointPatch({ remoteWsUrl: 'not a url' });
     assert.equal(badUrl.ok, false);
 
+    const badInternal = validateEndpointPatch({
+      remoteWsUrl: 'wss://orbital-station.internal:6080/websockify',
+    });
+    assert.equal(badInternal.ok, false);
+
     const good = validateEndpointPatch({
       transportMode: 'novnc-rfb',
-      remoteWsUrl: 'wss://orbital-station.internal:6080/websockify',
+      remoteWsUrl: 'wss://orbital-station.example.com:6080/websockify',
       quality: '1080p60',
     });
     assert.equal(good.ok, true);
@@ -138,7 +143,7 @@ describe('Mitek_1 / Linux_Shadow_SI_VM engine (host migrated to spaceship Mitek_
 
     const updated = updateEndpointConfig(state, {
       transportMode: 'novnc-rfb',
-      remoteWsUrl: 'wss://orbital-station.internal:6080/websockify',
+      remoteWsUrl: 'wss://orbital-station.example.com:6080/websockify',
       quality: '1080p60',
     });
     assert.equal(updated.ok, true);

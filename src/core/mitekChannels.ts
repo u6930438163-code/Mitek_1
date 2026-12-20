@@ -124,7 +124,11 @@ export async function chatTurn(
           content: result.content,
           sourceLabel: result.sourceLabel,
         };
-      } catch {
+      } catch (err) {
+        const reason =
+          err instanceof Error && err.message.trim()
+            ? err.message.trim().slice(0, 260)
+            : '';
         return {
           ...base,
           role: 'system',
@@ -135,7 +139,8 @@ export async function chatTurn(
             NAMES[agent] +
             ' (' +
             VM_NAMES[agent] +
-            '). Sprawdź stan połączenia i konfigurację modelu.',
+            '). ' +
+            (reason ? `Błąd: ${reason}` : 'Sprawdź stan połączenia i konfigurację modelu.'),
         };
       }
     }),
