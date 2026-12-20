@@ -2,6 +2,7 @@ import React, { useMemo, useState } from 'react';
 import {
   Bot,
   CheckCircle2,
+  Clock,
   Link2,
   MessageSquare,
   Play,
@@ -226,7 +227,11 @@ export const SubagentsWorkspacePanel: React.FC<SubagentsWorkspacePanelProps> = (
                 : 'bg-amber-500/15 text-amber-300 border border-amber-500/30'
             }`}
           >
-            <CheckCircle2 className="h-3.5 w-3.5" />
+            {connected ? (
+              <CheckCircle2 className="h-3.5 w-3.5" />
+            ) : (
+              <Clock className="h-3.5 w-3.5" />
+            )}
             {connected ? 'Podłączony' : 'Oczekuje'}
           </span>
         </div>

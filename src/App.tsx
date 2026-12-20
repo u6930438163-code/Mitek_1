@@ -5,7 +5,6 @@ import { MitekAiChatWorkspace } from './components/MitekAiChatWorkspace';
 import { MitekVmMachinePanel } from './components/MitekVmMachinePanel';
 import { SubagentsWorkspacePanel } from './components/SubagentsWorkspacePanel';
 import { ensureOperatorShieldSession } from './core/clientShieldSession';
-import { BUILT_IN_CHAT_MODEL } from './core/vllmHybrid';
 import { useLiveTransmission } from './hooks/useLiveTransmission';
 
 const VmConsolePanel = lazy(() =>
@@ -27,7 +26,7 @@ const NAV_ITEMS: Array<{
 ];
 
 export default function App() {
-  const [authorized, setAuthorized] = useState(true);
+  const [authState, setAuthState] = useState<'checking' | 'authorized' | 'required'>('checking');
   const [checking, setChecking] = useState(false);
   const [adminToken, setAdminToken] = useState('');
   const [loginError, setLoginError] = useState('');
@@ -35,12 +34,12 @@ export default function App() {
   useEffect(() => {
     let active = true;
     const requireAuth = () => {
-      if (active) setAuthorized(false);
+      if (active) setAuthState('required');
     };
     window.addEventListener('shadow:authentication-required', requireAuth);
     void ensureOperatorShieldSession().then((session) => {
-      if (active && session) {
-        setAuthorized(true);
+      if (active) {
+        setAuthState(session ? 'authorized' : 'required');
       }
     });
     return () => {
@@ -49,7 +48,18 @@ export default function App() {
     };
   }, []);
 
-  if (authorized) return <MitekWorkspace />;
+  if (authState === 'authorized') return <MitekWorkspace />;
+
+  if (authState === 'checking') {
+    return (
+      <main className="min-h-screen flex items-center justify-center bg-[#090a0c] text-zinc-100 p-6">
+        <div role="status" className="text-center space-y-2">
+          <div className="text-xs text-cyan-400 font-medium">Mitek_1 Linux SI</div>
+          <p className="text-sm text-zinc-400">Weryfikowanie sesji operatora…</p>
+        </div>
+      </main>
+    );
+  }
 
   return (
     <main className="min-h-screen flex items-center justify-center bg-[#090a0c] text-zinc-100 p-6">
@@ -62,7 +72,7 @@ export default function App() {
           const session = await ensureOperatorShieldSession('Mateusz Mitek', adminToken);
           setAdminToken('');
           setChecking(false);
-          setAuthorized(Boolean(session));
+          setAuthState(session ? 'authorized' : 'required');
           if (!session) {
             setLoginError('Nie udało się uwierzytelnić. Sprawdź token administratora w Secrets.');
           }
@@ -160,6 +170,13 @@ function MitekWorkspace() {
         : 'Wznawianie połączenia…';
 
   const isChatMaximized = activeTab === 'chat';
+  const lastActualModel = [...(state.chatMessages ?? [])]
+    .reverse()
+    .find((m) => m.role !== 'user' && (m.vllmMeta?.model || m.subagentMeta?.model));
+  const activeEngineLabel =
+    lastActualModel?.vllmMeta?.model ||
+    lastActualModel?.subagentMeta?.model ||
+    'Oczekiwanie na pierwszą odpowiedź';
 
   const handleQuickPrompt = (promptText: string) => {
     setActiveTab('chat');
@@ -451,14 +468,14 @@ function MitekWorkspace() {
 
           <hr className="border-white/10" />
 
-          {/* Built-in AI Model & Shortcuts */}
+          {/* Active AI Engine & Shortcuts */}
           <div className="space-y-3">
-            <h2 className="text-xs font-semibold text-zinc-300">Wbudowany model SI</h2>
+            <h2 className="text-xs font-semibold text-zinc-300">Aktywny silnik SI</h2>
             <p className="font-mono text-[11px] text-cyan-300 break-words leading-relaxed">
-              {BUILT_IN_CHAT_MODEL}
+              {activeEngineLabel}
             </p>
             <p className="text-xs text-zinc-400 leading-relaxed">
-              Model działa bezpośrednio wewnątrz środowiska Linux na statku {state.endpoint.stationName}.
+              Wyświetla rzeczywisty silnik zwrócony w ostatniej odpowiedzi SI lub subagenta.
             </p>
 
             <div className="space-y-1.5 pt-1">

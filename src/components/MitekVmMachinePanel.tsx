@@ -1,5 +1,4 @@
 import React, { useState } from 'react';
-import { BUILT_IN_CHAT_MODEL } from '../core/vllmHybrid';
 import { LinuxVmAutonomyMitek1Panel } from './LinuxVmAutonomyMitek1Panel';
 import { OmnipointDaemonWidget } from './OmnipointDaemonWidget';
 import type {
@@ -84,12 +83,20 @@ export const MitekVmMachinePanel: React.FC<MitekVmMachinePanelProps> = ({
     }
   };
 
+  const lastReplyWithModel = [...(state.chatMessages ?? [])]
+    .reverse()
+    .find((m) => m.role !== 'user' && (m.vllmMeta?.model || m.subagentMeta?.model));
+  const activeEngineLabel =
+    lastReplyWithModel?.vllmMeta?.model ||
+    lastReplyWithModel?.subagentMeta?.model ||
+    'Brak jeszcze odpowiedzi (wyświetli rzeczywisty silnik)';
+
   const specRows: Array<{ label: string; value: string }> = [
     { label: 'Statek-host', value: state.endpoint.stationName },
     { label: 'Maszyna wirtualna', value: state.endpoint.vmName },
     { label: 'Adres węzła', value: state.endpoint.ipAddress },
     { label: 'System i jądro Linux', value: state.endpoint.kernelVersion },
-    { label: 'Wbudowany model SI', value: BUILT_IN_CHAT_MODEL },
+    { label: 'Aktywny silnik SI (ostatnia odpowiedź)', value: activeEngineLabel },
     {
       label: 'Stan zasilania',
       value: state.powerState === 'RUNNING' ? 'Działa (RUNNING)' : 'Zatrzymana (STOPPED)',
@@ -132,7 +139,7 @@ export const MitekVmMachinePanel: React.FC<MitekVmMachinePanelProps> = ({
               Parametry połączonej maszyny na statku Mitek_1
             </h2>
             <p className="mt-0.5 text-xs text-zinc-400">
-              Podgląd aktywnego środowiska Linux oraz wbudowanego modelu SI.
+              Podgląd parametrów środowiska oraz rzeczywistego silnika SI.
             </p>
           </div>
           <button
