@@ -499,6 +499,7 @@ import {
 import { buildDetailedCommandExecutionReport } from './src/core/commandExecutionReport.ts';
 import type {
   ChatAttachment,
+  ChatChannel,
   ChatSendPayload,
   DoubleVpnPatch,
   FleetCommandRequest,
@@ -8225,7 +8226,8 @@ async function startServer(): Promise<void> {
       const vmMsg = {
         id: `msg-linux-vm-subagent-${Date.now().toString(36)}`,
         role: 'nikola' as const,
-        senderName: 'Shadow (Subagent Linux_Shadow_SI_VM · AI Studio)',
+        channel: 'linux_shadow_si_vm' as ChatChannel,
+        senderName: 'Shadow Mitek (Subagent AI Studio)',
         aiIdentity: 'linux_shadow_si_vm' as const,
         avatarKey: 'avatar_shadow' as const,
         ts: nowIso,
