@@ -430,3 +430,53 @@ test('Cloudflare Edge exposes Omnipoint 0D Daemon status, autonomous pulse, and 
   assert.equal(cfgData.daemon?.enabled, true);
 });
 
+test('Cloudflare Edge processes arbitrary safe /root commands via kernel, Shadow Mitek, and Nikola Mitek while blocking catastrophic host commands', async () => {
+  resetCloudflareEdgeIsolateForTests();
+  const env = makeEnv(createMemoryKv());
+  const token = await createSessionToken(env);
+
+  const customKernel = await handleCloudflareApiRequest(
+    new Request('https://mitek-1.bastilla-u6930438163.workers.dev/api/kernel/exec', {
+      method: 'POST',
+      headers: makeMutationHeaders(token),
+      body: JSON.stringify({ command: '/root uruchom własną misję optymalizacji sieci 97' }),
+    }),
+    env
+  );
+  assert.equal(customKernel.status, 200);
+  const customBody = (await customKernel.json()) as { ok: boolean; result: { exitCode: number; summary: string } };
+  assert.equal(customBody.ok, true);
+  assert.equal(customBody.result.exitCode, 0);
+  assert.match(customBody.result.summary, /Przetworzono polecenie \/root/);
+
+  for (const route of ['/api/subagent/shadow/execute', '/api/subagent/nikola/execute']) {
+    const subRes = await handleCloudflareApiRequest(
+      new Request(`https://mitek-1.bastilla-u6930438163.workers.dev${route}`, {
+        method: 'POST',
+        headers: makeMutationHeaders(token),
+        body: JSON.stringify({ command: 'dowolne polecenie testowe root', runAsRoot: true }),
+      }),
+      env
+    );
+    assert.equal(subRes.status, 200);
+    const subBody = (await subRes.json()) as { ok: boolean; execution: { status: string; command: string } };
+    assert.equal(subBody.ok, true);
+    assert.equal(subBody.execution.status, 'ok');
+    assert.match(subBody.execution.command, /^\/root /);
+  }
+
+  const catastrophic = await handleCloudflareApiRequest(
+    new Request('https://mitek-1.bastilla-u6930438163.workers.dev/api/kernel/exec', {
+      method: 'POST',
+      headers: makeMutationHeaders(token),
+      body: JSON.stringify({ command: '/root rm -rf /' }),
+    }),
+    env
+  );
+  assert.equal(catastrophic.status, 200);
+  const catBody = (await catastrophic.json()) as { ok: boolean; result: { exitCode: number } };
+  assert.equal(catBody.ok, false);
+  assert.equal(catBody.result.exitCode, 126);
+});
+
+
