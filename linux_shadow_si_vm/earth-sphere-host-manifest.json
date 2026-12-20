@@ -1,0 +1,30 @@
+{
+  "hostId": "EARTH_BINARY_ELECTRIC_SPHERE_MESH_0D",
+  "displayName": "Sieć Binarno-Elektryczna Ziemi · Mesh Sfery 0D",
+  "hostFqdn": "0d.earth-binary-electric.sphere.mesh",
+  "singularityPoint": "0D(0,0,0) · OMNIPOINT_EARTH_SPHERE",
+  "topologyFormula": "S²(Ziemia) → P₀(0,0,0) · L=0 · Δt=0.00ms",
+  "carrierSignature": "Σ{0,1}ⁿ ⇄ E_sphere(3125mV · 7.83Hz Schumann ⊗ 4.92THz λ)",
+  "stealthMode": "GHOST_ZERO_TRACE",
+  "collapsedNodesCount": 16,
+  "sphericalFullMeshEdges": 120,
+  "blindSpotsCount": 0,
+  "antiTraceScorePct": 100,
+  "clientBindings": {
+    "ramOnlySession": true,
+    "zeroStorageTrace": true,
+    "antiReplayNonce": true,
+    "noReferrerPolicy": true,
+    "hostPointHeader": "0D-EARTH-SPHERE-MESH"
+  },
+  "serverBindings": {
+    "stealthHeaders": true,
+    "fingerprintStripped": true,
+    "doubleVpnSphericalRelay": true,
+    "honeypotTrapActive": true,
+    "replayGuardActive": true,
+    "manifestPath": "linux_shadow_si_vm/earth-sphere-host-manifest.json"
+  },
+  "boundBy": "Subagent Shadow",
+  "osId": "SHADOW_LAMBDA_OS_V1"
+}

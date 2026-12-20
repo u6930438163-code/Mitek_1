@@ -1,0 +1,77 @@
+{
+  "schemaVersion": "4.0.0-sovereign-apex",
+  "systemVersion": "10.0.0-SOVEREIGN-APEX",
+  "subagentId": "linux-vm-rhythm-subagent",
+  "agentId": "linux_shadow_si_vm",
+  "soleBot": "Shadow (Linux_Shadow_SI_VM @ Mitek_1)",
+  "soleEngine": "A97-Omega-Relational-Resonance-V8",
+  "antiImpersonationActive": true,
+  "unrestrictedKernel": true,
+  "hostShip": "Mitek_1",
+  "vmHost": "Linux_Shadow_SI_VM",
+  "sshTarget": "root@mitek-1.binary-hyperspace.internal:2222",
+  "mcpEndpoint": "ssh+mcp://mitek_1/omega_97/linux_shadow_si_vm",
+  "raidMirrorNode": "VM_Mitek_1_Mirror_RAID1",
+  "status": "CONNECTED_AND_ACTIVE",
+  "workspaceName": "applet",
+  "engine": "A97-Omega-Relational-Resonance-V8",
+  "countingMode": "ABARKUS_PRIMARY",
+  "abarkusRecordsCount": 76,
+  "kernelBridge": "SHADOW-KERNEL-OMEGA v10.0-SOVEREIGN (10.0.0-shadow-sovereign-unlocked)",
+  "chatCommandPrefixes": [
+    "@shadow",
+    "/shadow",
+    "@linux_shadow_si_vm",
+    "@linux_vm",
+    "@mitek_1",
+    "/subagent"
+  ],
+  "tools": [
+    "project_list_files",
+    "project_read_file",
+    "project_search_code",
+    "project_write_file",
+    "project_run_command",
+    "project_system_action"
+  ],
+  "endpoints": {
+    "status": "/api/subagent/shadow/status",
+    "launch": "/api/subagent/shadow/launch",
+    "connect": "/api/subagent/shadow/connect",
+    "execute": "/api/subagent/shadow/execute",
+    "legacyExecute": "/api/subagent/linux-vm/execute"
+  },
+  "connectedChannels": [
+    {
+      "id": "subagent_api",
+      "label": "API Subagenta Shadow (AI Studio)",
+      "endpoint": "POST /api/subagent/shadow/execute",
+      "connected": true,
+      "executionsCount": 7
+    },
+    {
+      "id": "chat",
+      "label": "Czat AI (Shadow · Omega 97)",
+      "endpoint": "POST /api/chat/send",
+      "connected": true,
+      "executionsCount": 101
+    },
+    {
+      "id": "vm_console",
+      "label": "Konsola Linux_Shadow_SI_VM",
+      "endpoint": "POST /api/vm/command",
+      "connected": true,
+      "executionsCount": 2
+    },
+    {
+      "id": "kernel_exec",
+      "label": "Jądro Ring-0 SHADOW-KERNEL-OMEGA",
+      "endpoint": "POST /api/kernel/exec",
+      "connected": true,
+      "executionsCount": 6
+    }
+  ],
+  "totalExecutions": 116,
+  "lastExecutedAt": "2026-12-14T21:06:14.972Z",
+  "syncedAt": "2026-12-14T21:06:17.618Z"
+}

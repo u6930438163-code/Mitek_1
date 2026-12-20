@@ -1,0 +1,311 @@
+import React, { useEffect, useRef, useState } from 'react';
+import { Send, Terminal, Trash2 } from 'lucide-react';
+import { BUILT_IN_CHAT_MODEL } from '../core/vllmHybrid';
+import { RichMarkdownRenderer } from './ChatInteractiveLibrary';
+import type { ChatSendPayload, NikolaChatMessage, VmTransmissionState } from '../types/transmission';
+
+export interface MitekAiChatWorkspaceProps {
+  state: VmTransmissionState;
+  chatSending: boolean;
+  onSendChatMessage: (payload: ChatSendPayload) => Promise<{ ok: boolean; error?: string }>;
+  onClearChat: () => Promise<void>;
+  externalDraft?: string | null;
+  onConsumeExternalDraft?: () => void;
+}
+
+const STARTER_PROMPTS = [
+  {
+    label: 'Opisz statek Mitek_1 i nową maszynę VM',
+    text: 'Opisz proszę nową maszynę wirtualną na statku Mitek_1 i wbudowany model SI.',
+    runAsRoot: false,
+  },
+  {
+    label: 'Sprawdź system Linux (/root uname -a)',
+    text: 'uname -a',
+    runAsRoot: true,
+  },
+  {
+    label: 'Pokaż status jądra i zasobów (/root kstatus)',
+    text: 'kstatus',
+    runAsRoot: true,
+  },
+  {
+    label: 'Przetestuj swobodną rozmowę z SI',
+    text: 'Cześć! Działasz na wbudowanym modelu SI w Mitek_1 — w czym możesz mi teraz pomóc?',
+    runAsRoot: false,
+  },
+];
+
+function formatTime(iso: string): string {
+  try {
+    return new Date(iso).toLocaleTimeString('pl-PL', {
+      hour: '2-digit',
+      minute: '2-digit',
+      second: '2-digit',
+    });
+  } catch {
+    return iso.slice(11, 19);
+  }
+}
+
+export const MitekAiChatWorkspace: React.FC<MitekAiChatWorkspaceProps> = ({
+  state,
+  chatSending,
+  onSendChatMessage,
+  onClearChat,
+  externalDraft,
+  onConsumeExternalDraft,
+}) => {
+  const [draft, setDraft] = useState('');
+  const [runAsRoot, setRunAsRoot] = useState(false);
+  const [clearing, setClearing] = useState(false);
+  const endRef = useRef<HTMLDivElement | null>(null);
+  const textareaRef = useRef<HTMLTextAreaElement | null>(null);
+
+  useEffect(() => {
+    if (externalDraft) {
+      setDraft(externalDraft);
+      onConsumeExternalDraft?.();
+      textareaRef.current?.focus();
+    }
+  }, [externalDraft, onConsumeExternalDraft]);
+
+  useEffect(() => {
+    endRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' });
+  }, [state.chatMessages.length, chatSending]);
+
+  const handleSend = async (customText?: string, forceRoot?: boolean) => {
+    const raw = (customText ?? draft).trim();
+    if (!raw || chatSending) return;
+    const isRoot = forceRoot ?? runAsRoot;
+    if (customText === undefined) {
+      setDraft('');
+    }
+    await onSendChatMessage({
+      text: raw,
+      operatorName: 'Mateusz Mitek',
+      targetAi: 'linux_shadow_si_vm',
+      runAsRoot: isRoot,
+    });
+  };
+
+  const handleClear = async () => {
+    if (clearing || chatSending) return;
+    setClearing(true);
+    try {
+      await onClearChat();
+    } finally {
+      setClearing(false);
+    }
+  };
+
+  const messages: NikolaChatMessage[] = state.chatMessages;
+
+  return (
+    <section
+      aria-label="Czat na wbudowanym modelu SI"
+      className="flex h-full min-h-0 flex-col bg-[#0d1016] border border-white/10 rounded-xl overflow-hidden"
+    >
+      {/* Workspace Subheader */}
+      <div className="flex flex-wrap items-center justify-between gap-4 border-b border-white/10 px-5 py-3.5">
+        <div className="min-w-0">
+          <h1 className="font-display text-base font-semibold text-zinc-100 truncate">
+            Czat na wbudowanym modelu SI
+          </h1>
+          <div className="mt-0.5 flex flex-wrap items-center gap-x-2 text-xs text-zinc-400">
+            <span className="font-mono text-cyan-300">{BUILT_IN_CHAT_MODEL}</span>
+            <span aria-hidden="true">·</span>
+            <span>
+              {state.endpoint.stationName} / {state.endpoint.vmName}
+            </span>
+            <span aria-hidden="true">·</span>
+            <span className="tabular-nums">Wiadomości: {messages.length}</span>
+          </div>
+        </div>
+
+        <button
+          type="button"
+          onClick={() => void handleClear()}
+          disabled={clearing || chatSending || messages.length === 0}
+          className="inline-flex items-center gap-2 rounded-lg border border-white/10 bg-[#141821] px-4 py-2 text-xs font-medium text-zinc-200 hover:bg-[#1c222e] hover:border-white/20 disabled:opacity-45 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+        >
+          <Trash2 className="h-3.5 w-3.5 text-zinc-400" />
+          <span>{clearing ? 'Czyszczenie…' : 'Wyczyść czat'}</span>
+        </button>
+      </div>
+
+      {/* Messages Feed */}
+      <div className="flex-1 min-h-0 overflow-y-auto scroll-touch-y px-5 py-5 space-y-5">
+        {messages.length === 0 ? (
+          <div className="mx-auto max-w-2xl py-10 space-y-6">
+            <div className="space-y-2">
+              <h2 className="font-display text-xl font-semibold text-zinc-100">
+                Połączono z maszyną {state.endpoint.vmName}
+              </h2>
+              <p className="text-sm text-zinc-400 leading-relaxed max-w-prose">
+                Rozmawiaj bezpośrednio z wbudowanym modelem{' '}
+                <span className="font-mono text-zinc-200">{BUILT_IN_CHAT_MODEL}</span> albo przełącz
+                tryb na <span className="font-mono text-zinc-200">/root</span>, aby wykonywać
+                polecenia Linuxa na pokładzie {state.endpoint.stationName}.
+              </p>
+            </div>
+            <div className="grid gap-2.5 sm:grid-cols-2">
+              {STARTER_PROMPTS.map((item) => (
+                <button
+                  key={item.label}
+                  type="button"
+                  onClick={() => void handleSend(item.text, item.runAsRoot)}
+                  className="text-left rounded-lg border border-white/10 bg-[#12161f] px-4 py-3 text-xs text-zinc-200 hover:border-cyan-400/50 hover:bg-[#161c28] transition-colors cursor-pointer"
+                >
+                  <div className="font-medium text-zinc-100">{item.label}</div>
+                  <div className="mt-1 font-mono text-[11px] text-zinc-400 truncate">
+                    {item.runAsRoot ? `/root ${item.text}` : item.text}
+                  </div>
+                </button>
+              ))}
+            </div>
+          </div>
+        ) : (
+          <div className="mx-auto max-w-4xl space-y-5">
+            {messages.map((msg) => {
+              const isUser = msg.role === 'user';
+              const terminalWidgets = (msg.widgets ?? []).filter((w) => w.kind === 'terminal');
+
+              return (
+                <article
+                  key={msg.id}
+                  className={`rounded-xl border px-4 py-3.5 ${
+                    isUser
+                      ? 'border-cyan-500/30 bg-[#111924] ml-auto max-w-2xl'
+                      : 'border-white/10 bg-[#11141b] mr-auto max-w-3xl'
+                  }`}
+                >
+                  <header className="mb-2 flex flex-wrap items-center justify-between gap-2 text-xs text-zinc-400">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="font-semibold text-zinc-100">
+                        {isUser ? msg.senderName || 'Mateusz Mitek' : msg.senderName || 'Mitek_1 SI'}
+                      </span>
+                      {!isUser && msg.vllmMeta?.model && (
+                        <>
+                          <span aria-hidden="true">·</span>
+                          <span className="font-mono text-zinc-400">{msg.vllmMeta.model}</span>
+                        </>
+                      )}
+                    </div>
+                    <time className="font-mono tabular-nums text-[11px] text-zinc-500">
+                      {formatTime(msg.ts)}
+                    </time>
+                  </header>
+
+                  <div className="text-sm leading-relaxed text-zinc-100 max-w-none">
+                    <RichMarkdownRenderer content={msg.content} />
+                  </div>
+
+                  {terminalWidgets.length > 0 && (
+                    <div className="mt-3 space-y-2 border-t border-white/10 pt-3">
+                      {terminalWidgets.map((tw) =>
+                        tw.kind === 'terminal' ? (
+                          <div key={tw.id} className="font-mono text-xs">
+                            <div className="text-zinc-400 mb-1.5">
+                              {tw.executedAs}@Mitek_1:~# {tw.command} · exit {tw.exitCode}
+                            </div>
+                            <pre className="max-h-64 overflow-auto rounded-lg bg-[#07090d] p-3 text-[11.5px] leading-relaxed text-zinc-200 border border-white/8">
+                              {tw.lines.map((l) => l.text).join('\n')}
+                            </pre>
+                          </div>
+                        ) : null
+                      )}
+                    </div>
+                  )}
+                </article>
+              );
+            })}
+
+            {chatSending && (
+              <div className="rounded-xl border border-white/10 bg-[#11141b] px-4 py-3 text-xs text-zinc-400 max-w-md">
+                Przetwarzanie odpowiedzi na modelu{' '}
+                <span className="font-mono text-cyan-300">{BUILT_IN_CHAT_MODEL}</span>…
+              </div>
+            )}
+            <div ref={endRef} />
+          </div>
+        )}
+      </div>
+
+      {/* Composer */}
+      <form
+        onSubmit={(e) => {
+          e.preventDefault();
+          void handleSend();
+        }}
+        className="border-t border-white/10 bg-[#0b0d12] p-4 space-y-3"
+      >
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div
+            role="group"
+            aria-label="Tryb wiadomości"
+            className="inline-flex items-center rounded-lg bg-[#141821] p-1 border border-white/8"
+          >
+            <button
+              type="button"
+              onClick={() => setRunAsRoot(false)}
+              className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                !runAsRoot
+                  ? 'bg-cyan-400 text-zinc-950 font-semibold'
+                  : 'text-zinc-300 hover:text-white'
+              }`}
+            >
+              Rozmowa z SI
+            </button>
+            <button
+              type="button"
+              onClick={() => setRunAsRoot(true)}
+              className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                runAsRoot
+                  ? 'bg-cyan-400 text-zinc-950 font-semibold'
+                  : 'text-zinc-300 hover:text-white'
+              }`}
+            >
+              <Terminal className="h-3.5 w-3.5" />
+              <span>Polecenie /root</span>
+            </button>
+          </div>
+
+          <span className="text-xs text-zinc-500 whitespace-nowrap">
+            Enter wysyła · Shift+Enter nowa linia
+          </span>
+        </div>
+
+        <div className="flex items-end gap-3">
+          <textarea
+            ref={textareaRef}
+            rows={2}
+            value={draft}
+            onChange={(e) => setDraft(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' && !e.shiftKey) {
+                e.preventDefault();
+                void handleSend();
+              }
+            }}
+            placeholder={
+              runAsRoot
+                ? 'Wpisz polecenie Linuxa lub instrukcję /root (np. uname -a, free -h, kstatus)…'
+                : 'Napisz wiadomość do wbudowanego modelu SI na maszynie Mitek_1…'
+            }
+            className="flex-1 min-h-[48px] max-h-40 resize-y rounded-lg border border-white/12 bg-[#11141b] px-3.5 py-2.5 text-sm text-zinc-100 placeholder:text-zinc-500 focus:outline-none focus:border-cyan-400"
+          />
+
+          <button
+            type="submit"
+            disabled={chatSending || !draft.trim()}
+            className="inline-flex h-[48px] items-center gap-2 rounded-lg bg-cyan-400 px-5 py-2 text-sm font-semibold text-zinc-950 hover:bg-cyan-300 disabled:opacity-45 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+          >
+            <Send className="h-4 w-4" />
+            <span>{chatSending ? 'Wysyłanie…' : 'Wyślij'}</span>
+          </button>
+        </div>
+      </form>
+    </section>
+  );
+};

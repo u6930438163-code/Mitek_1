@@ -1,0 +1,14 @@
+{
+  "vmName": "Mitek1_Linux_SI_VM",
+  "hostId": "MITEK_1_SPACESHIP_HOST",
+  "stationName": "Mitek_1",
+  "hostFqdn": "mitek-1.binary-hyperspace.internal",
+  "legacyLinuxShadowVmRemoved": true,
+  "commandAuthority": "MITEK1_LINUX_SI_VM_SHIP_COMMANDER",
+  "continuousMission": "Ciągłe zarządzanie całą infrastrukturą oraz dowodzenie statkiem Mitek_1 (24/7 · pełny ROOT_ADMIN VM i Mitek_1)",
+  "autonomous24x7": true,
+  "adminPrivilegesVm": true,
+  "adminPrivilegesMitek1": true,
+  "managedBy": "Mitek_1 SI · Mitek1_Linux_SI_VM",
+  "status": "ACTIVE"
+}
