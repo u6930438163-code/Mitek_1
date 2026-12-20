@@ -41,7 +41,10 @@ async function createSessionToken(env: CloudflareEdgeEnv): Promise<string> {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
+        Origin: 'https://shadow-lambda-os.workers.dev',
         Authorization: `Bearer ${env.SHADOW_ADMIN_TOKEN}`,
+        'X-Shadow-Mesh-Nonce': cryptoRandomHex(),
+        'X-Shadow-Mesh-Ts': String(Date.now()),
       },
       body: JSON.stringify({}),
     }),
@@ -52,6 +55,20 @@ async function createSessionToken(env: CloudflareEdgeEnv): Promise<string> {
   assert.equal(data.ok, true);
   assert.ok(data.token);
   return data.token;
+}
+
+function cryptoRandomHex(): string {
+  return Array.from({ length: 16 }, () => Math.floor(Math.random() * 256).toString(16).padStart(2, '0')).join('');
+}
+
+function makeMutationHeaders(token: string): Record<string, string> {
+  return {
+    'Content-Type': 'application/json',
+    Origin: 'https://shadow-lambda-os.pages.dev',
+    'X-Shadow-Session': token,
+    'X-Shadow-Mesh-Nonce': cryptoRandomHex(),
+    'X-Shadow-Mesh-Ts': String(Date.now()),
+  };
 }
 
 test('Cloudflare Edge GET /api/health returns runtime metadata and stealth headers without wildcard CORS', async () => {
@@ -110,13 +127,47 @@ test('Cloudflare Edge fails closed (403) on unauthenticated protected API endpoi
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
+        Origin: 'https://shadow-lambda-os.workers.dev',
         Authorization: 'Bearer wrong-token-attempt',
+        'X-Shadow-Mesh-Nonce': cryptoRandomHex(),
+        'X-Shadow-Mesh-Ts': String(Date.now()),
       },
       body: JSON.stringify({}),
     }),
     env
   );
   assert.equal(badLogin.status, 401);
+
+  const missingOrigin = await handleCloudflareApiRequest(
+    new Request('https://shadow-lambda-os.workers.dev/api/security/shield/session', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${env.SHADOW_ADMIN_TOKEN}`,
+        'X-Shadow-Mesh-Nonce': cryptoRandomHex(),
+        'X-Shadow-Mesh-Ts': String(Date.now()),
+      },
+      body: JSON.stringify({}),
+    }),
+    env
+  );
+  assert.equal(missingOrigin.status, 403);
+
+  const missingAdmin = await handleCloudflareApiRequest(
+    new Request('https://shadow-lambda-os.workers.dev/api/security/shield/session', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Origin: 'https://shadow-lambda-os.workers.dev',
+        Authorization: 'Bearer ignored',
+        'X-Shadow-Mesh-Nonce': cryptoRandomHex(),
+        'X-Shadow-Mesh-Ts': String(Date.now()),
+      },
+      body: JSON.stringify({}),
+    }),
+    makeEnv(undefined, { SHADOW_ADMIN_TOKEN: '' })
+  );
+  assert.equal(missingAdmin.status, 503);
 });
 
 test('Cloudflare Edge executes global sync, /root commands, chat commands, Earth Sphere 0D actions, and persists to KV', async () => {
@@ -124,16 +175,12 @@ test('Cloudflare Edge executes global sync, /root commands, chat commands, Earth
   const kv = createMemoryKv();
   const env = makeEnv(kv, { CF_PAGES: '1' });
   const token = await createSessionToken(env);
-  const authHeaders = {
-    'Content-Type': 'application/json',
-    'X-Shadow-Session': token,
-  };
 
   // 1. Global sync increments syncRevision immediately
   const syncRes = await handleCloudflareApiRequest(
     new Request('https://shadow-lambda-os.pages.dev/api/system/sync', {
       method: 'POST',
-      headers: authHeaders,
+      headers: makeMutationHeaders(token),
       body: JSON.stringify({ reason: 'Test globalnej synchronizacji' }),
     }),
     env
@@ -152,7 +199,7 @@ test('Cloudflare Edge executes global sync, /root commands, chat commands, Earth
   const kernelRes = await handleCloudflareApiRequest(
     new Request('https://shadow-lambda-os.pages.dev/api/kernel/exec', {
       method: 'POST',
-      headers: authHeaders,
+      headers: makeMutationHeaders(token),
       body: JSON.stringify({ command: '/root uname -a' }),
     }),
     env
@@ -175,7 +222,7 @@ test('Cloudflare Edge executes global sync, /root commands, chat commands, Earth
   const vmRes = await handleCloudflareApiRequest(
     new Request('https://shadow-lambda-os.pages.dev/api/vm/command', {
       method: 'POST',
-      headers: authHeaders,
+      headers: makeMutationHeaders(token),
       body: JSON.stringify({ command: '/root rotuj obwód' }),
     }),
     env
@@ -189,11 +236,6 @@ test('Cloudflare Edge executes global sync, /root commands, chat commands, Earth
   assert.equal(vmBody.ok, true);
   assert.ok(vmBody.state.lambdaOs.earthSphereHost.circuitEpoch >= 2);
   assert.ok(vmBody.replacementSession?.token);
-
-  const rotatedHeaders = {
-    'Content-Type': 'application/json',
-    'X-Shadow-Session': vmBody.replacementSession.token,
-  };
 
   // Old token from previous keyEpoch must be invalidated immediately
   const staleRes = await handleCloudflareApiRequest(
@@ -209,7 +251,7 @@ test('Cloudflare Edge executes global sync, /root commands, chat commands, Earth
   const chatRes = await handleCloudflareApiRequest(
     new Request('https://shadow-lambda-os.pages.dev/api/chat/send', {
       method: 'POST',
-      headers: rotatedHeaders,
+      headers: makeMutationHeaders(vmBody.replacementSession.token),
       body: JSON.stringify({ text: '/root synchronizuj', runAsRoot: true }),
     }),
     env
@@ -229,7 +271,7 @@ test('Cloudflare Edge executes global sync, /root commands, chat commands, Earth
   const subRes = await handleCloudflareApiRequest(
     new Request('https://shadow-lambda-os.pages.dev/api/subagent/shadow/execute', {
       method: 'POST',
-      headers: rotatedHeaders,
+      headers: makeMutationHeaders(vmBody.replacementSession.token),
       body: JSON.stringify({ command: 'cloudflare_status' }),
     }),
     env
@@ -269,6 +311,7 @@ test('Cloudflare Edge blocks replay attacks (403) and prototype pollution payloa
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
+        Origin: 'https://shadow-lambda-os.workers.dev',
         'X-Shadow-Session': token,
         'X-Shadow-Mesh-Nonce': nonce,
         'X-Shadow-Mesh-Ts': ts,
@@ -284,6 +327,7 @@ test('Cloudflare Edge blocks replay attacks (403) and prototype pollution payloa
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
+        Origin: 'https://shadow-lambda-os.workers.dev',
         'X-Shadow-Session': token,
         'X-Shadow-Mesh-Nonce': nonce,
         'X-Shadow-Mesh-Ts': ts,
@@ -301,7 +345,10 @@ test('Cloudflare Edge blocks replay attacks (403) and prototype pollution payloa
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
+        Origin: 'https://shadow-lambda-os.workers.dev',
         'X-Shadow-Session': token,
+        'X-Shadow-Mesh-Nonce': cryptoRandomHex(),
+        'X-Shadow-Mesh-Ts': String(Date.now()),
       },
       body: '{"__proto__":{"polluted":true}}',
     }),
@@ -337,7 +384,13 @@ test('Cloudflare Edge exposes Omnipoint 0D Daemon status, autonomous pulse, and 
   const pulseRes = await handleCloudflareApiRequest(
     new Request('https://shadow-lambda-os.workers.dev/api/daemon/omnipoint/pulse', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'X-Shadow-Session': token },
+      headers: {
+        'Content-Type': 'application/json',
+        Origin: 'https://shadow-lambda-os.workers.dev',
+        'X-Shadow-Session': token,
+        'X-Shadow-Mesh-Nonce': cryptoRandomHex(),
+        'X-Shadow-Mesh-Ts': String(Date.now()),
+      },
       body: '{}',
     }),
     env
@@ -356,7 +409,13 @@ test('Cloudflare Edge exposes Omnipoint 0D Daemon status, autonomous pulse, and 
   const cfgRes = await handleCloudflareApiRequest(
     new Request('https://shadow-lambda-os.workers.dev/api/daemon/omnipoint/config', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'X-Shadow-Session': token },
+      headers: {
+        'Content-Type': 'application/json',
+        Origin: 'https://shadow-lambda-os.workers.dev',
+        'X-Shadow-Session': token,
+        'X-Shadow-Mesh-Nonce': cryptoRandomHex(),
+        'X-Shadow-Mesh-Ts': String(Date.now()),
+      },
       body: JSON.stringify({ cadenceMs: 6000 }),
     }),
     env

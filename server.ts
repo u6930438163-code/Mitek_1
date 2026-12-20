@@ -5025,6 +5025,14 @@ async function startServer(): Promise<void> {
   });
 
   app.get('/api/state', (_req, res) => {
+    if (!isAuthorizedOperatorAdminRequest(_req)) {
+      res.status(403).json({
+        ok: false,
+        authRequired: true,
+        error: 'Stan systemu wymaga uwierzytelnionej sesji operatora.',
+      });
+      return;
+    }
     res.json({ ok: true, state: vmState });
   });
 

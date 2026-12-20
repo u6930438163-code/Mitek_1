@@ -203,18 +203,19 @@ function verifyEdgeReplayNonce(
 ): { allowed: true } | { allowed: false; reason: string } {
   const nonceHeader = request.headers.get('X-Shadow-Mesh-Nonce');
   if (!nonceHeader || !nonceHeader.trim()) {
-    return { allowed: true };
+    return { allowed: false, reason: 'Wymagany znacznik X-Shadow-Mesh-Nonce.' };
   }
   const nonce = nonceHeader.trim();
   if (!/^[a-f0-9]{16,64}$/i.test(nonce)) {
     return { allowed: false, reason: 'Nieprawidłowy format znacznika X-Shadow-Mesh-Nonce.' };
   }
   const tsHeader = request.headers.get('X-Shadow-Mesh-Ts');
-  if (tsHeader && tsHeader.trim()) {
-    const parsedTs = Number(tsHeader.trim());
-    if (!Number.isFinite(parsedTs) || Math.abs(nowMs - parsedTs) > REPLAY_WINDOW_MS) {
-      return { allowed: false, reason: 'Odrzucono żądanie spoza okna świeżości Anti-Replay.' };
-    }
+  if (!tsHeader || !tsHeader.trim()) {
+    return { allowed: false, reason: 'Wymagany znacznik czasu X-Shadow-Mesh-Ts.' };
+  }
+  const parsedTs = Number(tsHeader.trim());
+  if (!Number.isFinite(parsedTs) || Math.abs(nowMs - parsedTs) > REPLAY_WINDOW_MS) {
+    return { allowed: false, reason: 'Odrzucono żądanie spoza okna świeżości Anti-Replay.' };
   }
   for (const [key, seenAt] of isolateSeenNonces.entries()) {
     if (nowMs - seenAt > REPLAY_WINDOW_MS) {
@@ -300,10 +301,12 @@ function edgeJson(payload: unknown, status = 200): Response {
 
 function isSameOriginMutation(request: Request): boolean {
   const origin = request.headers.get('Origin');
-  if (!origin) return true;
+  const referer = request.headers.get('Referer');
+  const source = origin || referer;
+  if (!source) return false;
   try {
     const reqUrl = new URL(request.url);
-    const originUrl = new URL(origin);
+    const originUrl = new URL(source);
     return originUrl.origin === reqUrl.origin;
   } catch {
     return false;
@@ -614,19 +617,30 @@ export async function handleCloudflareApiRequest(
       return edgeJson({ ok: false, error: 'Zablokowano żądanie z obcego źródła (Origin).' }, 403);
     }
     const configuredAdminToken = env.SHADOW_ADMIN_TOKEN?.trim() || '';
-    if (configuredAdminToken) {
-      const authHeader = request.headers.get('Authorization') || '';
-      const bearer = authHeader.startsWith('Bearer ') ? authHeader.slice(7).trim() : '';
-      if (!bearer || !(await timingSafeStringEqual(bearer, configuredAdminToken))) {
-        return edgeJson(
-          {
-            ok: false,
-            authRequired: true,
-            error: 'Wymagany prawidłowy token administratora (SHADOW_ADMIN_TOKEN w Cloudflare Secrets).',
-          },
-          401
-        );
-      }
+    if (!configuredAdminToken) {
+      return edgeJson(
+        { ok: false, authRequired: true, error: 'SHADOW_ADMIN_TOKEN nie jest skonfigurowany.' },
+        503
+      );
+    }
+    const authHeader = request.headers.get('Authorization') || '';
+    const bearer = authHeader.startsWith('Bearer ') ? authHeader.slice(7).trim() : '';
+    if (!bearer || !(await timingSafeStringEqual(bearer, configuredAdminToken))) {
+      return edgeJson(
+        {
+          ok: false,
+          authRequired: true,
+          error: 'Wymagany prawidłowy token administratora (SHADOW_ADMIN_TOKEN w Cloudflare Secrets).',
+        },
+        401
+      );
+    }
+    const replayDecision = verifyEdgeReplayNonce(request);
+    if (!replayDecision.allowed) {
+      return edgeJson(
+        { ok: false, reasonCode: 'REPLAY_BLOCKED', error: replayDecision.reason },
+        403
+      );
     }
     const epoch = await loadKeyEpoch(env);
     const session = await issueEdgeSessionToken(env, epoch);

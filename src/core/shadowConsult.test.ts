@@ -8,6 +8,7 @@ test('Shadow consultation uses only supplied context and no execution tools', as
   assert.ok(reply.ok);
   assert.match(reply.text ?? '', /45/);
   assert.equal((await consultShadow(process.cwd(),'abc','/root ls','')).ok,false);
+  assert.equal((await consultShadow(process.cwd(), '', 'Podsumuj niepodany stan.', '')).ok, false);
 });
 
 test('Shadow MCP advertises read-only local tools, validates arguments and never fabricates a response without a key', () => {
