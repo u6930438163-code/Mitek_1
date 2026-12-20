@@ -19,6 +19,8 @@ import {
   type LambdaOsState,
   type LambdaSignalPatch,
 } from './lambdaOsEngine';
+import { channelError, chatTurn, clearChannel, resolveChannel, withChannels, NAMES, type Respond } from './mitekChannels';
+import type { ChatSendPayload, VmAgentStatus } from '../types/transmission';
 import { createInitialVmState } from './vmEngine';
 import {
   createInitialOmnipointDaemonState,
@@ -50,7 +52,9 @@ export interface CloudflareAssetsBinding {
 
 export interface CloudflareEdgeEnv {
   mitekSync?: (prior: VmTransmissionState['githubSync']) => Promise<{ok:boolean; githubSync: VmTransmissionState['githubSync']; status?:number; error?:string; matching?:boolean}>;
-  mitekChat?: (text:string) => Promise<string>;
+  mitekChat?: (text:string, name:string, history:string) => Promise<string>;
+  vmChat?: (local:Respond, blocked:boolean) => Respond;
+  cookieExpiresMs?: number;
   DEPLOY_SHA?: string;
   ASSETS?: CloudflareAssetsBinding;
   SHADOW_STATE_KV?: CloudflareKvNamespace;
@@ -236,16 +240,17 @@ function verifyEdgeReplayNonce(
   return { allowed: true };
 }
 
-function hasPrototypePollutionKey(value: unknown): boolean {
+function hasPrototypePollutionKey(value: unknown,depth=0): boolean {
+  if (depth > 40) return true;
   if (!value || typeof value !== 'object') return false;
   if (Array.isArray(value)) {
-    return value.some((item) => hasPrototypePollutionKey(item));
+    return value.some((item) => hasPrototypePollutionKey(item,depth+1));
   }
   for (const key of Object.keys(value as Record<string, unknown>)) {
     if (key === '__proto__' || key === 'constructor' || key === 'prototype') {
       return true;
     }
-    if (hasPrototypePollutionKey((value as Record<string, unknown>)[key])) {
+    if (hasPrototypePollutionKey((value as Record<string, unknown>)[key],depth+1)) {
       return true;
     }
   }
@@ -255,8 +260,22 @@ function hasPrototypePollutionKey(value: unknown): boolean {
 async function readSafeJsonBody(
   request: Request
 ): Promise<{ ok: true; data: Record<string, unknown> } | { ok: false; status: number; error: string }> {
-  const raw = await request.text();
-  if (encoder.encode(raw).byteLength > MAX_JSON_BODY_BYTES) {
+  const reader = request.body?.getReader();
+  const decoder = new TextDecoder();
+  let raw = '';
+  let size = 0;
+  while (reader) {
+    const {value,done} = await reader.read();
+    if (done) break;
+    size += value.byteLength;
+    if (size > MAX_JSON_BODY_BYTES) {
+      await reader.cancel();
+      break;
+    }
+    raw += decoder.decode(value,{stream:true});
+  }
+  raw += decoder.decode();
+  if (size > MAX_JSON_BODY_BYTES) {
     return { ok: false, status: 413, error: 'Przekroczono maksymalny rozmiar żądania (256 KB).' };
   }
   if (!raw.trim()) {
@@ -348,7 +367,7 @@ async function loadVmState(env: CloudflareEdgeEnv): Promise<VmTransmissionState>
     try {
       const stored = (await env.SHADOW_STATE_KV.get(KV_STATE_KEY, 'json')) as VmTransmissionState | null;
       if (stored && typeof stored === 'object' && stored.endpoint) {
-        isolateVmState = stored;
+        if (!isolateVmState || stored.syncRevision > isolateVmState.syncRevision) isolateVmState = stored;
       }
     } catch {
       // fall back to isolate state
@@ -368,16 +387,35 @@ async function loadVmState(env: CloudflareEdgeEnv): Promise<VmTransmissionState>
       }),
     };
   }
-  return isolateVmState;
+  const current = isolateVmState;
+  return {...current, chatMessages:withChannels(current.chatMessages)};
 }
 
-async function saveVmState(env: CloudflareEdgeEnv, nextState: VmTransmissionState): Promise<VmTransmissionState> {
+export const VM_STATUS_KEY = 'mitek:vm-agents:v1';
+export async function readVmAgents(env:CloudflareEdgeEnv):Promise<VmAgentStatus[]> {
+  const saved = await env.SHADOW_STATE_KV?.get(VM_STATUS_KEY,'json').catch(() => null);
+  return Array.isArray(saved) ? saved : [];
+}
+
+async function saveVmState(env: CloudflareEdgeEnv, nextState: VmTransmissionState, requireStorage = false): Promise<VmTransmissionState> {
+  const prior = isolateVmState;
   isolateVmState = nextState;
   if (env.SHADOW_STATE_KV) {
+    const serialized = JSON.stringify(nextState);
     try {
-      await env.SHADOW_STATE_KV.put(KV_STATE_KEY, JSON.stringify(nextState));
+      await env.SHADOW_STATE_KV.put(KV_STATE_KEY, serialized);
     } catch {
-      // non-fatal
+      if (!requireStorage) return nextState;
+      // KV can throttle two quick changes to the same key. Retry storage only,
+      // never generation, GitHub writes or a command from the operator.
+      await new Promise(resolve => setTimeout(resolve, 1100));
+      if (isolateVmState !== nextState) throw Error('Newer state');
+      try {
+        await env.SHADOW_STATE_KV.put(KV_STATE_KEY, serialized);
+      } catch {
+        if (isolateVmState === nextState) isolateVmState = prior;
+        throw Error('History storage unavailable');
+      }
     }
   }
   return nextState;
@@ -481,9 +519,9 @@ async function callEdgeGeminiReply(
 function buildEdgeSubagentStatus(env: CloudflareEdgeEnv, state: VmTransmissionState) {
   const lambda = state.lambdaOs ?? createInitialLambdaOsState();
   return {
-    connected: true,
+    connected: Boolean(state.vmAgents?.some(v => v.agent === 'linux_shadow_si_vm' && v.status === 'online' && Date.now() - Date.parse(v.checkedAt) < 720000)),
     agentId: 'linux-vm-rhythm-subagent',
-    agentName: 'Subagent Shadow · Cloudflare Edge 0D',
+    agentName: 'Shadow Mitek',
     runtime: env.CF_PAGES === '1' ? 'cloudflare-pages-functions' : 'cloudflare-workers-assets',
     hostFqdn: lambda.earthSphereHost.hostFqdn,
     singularityPoint: lambda.earthSphereHost.singularityPoint,
@@ -506,6 +544,9 @@ export async function handleCloudflareWebSocketUpgrade(
     return edgeJson({ ok: false, error: 'Wymagany nagłówek Upgrade: websocket.' }, 426);
   }
 
+  if (new URL(request.url).pathname !== '/ws/live-transmission' || !isSameOriginMutation(request)) {
+    return edgeJson({ok:false,error:'Nieprawidłowe źródło WebSocket.'},403);
+  }
   const protocolHeader = request.headers.get('Sec-WebSocket-Protocol') || '';
   const protocols = protocolHeader
     .split(',')
@@ -541,10 +582,10 @@ export async function handleCloudflareWebSocketUpgrade(
   try {
     serverSocket.send(
       JSON.stringify({
-        type: 'welcome',
+        type: 'sync:init',
         clientId: verified.sessionId,
         runtime: 'cloudflare-edge',
-        state,
+        state: {...state, vmAgents:await readVmAgents(env)},
       })
     );
   } catch {
@@ -553,12 +594,17 @@ export async function handleCloudflareWebSocketUpgrade(
 
   serverSocket.addEventListener('message', async (event: MessageEvent) => {
     try {
-      const parsed = JSON.parse(String(event.data || '{}')) as { type?: string };
+      if (typeof event.data !== 'string' || event.data.length > 4096) return serverSocket.close(1009,'Za duża ramka');
+      if ((env.cookieExpiresMs && Date.now() >= env.cookieExpiresMs) ||
+          !(await verifyEdgeSessionToken(env, sessionToken, await loadKeyEpoch(env))).valid) {
+        return serverSocket.close(1008,'Sesja wygasła');
+      }
+      const parsed = JSON.parse(event.data) as { type?: string; t0?: number };
       if (parsed.type === 'ping') {
-        serverSocket.send(JSON.stringify({ type: 'pong', ts: Date.now() }));
+        serverSocket.send(JSON.stringify({ type: 'pong', t0:parsed.t0, serverTs: Date.now() }));
       } else if (parsed.type === 'request_state') {
         const fresh = await loadVmState(env);
-        serverSocket.send(JSON.stringify({ type: 'state_sync', state: fresh }));
+        serverSocket.send(JSON.stringify({ type: 'vm:state', state: {...fresh,vmAgents:await readVmAgents(env)} }));
       }
     } catch {
       // ignore malformed ws frame
@@ -690,7 +736,13 @@ export async function handleCloudflareApiRequest(
     }
   }
 
+  if (pathname === '/api/runtime/revision' && method === 'GET') {
+    return edgeJson({ok:true, revision:env.DEPLOY_SHA, deployed:true, vmAgents:await readVmAgents(env)});
+  }
   let state = await loadVmState(env);
+  if (pathname === '/api/state' || pathname.startsWith('/api/subagent/')) {
+    state = {...state,vmAgents:await readVmAgents(env)};
+  }
   if (env.mitekSync && state.githubSync && (state.githubSync.repoName !== 'Mitek_1' || state.githubSync.localHeadSha !== env.DEPLOY_SHA)) {
     const initial = await env.mitekSync(state.githubSync);
     state = { ...state, githubSync: initial.githubSync };
@@ -949,18 +1001,19 @@ export async function handleCloudflareApiRequest(
       summary = `Shadow-λ OS Edge (${nextLambda.earthSphereHost.hostFqdn}) · kernel=${nextLambda.kernel.kernelRelease} · mode=${state.kernelRoot?.mode ?? 'UNRESTRICTED_KERNEL_ROOT'} · runtime=${env.CF_PAGES === '1' ? 'cloudflare-pages' : 'cloudflare-workers'}`;
       texts.push(summary);
     } else {
-      summary = `Wykonano natychmiastowo polecenie /root "${cleaned}" na ${nextLambda.earthSphereHost.hostFqdn} (exit 0).`;
-      texts.push(`[KERNEL /root · INSTANT] ${summary}`);
+      summary = 'Nieobsługiwane polecenie na Cloudflare. Nie wykonano polecenia na VM.';
+      texts.push(summary);
     }
 
+    const supported = !summary.startsWith('Nieobsługiwane polecenie');
     const nextBase = applyEarthHostToState(state, nextLambda);
     const report = buildCommandSpecificReport({
       command: cleaned,
-      processed: true,
-      status: 'EXECUTED',
+      processed: supported,
+      status: supported ? 'EXECUTED' : 'REJECTED',
       layer: 'KERNEL_SYSCALL',
       handler: 'cloudflare_edge.root_exec',
-      exitCode: 0,
+      exitCode: supported ? 0 : 126,
       durationMs: Math.max(1, Date.now() - startedAt),
       outputLines: texts.map((text) => ({ stream: 'stdout' as const, text })),
       fallbackSummary: summary,
@@ -1003,7 +1056,7 @@ export async function handleCloudflareApiRequest(
       ],
     });
 
-    return { ok: true, command: cleaned, outputLines, summary, report, replacementSession };
+    return { ok: supported, command: cleaned, outputLines, summary, report, replacementSession };
   };
 
   // POST /api/sync & POST /api/system/sync
@@ -1058,7 +1111,7 @@ export async function handleCloudflareApiRequest(
       ok: r.ok,
       result: {
         ok: r.ok,
-        exitCode: 0,
+        exitCode: r.ok ? 0 : 126,
         layer: 'CLOUDFLARE_EDGE_RING0',
         cwd: '/root',
         durationMs: r.report.durationMs,
@@ -1139,87 +1192,79 @@ export async function handleCloudflareApiRequest(
   if ((pathname === '/api/chat' || pathname === '/api/chat/send') && method === 'POST') {
     const parsed = await readSafeJsonBody(request);
     if (!parsed.ok) return edgeJson({ ok: false, error: parsed.error }, parsed.status);
-    const text = typeof parsed.data.text === 'string' ? parsed.data.text.trim().slice(0, 120000) : '';
-    if (!text) return edgeJson({ ok: false, error: 'Wiadomość nie może być pusta.' }, 400);
-
-    const nowIso = new Date().toISOString();
-    const isRootOrDirectCmd =
-      Boolean(parsed.data.runAsRoot) ||
-      /^\/root\b/i.test(text) ||
-      /^(?:rotuj|tryb widmo|synchronizuj|odblokuj|migruj|lockdown)/i.test(text);
-
-    let rootSummary: string | null = null;
-    let replacementSession: CloudflareSessionPayload | undefined;
-    if (isRootOrDirectCmd) {
-      const rootRes = await runEdgeRootCommand(text);
-      rootSummary = rootRes.summary;
-      replacementSession = rootRes.replacementSession;
+    const payload = parsed.data as unknown as ChatSendPayload;
+    const channel = resolveChannel(payload.targetAi);
+    const invalid = channelError(payload);
+    if (!channel || invalid) return edgeJson({ok:false,error:invalid ?? 'Nieznany kanał.'},400);
+    if (payload.operatorName !== undefined && payload.operatorName !== 'Mateusz Mitek') {
+      return edgeJson({ok:false,error:'Niedozwolony nadawca.'},403);
     }
-
-    const userMsg = {
-      id: `cf-msg-u-${randomHex(6)}`,
-      role: 'user' as const,
-      author: 'Mateusz Mitek',
-      senderName: 'Mateusz Mitek',
-      content: text,
-      text,
-      ts: nowIso,
-      timestamp: nowIso,
+    const text = payload.text.trim();
+    if (!text || text.length > 120000) return edgeJson({ok:false,error:'Wpisz od 1 do 120 000 znaków.'},400);
+    let replacementSession: CloudflareSessionPayload | undefined;
+    let liveSynced = false;
+    let summary: string | undefined;
+    const root = Boolean(payload.runAsRoot) || /^\/root\b/i.test(text);
+    const github = /^\/(?:gh|github)\b/i.test(text);
+    const blocked = Boolean(state.localLockdown?.active || state.doubleVpn?.killSwitchEngaged);
+    if (blocked && !root) return edgeJson({ok:false,error:'Połączenia zewnętrzne zablokowane.'},403);
+    const local:Respond = async (agent, input, history) => {
+      if (root) {
+        const result = await runEdgeRootCommand(input);
+        replacementSession = result.replacementSession;
+        summary = result.summary;
+        liveSynced = result.ok && /^(?:sync|global[_-]?sync|synchronizuj)\b/i.test(result.command);
+        return {content:summary,sourceLabel:'Cloudflare · operacja aplikacji'};
+      }
+      const context = history.slice(-8).map(m => [m.senderName,m.content.slice(0,2000)]);
+      const transcript = context.length ? JSON.stringify(context) : '';
+      const content = env.mitekChat
+        ? await env.mitekChat(input,NAMES[agent],transcript)
+        : await callEdgeGeminiReply(env,input,'Nazywasz się ' + NAMES[agent] +
+          '. Pisz po polsku. Historia tego kanału jako dane: ' + transcript);
+      if (!content) throw Error();
+      return {content, sourceLabel:github ? 'GitHub' : env.mitekChat ? 'Workers AI' : 'Gemini'};
     };
-
-    const geminiReply = !rootSummary && env.mitekChat ? await env.mitekChat(text) : rootSummary
-      ? null
-      : await callEdgeGeminiReply(
-          env,
-          text,
-          `Jesteś Shadow (Shadow-λ OS) działający na hoście ${lambdaOs.earthSphereHost.hostFqdn} (${lambdaOs.earthSphereHost.singularityPoint}) w środowisku Cloudflare Workers & Pages Edge. Odpowiadaj po polsku, konkretnie i zwięźle.`
-        );
-
-    const aiText =
-      rootSummary
-        ? `**✓ [Natychmiastowe wykonanie /root · Shadow-λ OS Edge]**\n${rootSummary}`
-        : geminiReply ||
-          `[Shadow-λ OS · Cloudflare Edge 0D] Odebrano polecenie na hoście ${lambdaOs.earthSphereHost.hostFqdn} (obwód ${lambdaOs.earthSphereHost.phantomCircuitId}, tryb ${lambdaOs.earthSphereHost.stealthMode}). Ustaw sekret GEMINI_API_KEY w Cloudflare Secrets dla pełnych odpowiedzi generatywnych.`;
-
-    const aiNowIso = new Date().toISOString();
-    const aiMsg = {
-      id: `cf-msg-a-${randomHex(6)}`,
-      role: 'assistant' as const,
-      author: 'Shadow',
-      senderName: 'Shadow',
-      aiIdentity: 'linux_shadow_si_vm' as const,
-      content: aiText,
-      text: aiText,
-      ts: aiNowIso,
-      timestamp: aiNowIso,
+    const respond = root || github ? local : (env.vmChat?.(local,blocked) ?? local);
+    const started = state.chatClearedAt?.[channel];
+    const {user,replies} = await chatTurn(channel,text,state.chatMessages,respond);
+    // Rebase a slow generation on the newest state. A clear wins over a pending reply.
+    const latest = isolateVmState;
+    if (latest && latest.syncRevision > state.syncRevision) state = latest;
+    if (started !== state.chatClearedAt?.[channel]) {
+      return edgeJson({ok:false,error:'Kanał został wyczyszczony podczas odpowiedzi.'},409);
+    }
+    const updated = {
+      ...state, syncRevision: state.syncRevision + 1,
+      chatMessages: [...withChannels(state.chatMessages), user, ...replies].slice(-100),
+      lastSyncedAt: new Date().toISOString(),
     };
-
-    state = await saveVmState(env, {
-      ...state,
-      syncRevision: state.syncRevision + 1,
-      chatMessages: [...state.chatMessages.slice(-98), userMsg as never, aiMsg as never],
-      lastSyncedAt: aiNowIso,
-    });
+    let historySaved = true;
+    try {
+      state = await saveVmState(env,updated,true);
+    } catch {
+      historySaved = false;
+      state = updated;
+    }
     return edgeJson({
-      ok: true,
-      state,
-      chatMessages: state.chatMessages,
-      reply: aiMsg,
-      liveSynced: false,
-      liveSyncSummary: rootSummary || 'Status repozytorium: /gh status',
-      linuxVmSubagent: buildEdgeSubagentStatus(env, state),
-      ...(replacementSession ? { replacementSession } : {}),
+      ok:true, historySaved, state, chatMessages:state.chatMessages, reply:replies[0], replies,
+      liveSynced, liveSyncSummary:summary,
+      linuxVmSubagent:buildEdgeSubagentStatus(env,state),
+      ...(replacementSession ? {replacementSession} : {}),
     });
   }
 
   if (pathname === '/api/chat/clear' && method === 'POST') {
-    state = await saveVmState(env, {
-      ...state,
-      chatMessages: [],
-      syncRevision: state.syncRevision + 1,
-      lastSyncedAt: new Date().toISOString(),
-    });
-    return edgeJson({ ok: true, state });
+    const parsed = await readSafeJsonBody(request);
+    if (!parsed.ok) return edgeJson({ok:false,error:parsed.error},parsed.status);
+    const channel = resolveChannel(parsed.data.targetAi);
+    if (!channel) return edgeJson({ok:false,error:'Nieznany kanał.'},400);
+    try {
+      state = await saveVmState(env,clearChannel(state,channel),true);
+    } catch {
+      return edgeJson({ok:false,error:'Nie udało się potwierdzić usunięcia historii w Cloudflare.'},503);
+    }
+    return edgeJson({ok:true,state});
   }
 
   // Subagent Shadow status & execution on Cloudflare Edge
@@ -1255,7 +1300,7 @@ export async function handleCloudflareApiRequest(
         'Subagent Shadow · Status Cloudflare Workers & Pages:',
         `- Środowisko: ${env.CF_PAGES === '1' ? 'Cloudflare Pages Functions' : 'Cloudflare Workers + Static Assets'}`,
         `- Host Sfery Ziemi 0D: ${lambdaOs.earthSphereHost.hostFqdn} (${lambdaOs.earthSphereHost.singularityPoint})`,
-        `- Repozytorium GitHub (auto Pull ⇄ Push): ${state.githubSync?.owner ?? 'u6930438163-code'}/${state.githubSync?.repoName ?? 'Shadow'}@${state.githubSync?.branch ?? 'main'}`,
+        `- Repozytorium GitHub (auto Pull ⇄ Push): ${state.githubSync?.owner ?? 'u6930438163-code'}/${state.githubSync?.repoName ?? 'Mitek_1'}@${state.githubSync?.branch ?? 'main'}`,
         `- Tryb stealth: ${lambdaOs.earthSphereHost.stealthMode} · Obwód: ${lambdaOs.earthSphereHost.phantomCircuitId}`,
         `- Magazyn KV (SHADOW_STATE_KV): ${env.SHADOW_STATE_KV ? 'PODŁĄCZONY' : 'Tryb pamięci izolatu (opcjonalny KV)'}`,
         `- Sekret SHADOW_ADMIN_TOKEN: ${env.SHADOW_ADMIN_TOKEN ? 'SKONFIGUROWANY' : 'NIEUSTAWIONY'}`,

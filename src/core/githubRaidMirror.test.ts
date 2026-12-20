@@ -70,10 +70,10 @@ test('updateVmNexusNodeModeInState and spawnVmNexusNodeInState update VM_Nexus_C
   assert.equal(spawnedRes.node.id, 'VM_Mitek_1_Mirror_07');
 });
 
-test('createInitialGithubSyncState and applyGithubConfigPatch lock exclusively to bidirectional Shadow with u6930438163-code', () => {
+test('createInitialGithubSyncState and applyGithubConfigPatch lock exclusively to bidirectional Mitek_1 with u6930438163-code', () => {
   const gh = createInitialGithubSyncState('2026-12-07T03:00:00.000Z', false, 'u6930438163');
   assert.equal(gh.owner, 'u6930438163-code');
-  assert.equal(gh.repoName, 'Shadow');
+  assert.equal(gh.repoName, 'Mitek_1');
   assert.equal(gh.secretEnvVarName, 'GITHUB_TOKEN');
   assert.equal(gh.syncMode, 'bidirectional');
   assert.equal(gh.autoSyncOnSystemSync, true);
@@ -98,7 +98,7 @@ test('createInitialGithubSyncState and applyGithubConfigPatch lock exclusively t
   const patchedRes = applyGithubConfigPatch(
     base,
     {
-      repoName: 'Shadow',
+      repoName: 'Mitek_1',
       owner: 'u6930438163-code',
       branch: 'main',
       syncMode: 'bidirectional',
@@ -110,20 +110,20 @@ test('createInitialGithubSyncState and applyGithubConfigPatch lock exclusively t
   assert.equal(patchedRes.ok, true);
   if (!patchedRes.ok) return;
   assert.equal(patchedRes.state.githubSync.owner, 'u6930438163-code');
-  assert.equal(patchedRes.state.githubSync.repoName, 'Shadow');
+  assert.equal(patchedRes.state.githubSync.repoName, 'Mitek_1');
   assert.equal(
     patchedRes.state.githubSync.remoteUrl,
-    'https://github.com/u6930438163-code/Shadow.git'
+    'https://github.com/u6930438163-code/Mitek_1.git'
   );
 });
 
 test('syncGithubProjectLinuxClientBidirectional pulls, pushes with force:false, and confirms remote SHA', async () => {
-  const { syncGithubProjectLinuxClientBidirectional } = await import('./githubRaidMirrorServer.ts');
+  const { syncGithubProjectLinuxClientBidirectional, computeGitBlobSha1 } = await import('./githubRaidMirrorServer.ts');
   const tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'gh-project-linux-client-'));
   try {
     fs.mkdirSync(path.join(tmpRoot, 'src'), { recursive: true });
     fs.writeFileSync(path.join(tmpRoot, 'package.json'), JSON.stringify({ name: 'test-client' }), 'utf8');
-    fs.writeFileSync(path.join(tmpRoot, '.env.example'), 'PORT=3000\nGITHUB_OWNER=u6930438163-code\nGITHUB_REPO=Shadow\nGITHUB_BRANCH=main\n', 'utf8');
+    fs.writeFileSync(path.join(tmpRoot, '.env.example'), 'PORT=3000\nGITHUB_OWNER=u6930438163-code\nGITHUB_REPO=Mitek_1\nGITHUB_BRANCH=main\n', 'utf8');
     fs.writeFileSync(path.join(tmpRoot, '.env'), 'GITHUB_TOKEN=super_secret_should_never_sync\n', 'utf8');
     fs.writeFileSync(path.join(tmpRoot, 'src', 'local.ts'), 'export const localVal = 1;\n', 'utf8');
 
@@ -138,23 +138,23 @@ test('syncGithubProjectLinuxClientBidirectional pulls, pushes with force:false, 
       if (url === 'https://api.github.com/user') {
         return new Response(JSON.stringify({ login: 'u6930438163-code' }), { status: 200 });
       }
-      if (url === 'https://api.github.com/repos/u6930438163-code/Shadow') {
-        return new Response(JSON.stringify({ default_branch: 'main' }), { status: 200 });
+      if (url === 'https://api.github.com/repos/u6930438163-code/Mitek_1') {
+        return new Response(JSON.stringify({ id: 1503904138, default_branch: 'main' }), { status: 200 });
       }
-      if (url === 'https://api.github.com/repos/u6930438163-code/Shadow/git/ref/heads/main') {
+      if (url === 'https://api.github.com/repos/u6930438163-code/Mitek_1/git/ref/heads/main') {
         return new Response(JSON.stringify({ object: { sha: currentRemoteSha } }), { status: 200 });
       }
       if (url.includes('/git/trees/remotehash001?recursive=1')) {
         return new Response(
           JSON.stringify({
             tree: [
-              { path: 'src/remote_only.ts', type: 'blob', sha: 'remoteblobsha1', size: mockRemoteFile.length },
+              { path: 'src/remote_only.ts', type: 'blob', sha: computeGitBlobSha1(mockRemoteFile), size: mockRemoteFile.length },
             ],
           }),
           { status: 200 }
         );
       }
-      if (url.endsWith('/git/blobs/remoteblobsha1')) {
+      if (url.endsWith('/git/blobs/' + computeGitBlobSha1(mockRemoteFile))) {
         return new Response(
           JSON.stringify({
             content: Buffer.from(mockRemoteFile, 'utf8').toString('base64'),
@@ -199,7 +199,7 @@ test('syncGithubProjectLinuxClientBidirectional pulls, pushes with force:false, 
     assert.ok(uploadedTreePaths.includes('.env.example'));
     assert.ok(!uploadedTreePaths.includes('.env'));
     assert.equal(res.state.githubSync.owner, 'u6930438163-code');
-    assert.equal(res.state.githubSync.repoName, 'Shadow');
+    assert.equal(res.state.githubSync.repoName, 'Mitek_1');
     assert.equal(res.state.githubSync.syncMode, 'bidirectional');
     assert.equal(res.state.githubSync.syncPhase, 'SYNCED_REMOTE');
     assert.equal(res.state.githubSync.lastSyncStatus, 'SYNCED_BIDIRECTIONAL');
@@ -239,10 +239,10 @@ test('checkAutomaticGithubSyncNeeded ignores timestamp-only changes and conflict
       if (url === 'https://api.github.com/user') {
         return new Response(JSON.stringify({ login: 'u6930438163-code' }), { status: 200 });
       }
-      if (url === 'https://api.github.com/repos/u6930438163-code/Shadow') {
-        return new Response(JSON.stringify({ default_branch: 'main' }), { status: 200 });
+      if (url === 'https://api.github.com/repos/u6930438163-code/Mitek_1') {
+        return new Response(JSON.stringify({ id: 1503904138, default_branch: 'main' }), { status: 200 });
       }
-      if (url === 'https://api.github.com/repos/u6930438163-code/Shadow/git/ref/heads/main') {
+      if (url === 'https://api.github.com/repos/u6930438163-code/Mitek_1/git/ref/heads/main') {
         return new Response(JSON.stringify({ object: { sha: remoteHead } }), { status: 200 });
       }
       if (url.includes(`/git/trees/head-v1?recursive=1`)) {
@@ -338,10 +338,11 @@ test('checkAutomaticGithubSyncNeeded ignores timestamp-only changes and conflict
         fetchImpl: mockFetch,
         nowIso: '2026-12-14T18:53:00.000Z',
       });
-      assert.equal(merged.ok, true);
-      assert.equal(patchAttempts, 2);
+      assert.equal(merged.ok, false);
+      assert.equal(patchAttempts, 1);
+      assert.equal(remoteHead, 'head-v2-concurrent');
       assert.ok(merged.conflictFiles >= 1);
-      assert.equal(merged.confirmedRemoteSha, 'commit-merged-v3');
+      assert.equal(merged.confirmedRemoteSha, null);
       assert.ok(fs.existsSync(path.join(tmpRoot, 'src', 'shared.remote-conflict-head-v2.ts')));
       assert.equal(
         fs.readFileSync(path.join(tmpRoot, 'src', 'shared.ts'), 'utf8'),
@@ -447,10 +448,10 @@ test('syncGithubProjectLinuxClientBidirectional skips false .remote-conflict bac
       if (url === 'https://api.github.com/user') {
         return new Response(JSON.stringify({ login: 'u6930438163-code' }), { status: 200 });
       }
-      if (url === 'https://api.github.com/repos/u6930438163-code/Shadow') {
-        return new Response(JSON.stringify({ default_branch: 'main' }), { status: 200 });
+      if (url === 'https://api.github.com/repos/u6930438163-code/Mitek_1') {
+        return new Response(JSON.stringify({ id: 1503904138, default_branch: 'main' }), { status: 200 });
       }
-      if (url === 'https://api.github.com/repos/u6930438163-code/Shadow/git/ref/heads/main') {
+      if (url === 'https://api.github.com/repos/u6930438163-code/Mitek_1/git/ref/heads/main') {
         return new Response(JSON.stringify({ object: { sha: remoteHead } }), { status: 200 });
       }
       if (url.includes(`/git/trees/${remoteHead}?recursive=1`)) {
@@ -560,10 +561,10 @@ test('syncGithubProjectLinuxClientBidirectional skips identical non-tracked file
       if (url === 'https://api.github.com/user') {
         return new Response(JSON.stringify({ login: 'u6930438163-code' }), { status: 200 });
       }
-      if (url === 'https://api.github.com/repos/u6930438163-code/Shadow') {
-        return new Response(JSON.stringify({ default_branch: 'main' }), { status: 200 });
+      if (url === 'https://api.github.com/repos/u6930438163-code/Mitek_1') {
+        return new Response(JSON.stringify({ id: 1503904138, default_branch: 'main' }), { status: 200 });
       }
-      if (url === 'https://api.github.com/repos/u6930438163-code/Shadow/git/ref/heads/main') {
+      if (url === 'https://api.github.com/repos/u6930438163-code/Mitek_1/git/ref/heads/main') {
         return new Response(JSON.stringify({ object: { sha: 'head-nontracked-1' } }), { status: 200 });
       }
       if (url.includes('/git/trees/head-nontracked-1?recursive=1')) {

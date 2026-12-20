@@ -32,6 +32,7 @@ export function hasLegacyShadowChatLeak(
 ): boolean {
   if (!Array.isArray(messages) || messages.length === 0) return false;
   return messages.some((m) => {
+    if (m.channel) return false;
     const sender = (m.senderName ?? '').toLowerCase();
     const content = m.content ?? '';
     return (
@@ -69,14 +70,12 @@ export function createMitek1WelcomeMessage(
   return {
     id: `mitek1-welcome-${Date.now().toString(36)}`,
     role: 'nikola',
-    aiIdentity: 'linux_shadow_si_vm',
-    senderName: `Mitek_1 SI · ${vmName}`,
-    avatarKey: 'avatar_lucy_ship',
+    aiIdentity: 'nikola',
+    channel: 'nikola',
+    senderName: 'Nikola Mitek',
+    avatarKey: 'avatar_nikola',
     ts: nowIso,
-    content:
-      `Nowa maszyna wirtualna **${vmName}** z systemem **Linux** i zintegrowaną sztuczną inteligencją na pokładzie statku **Mitek_1** działa w trybie automatycznym 24/7.\n\n` +
-      `Posiada pełnego administratora maszyny (\`ROOT_ADMIN\`), pełnego administratora statku **Mitek_1** oraz ciągłe zadanie zarządzania infrastrukturą i dowodzenia statkiem **Mitek_1**. Stara maszyna \`Linux_Shadow_SI_VM\` została usunięta.\n\n` +
-      `Czat działa bezpośrednio na wbudowanym modelu **${BUILT_IN_CHAT_MODEL}** — możesz rozmawiać swobodnie lub wykonywać polecenia Linuxa (\`/root uname -a\`, \`/root kstatus\`).`,
+    content: `**Nikola Mitek** · Mitek_1 · **${vmName}** · ${BUILT_IN_CHAT_MODEL}\n\nWybierz prywatny kanał lub napisz do obu SI na kanale **Wszyscy**. Stan VM sprawdzisz nad rozmową.`,
     attachments: [],
     widgets: [],
     vllmMeta: {
@@ -242,7 +241,7 @@ export function provisionNewMitek1VmState(
             id: `con-mitek1-init-${Date.now().toString(36)}`,
             ts: nowIso,
             stream: 'system' as const,
-            text: `[Mitek_1 / ${vmName}] Maszyna Linux + SI (${BUILT_IN_CHAT_MODEL}) podłączona · Autonomia 24/7 + Pełny Admin i Dowództwo Mitek_1 aktywne · Linux_Shadow_SI_VM usunięta.`,
+            text: `[Mitek_1 / ${vmName}] Maszyna Linux + SI (${BUILT_IN_CHAT_MODEL}) podłączona · Autonomia 24/7 + Pełny Admin i Dowództwo Mitek_1 aktywne · Osobny kanał Shadow Mitek.`,
           },
         ]
       : [
@@ -347,7 +346,7 @@ export function purgeLegacyLinuxShadowVmFromState(
     state.linuxVmAutonomy ?? createInitialLinuxVmAutonomyState(nowIso, vmName);
   const freshSubsystems = createInitialMitek1ManagedSubsystems(nowIso, vmName);
   const autonomySummary =
-    `Maszyna ${vmName} działa automatycznie 24/7 z pełnym adminem VM (ROOT_ADMIN), pełnym adminem statku Mitek_1 oraz ciągłym zadaniem zarządzania infrastrukturą i dowodzenia statkiem Mitek_1. Stara maszyna Linux_Shadow_SI_VM usunięta.`;
+    `Maszyna ${vmName} działa automatycznie 24/7 z pełnym adminem VM (ROOT_ADMIN), pełnym adminem statku Mitek_1 oraz ciągłym zadaniem zarządzania infrastrukturą i dowodzenia statkiem Mitek_1. Shadow Mitek korzysta z osobnego kanału.`;
 
   const nextAutonomy = {
     ...prevAutonomy,

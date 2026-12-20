@@ -6,6 +6,13 @@ async function api(env,path,method='GET',body) {
   const route=path.split('?')[0]
   if(!/^\/(?:contents|commits|git|branches|compare|tags|releases|pulls|issues|labels|milestones|actions|check-runs|check-suites|deployments|statuses|comments|collaborators|contributors|languages|topics|stats|traffic|dependabot|code-scanning|secret-scanning|rulesets|security-advisories|events|license|readme|merges|merge-upstream|dispatches|assignees|notifications|matching-refs|\/)(?:\/|$)/.test(route) && path!=='') throw error('Niedozwolony zasób.')
   if(/[\\%#\x00-\x1f]/.test(route)||route.split('/').includes('..')||route.includes('//')) throw error('Błędna ścieżka.')
+  if(route.startsWith('/contents/')) {
+    const parts=route.slice('/contents/'.length).split('/')
+    if(parts.some(name=>!name || name==='.' || /^(?:\.env(?:\..*)?|\.dev\.vars(?:\..*)?|\.ssh|\.git|\.wrangler|\.cloudflared|\.git-credentials|\.npmrc|\.netrc|data|linux_shadow_si_vm|(?:tokens?|secrets?)(?:\..*)?|id_(?:rsa|ed25519).*|.*\.(?:key|pem)|.*credentials\.json|service-account.*\.json|.*\.remote-conflict-.*)$/i.test(name)))throw error('Chroniona ścieżka.')
+    if(method!=='GET' && (!['PUT','DELETE'].includes(method) || body?.branch!=='main'))throw error('Zapis jest ograniczony do main.')
+  } else if(method!=='GET' && !/^\/(?:issues|pulls|labels|milestones)(?:\/|$)/.test(route)) {
+    throw error('Użyj polecenia /gh write lub /gh edit dla main.')
+  }
   const url=new URL(root+path)
   if(url.origin!=='https://api.github.com'||!(url.pathname==='/repos/'+repo||url.pathname.startsWith('/repos/'+repo+'/'))) throw error('Operacja poza Mitek_1.')
   const res=await fetch(url,{method,redirect:'manual',signal:AbortSignal.timeout(15000),headers:{

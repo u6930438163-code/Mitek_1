@@ -193,7 +193,7 @@ test('Cloudflare Edge executes global sync, /root commands, chat commands, Earth
   assert.equal(syncBody.ok, true);
   assert.ok(syncBody.state.syncRevision >= 2);
   assert.equal(syncBody.state.githubSync.owner, 'u6930438163-code');
-  assert.equal(syncBody.state.githubSync.repoName, 'Shadow');
+  assert.equal(syncBody.state.githubSync.repoName, 'Mitek_1');
 
   // 2. Kernel /root command executes immediately
   const kernelRes = await handleCloudflareApiRequest(
@@ -280,7 +280,7 @@ test('Cloudflare Edge executes global sync, /root commands, chat commands, Earth
   const subBody = (await subRes.json()) as { ok: boolean; execution: { output: string } };
   assert.equal(subBody.ok, true);
   assert.ok(subBody.execution.output.includes('Cloudflare Pages Functions'));
-  assert.ok(subBody.execution.output.includes('u6930438163-code/Shadow'));
+  assert.ok(subBody.execution.output.includes('u6930438163-code/Mitek_1'));
 
   // 6. Verify state persisted into KV survives fresh isolate cold-start
   assert.ok(kv.store.size >= 1);

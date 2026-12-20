@@ -97,6 +97,19 @@ export function mergeChatMessagesPreservingConcurrent(
   return sanitizeServerChatHistory(merged, maxMessages);
 }
 
+function visibleMessages(current:VmTransmissionState,next:VmTransmissionState) {
+  const chatClearedAt = {...current.chatClearedAt};
+  for (const id of ['nikola','linux_shadow_si_vm','wszyscy'] as const) {
+    const incoming = next.chatClearedAt?.[id];
+    if (incoming && incoming > (chatClearedAt[id] ?? '')) chatClearedAt[id] = incoming;
+  }
+  const visible = (message:NikolaChatMessage) => {
+    const cutoff = chatClearedAt[message.channel ?? 'nikola'];
+    return !cutoff || message.ts > cutoff;
+  };
+  return {chatClearedAt,visible};
+}
+
 export function mergeVmStateAfterAsyncOp(
   currentState: VmTransmissionState,
   nextState: VmTransmissionState,
@@ -125,12 +138,14 @@ export function mergeVmStateAfterAsyncOp(
     };
   }
 
+  const {chatClearedAt,visible} = visibleMessages(currentState,nextState);
   return {
     ...nextState,
+    chatClearedAt,
     syncRevision: Math.max(currentState.syncRevision, nextState.syncRevision),
     chatMessages: mergeChatMessagesPreservingConcurrent(
-      currentState.chatMessages,
-      nextState.chatMessages,
+      currentState.chatMessages.filter(visible),
+      nextState.chatMessages.filter(visible),
       maxMessages
     ),
   };
@@ -185,14 +200,17 @@ export function mergeClientVmStatePreservingChat(
   }
 
   // Guard against stale async vm:state snapshots dropping newer chat messages
+  const {chatClearedAt,visible} = visibleMessages(prevState,incomingState);
   const mergedMessages = mergeChatMessagesPreservingConcurrent(
-    prevState.chatMessages,
-    incomingState.chatMessages,
+    prevState.chatMessages.filter(visible),
+    incomingState.chatMessages.filter(visible),
     maxMessages
   );
 
   return {
     ...incomingState,
+    vmAgents:incomingState.vmAgents ?? prevState.vmAgents,
+    chatClearedAt,
     syncRevision: Math.max(prevState.syncRevision, incomingState.syncRevision),
     chatMessages: mergedMessages,
   };

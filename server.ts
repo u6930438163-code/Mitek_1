@@ -1,3 +1,6 @@
+import { channelError, clearChannel, resolveChannel, withChannels, type Respond } from './src/core/mitekChannels.ts';
+import { vmResponder, vmRoute, runVmCycles, type VmSettings } from './src/core/mitekVm.ts';
+import { invokeSsh } from './src/core/mitekSsh.ts';
 import {mountCloudflare} from './cloudflareClient.ts';
 import crypto from 'node:crypto';
 import dns from 'node:dns/promises';
@@ -211,7 +214,6 @@ import {
 import {
   createMitek1WelcomeMessage,
   hasLegacyLinuxShadowVmTraces,
-  hasLegacyShadowChatLeak,
   isMitek1LinuxSiVm,
   provisionNewMitek1VmState,
   purgeLegacyLinuxShadowVmFromState,
@@ -2103,11 +2105,13 @@ function repairLegacyCannedChatReplies(
   revokedOrPurged = true,
   isMitek1Mode = false
 ): VmTransmissionState['chatMessages'] {
+  if (isMitek1Mode) return withChannels(messages);
   if (revokedOrPurged) {
     // 1. Filter out synthetic test turns (Ola / Kuba), legacy Nikola Mitek messages, and dual-Nikola references
     const filtered: VmTransmissionState['chatMessages'] = [];
     let skipNextBotReply = false;
     for (const msg of messages) {
+      if (msg.channel) { filtered.push(msg); continue; }
       const content = msg.content ?? '';
       if (msg.role === 'user') {
         if (
@@ -2355,10 +2359,10 @@ function syncDeployedManifestsFromDisk(
     githubSync: {
       ...existingGh,
       enabled: true,
-      owner: normalizeGithubOwner(existingGh.owner || ghEnv.ownerEnv || DEFAULT_GITHUB_OWNER),
+      owner: DEFAULT_GITHUB_OWNER,
       repoName: DEFAULT_GITHUB_REPO_NAME,
-      branch: existingGh.branch || ghEnv.branchEnv || 'main',
-      remoteUrl: `https://github.com/${normalizeGithubOwner(existingGh.owner || ghEnv.ownerEnv || DEFAULT_GITHUB_OWNER)}/${DEFAULT_GITHUB_REPO_NAME}.git`,
+      branch: DEFAULT_GITHUB_BRANCH,
+      remoteUrl: `https://github.com/${DEFAULT_GITHUB_OWNER}/${DEFAULT_GITHUB_REPO_NAME}.git`,
       syncMode: 'bidirectional',
       autoSyncOnSystemSync: true,
       tokenConfiguredInSecrets: ghEnv.configured,
@@ -2537,7 +2541,7 @@ function writeLocalVmManifest(realHost: ReturnType<typeof readRealHostTelemetry>
             : nikolaRevoked
               ? 'REVOKED_BY_AEGIS2'
               : 'FULL_COMMAND',
-          chatIdentity: `Mitek_1 SI · ${activeVmName}`,
+          chatIdentity: 'Nikola Mitek',
           sshMcpHybrids: 'CONNECTED_MITEK1_RAID1_AND_LUCY_01_TO_10000_BINARY_HYPERSPACE',
           raid1Mirror: {
             arrayName: '/dev/md0',
@@ -2964,13 +2968,10 @@ function loadInitialState(): VmTransmissionState {
           );
 
         const isParsedMitek1 = parsed.endpoint?.vmName?.startsWith('Mitek1_') ?? false;
-        const hasOldShadowChatInDisk = hasLegacyShadowChatLeak(parsed.chatMessages);
         let hydratedChat = sanitizeServerChatHistory(
           Array.isArray(parsed.chatMessages) &&
-            parsed.chatMessages.length > 0 &&
-            !hasOnlyLegacyWelcome &&
-            !hasOldShadowChatInDisk
-            ? parsed.chatMessages
+            !hasOnlyLegacyWelcome
+            ? withChannels(parsed.chatMessages)
             : [
                 createMitek1WelcomeMessage(
                   isParsedMitek1 ? parsed.endpoint.vmName : 'Mitek1_Linux_SI_VM',
@@ -2979,9 +2980,6 @@ function loadInitialState(): VmTransmissionState {
               ],
           80
         );
-        if (hasOldShadowChatInDisk) {
-          needsInitialPersist = true;
-        }
 
         // Only seed Lucy notification banners for non-Mitek1 legacy states
         if (!parsed.lucyNotifications && !isParsedMitek1) {
@@ -3106,11 +3104,10 @@ function loadInitialState(): VmTransmissionState {
                 ...createInitialGithubSyncState(undefined, ghEnv.configured, ghEnv.ownerEnv),
                 ...parsed.githubSync,
                 enabled: true,
-                owner: normalizeGithubOwner(
-                  parsed.githubSync.owner || ghEnv.ownerEnv || DEFAULT_GITHUB_OWNER
-                ),
+                owner: DEFAULT_GITHUB_OWNER,
+                branch: DEFAULT_GITHUB_BRANCH,
                 repoName: DEFAULT_GITHUB_REPO_NAME,
-                remoteUrl: `https://github.com/${normalizeGithubOwner(parsed.githubSync.owner || ghEnv.ownerEnv || DEFAULT_GITHUB_OWNER)}/${DEFAULT_GITHUB_REPO_NAME}.git`,
+                remoteUrl: `https://github.com/${DEFAULT_GITHUB_OWNER}/${DEFAULT_GITHUB_REPO_NAME}.git`,
                 syncMode: 'bidirectional',
                 autoSyncOnSystemSync: true,
                 tokenConfiguredInSecrets: ghEnv.configured,
@@ -4209,7 +4206,7 @@ function ensureExpandedMitekAsaEvolutionState(
 }
 
 // Enforce full Nikola Mitek purge and 7-layer infrastructure repair on boot so no legacy Nikola Mitek hooks or messages remain
-const hasResidualNikolaMessages = vmState.chatMessages.some(
+const hasResidualNikolaMessages = vmState.chatMessages.filter(m => !m.channel).some(
   (m) =>
     (m.role === 'nikola' &&
       m.aiIdentity !== 'aegis2' &&
@@ -5027,6 +5024,10 @@ async function startServer(): Promise<void> {
     res.json({ ok: true });
   });
 
+  app.get('/api/runtime/revision', (_req,res) => {
+    res.json({ok:true,vmAgents:vmState.vmAgents,revision:vmState.githubSync?.remoteHeadSha});
+  });
+
   app.get('/api/state', (_req, res) => {
     if (!isAuthorizedOperatorAdminRequest(_req)) {
       res.status(403).json({
@@ -5290,36 +5291,21 @@ async function startServer(): Promise<void> {
       res.status(401).json({ ok: false, error: 'Nieprawidłowy podpis HMAC webhooka GitHub.' });
       return;
     }
-    const startClearEpoch = chatClearEpoch;
-    const result = await syncGithubProjectLinuxClientBidirectional(vmState, {
-      workspaceRoot: process.cwd(),
-      direction: 'bidirectional',
-      commitMessage: `[GitHub Webhook] Synchronizacja obustronna po zdarzeniu push z repozytorium ${DEFAULT_GITHUB_REPO_NAME}`,
-    });
-    let nextWebhookState = result.state;
-    if (result.pulledFiles > 0) {
-      const pullNow = new Date().toISOString();
-      writeLocalVmManifest(readRealHostTelemetry(), nextWebhookState.kernelRoot?.unlocked !== false);
-      nextWebhookState = syncDeployedManifestsFromDisk(
-        synchronizeSystemState(
-          nextWebhookState,
-          `Webhook GitHub: wdrożono na żywo ${result.pulledFiles} pobranych plików`,
-          pullNow
-        ),
-        pullNow
-      );
-      persistAuxiliaryInfrastructureBundles(nextWebhookState);
+    const payload = req.body;
+    if (req.header('x-github-event') !== 'push' || payload?.ref !== 'refs/heads/main' ||
+        payload?.repository?.id !== 1503904138 || payload.repository.full_name !== 'u6930438163-code/Mitek_1' ||
+        payload.deleted || !/^[a-f0-9]{40}$/.test(payload.after)) {
+      res.status(202).json({ ok: true, scheduled: false });
+      return;
     }
-    vmState = mergeVmStateAfterAsyncOp(vmState, nextWebhookState, {
-      clearOccurredDuringOp: chatClearEpoch !== startClearEpoch,
-    });
-    schedulePersist();
-    if (result.pulledFiles > 0) {
-      broadcastWs({ type: 'system:sync', state: vmState, reason: result.logMessage });
-    } else {
-      broadcastWs({ type: 'vm:state', state: vmState });
-    }
-    res.json({ ok: result.ok, message: result.logMessage, state: vmState });
+    // A signed push can wake the same guarded queue as the watcher. Never
+    // return chat state or accept a branch, URL or file list from the hook.
+    const enabled = process.env.ENABLE_BACKGROUND_GITHUB_AUTOSYNC !== 'false' &&
+      !vmState.localLockdown?.active && isLocalOperationPermitted(vmState) &&
+      vmState.githubSync?.enabled && vmState.githubSync.autoSyncOnSystemSync &&
+      readServerGithubToken(false).configured && payload.after !== vmState.githubSync.remoteHeadSha;
+    if (enabled) scheduleLiveGithubAutoSync('GitHub main', 250);
+    res.status(202).json({ ok: true, scheduled: Boolean(enabled) });
   });
 
   app.post('/api/raid/sync', (req, res) => {
@@ -6564,14 +6550,13 @@ async function startServer(): Promise<void> {
   const needsMitek1Provision =
     vmState.endpoint.stationName !== 'Mitek_1' ||
     !vmState.endpoint.vmName.startsWith('Mitek1_');
-  const hasMergedOldShadowChat = hasLegacyShadowChatLeak(vmState.chatMessages);
   const hasOldVmTraces = hasLegacyLinuxShadowVmTraces(vmState);
-  if (needsMitek1Provision || hasMergedOldShadowChat) {
+  if (needsMitek1Provision) {
     vmState = provisionNewMitek1VmState(vmState, {
       vmName: vmState.endpoint.vmName.startsWith('Mitek1_')
         ? vmState.endpoint.vmName
         : 'Mitek1_Linux_SI_VM',
-      resetChat: true,
+      resetChat: !vmState.chatMessages.some(m => m.role === 'user' || m.channel),
       reason: 'Uruchomienie czystej maszyny wirtualnej Linux + SI na statku Mitek_1 (Autonomia 24/7 + Pełny Admin i Dowództwo Mitek_1)',
     });
     writeLocalVmManifest(readRealHostTelemetry(), true);
@@ -6583,11 +6568,12 @@ async function startServer(): Promise<void> {
     persistAuxiliaryInfrastructureBundles(vmState);
     schedulePersist();
   }
-  // Auto-migrate legacy GitHub target to u6930438163-code/Shadow (automatic bidirectional Pull ⇄ Push)
+  // Auto-migrate legacy GitHub target to u6930438163-code/Mitek_1 (automatic bidirectional Pull ⇄ Push)
   if (
     !vmState.githubSync ||
     vmState.githubSync.repoName !== DEFAULT_GITHUB_REPO_NAME ||
     vmState.githubSync.owner !== DEFAULT_GITHUB_OWNER ||
+    vmState.githubSync.branch !== DEFAULT_GITHUB_BRANCH ||
     vmState.githubSync.syncMode !== 'bidirectional' ||
     !vmState.githubSync.autoSyncOnSystemSync
   ) {
@@ -7056,8 +7042,26 @@ async function startServer(): Promise<void> {
     res.json({ ok: true, state: vmState });
   });
 
+  const vmSettings = process.env as VmSettings;
+  const chatRoutes = () => ({
+    privateNikolaRoute: Boolean(vmRoute(vmSettings,'nikola').transport),
+    vmChat: (local:Respond) => vmResponder(vmSettings,local,
+      Boolean(vmState.localLockdown?.active) || !isLocalOperationPermitted(vmState),invokeSsh),
+  });
+  const commitConversation = (messages: NikolaChatMessage[]) => {
+    vmState = {...vmState, chatMessages:sanitizeServerChatHistory(messages,80),
+      syncRevision:vmState.syncRevision + 1, lastSyncedAt:new Date().toISOString()};
+    schedulePersist();
+    broadcastWs({type:'vm:state',state:vmState});
+  };
+
   app.post('/api/chat/send', async (req, res) => {
     const payload = (req.body && typeof req.body === 'object' ? req.body : {}) as ChatSendPayload;
+    const invalid = channelError(payload);
+    if (invalid) {
+      res.status(400).json({ok:false,error:invalid});
+      return;
+    }
     const opCheck = verifyAndNormalizeSoleOperator(payload.operatorName, {
       soleOperatorName: vmState.sovereignLink?.soleOperatorName,
     });
@@ -7101,13 +7105,13 @@ async function startServer(): Promise<void> {
         {
           ...payload,
           operatorName: opCheck.operatorName,
-          targetAi: 'linux_shadow_si_vm',
+          targetAi: payload.targetAi ?? 'nikola',
           model: BUILT_IN_CHAT_MODEL,
         },
         {
           env: {},
           strictBuiltInModel: true,
-          soleShadowOnly: !isMitek1LinuxSiVm(vmState),
+          soleShadowOnly: !isMitek1LinuxSiVm(vmState), ...chatRoutes(),
           llmGenerator: serverA97NeuralGenerator,
           subagentDirectExecutor: chatSubagentTracker.subagentDirectExecutor,
           subagentFallbackExecutor: chatSubagentTracker.subagentFallbackExecutor,
@@ -7117,6 +7121,11 @@ async function startServer(): Promise<void> {
       if (!result.ok) {
         const status = /ZABLOKOWANY/i.test(result.error) ? 403 : 502;
         res.status(status).json({ ok: false, error: result.error, state: vmState });
+        return;
+      }
+      if (result.channelOnly) {
+        commitConversation(result.state.chatMessages);
+        res.json({ok:true,state:vmState,reply:result.replyMessage,chatMessages:vmState.chatMessages});
         return;
       }
       if (
@@ -7130,7 +7139,7 @@ async function startServer(): Promise<void> {
             agentId: 'linux_shadow_si_vm',
             channel: 'chat',
             agentLabel: isMitek1LinuxSiVm(vmState)
-              ? `Mitek_1 SI · ${vmState.endpoint.vmName}`
+              ? 'Nikola Mitek'
               : 'Subagent Linux_Shadow_SI_VM',
             command: typeof payload.text === 'string' ? payload.text.trim().slice(0, 240) : '',
             mode:
@@ -7339,7 +7348,7 @@ async function startServer(): Promise<void> {
         executedImmediateGithubSync = true;
         liveSynced = true;
         const ghLine = ghRes.ok
-          ? `✓ **GitHub Pull⇄Push (${DEFAULT_GITHUB_OWNER}/${DEFAULT_GITHUB_REPO_NAME}@${DEFAULT_GITHUB_BRANCH}):** pobrano **${ghRes.pulledFiles}**, wypchnięto **${ghRes.pushedFiles}**, konflikty **${ghRes.conflictFiles}**, potwierdzone zdalne HEAD SHA: \`${ghRes.confirmedRemoteSha ?? ghRes.headSha ?? 'lokalne'}\` (auto-sync co 60s + na żywo AKTYWNY).`
+          ? `✓ **GitHub Pull⇄Push (${DEFAULT_GITHUB_OWNER}/${DEFAULT_GITHUB_REPO_NAME}@${DEFAULT_GITHUB_BRANCH}):** pobrano **${ghRes.pulledFiles}**, wypchnięto **${ghRes.pushedFiles}**, konflikty **${ghRes.conflictFiles}**, potwierdzone zdalne HEAD SHA: \`${ghRes.confirmedRemoteSha ?? ghRes.headSha ?? 'lokalne'}\` (auto-sync co 15s + na żywo AKTYWNY).`
           : `⚠️ **GitHub Sync (${DEFAULT_GITHUB_OWNER}/${DEFAULT_GITHUB_REPO_NAME}@${DEFAULT_GITHUB_BRANCH}):** ${ghRes.error ?? ghRes.logMessage ?? 'Synchronizacja zdalna oczekująca/nieudana'} (auto-sync lokalny i ponowienie w tle aktywne).`;
         if (!finalReplyMessage.content.includes('potwierdzone zdalne HEAD SHA')) {
           finalReplyMessage = {
@@ -8633,30 +8642,23 @@ async function startServer(): Promise<void> {
     void handleSubagentExecute(req, res);
   });
 
-  app.post('/api/chat/clear', async (_req, res) => {
+  const clearMitekChannel = (target:unknown) => {
+    const channel = resolveChannel(target);
+    if (!channel) return false;
+    chatClearEpoch += 1;
+    vmState = clearChannel(vmState,channel);
+    schedulePersist();
+    broadcastWs({type:'system:sync',state:vmState,reason:'Wyczyszczono kanał ' + channel});
+    return true;
+  };
+
+  app.post('/api/chat/clear', async (req, res) => {
     await withChatMutationLock(async () => {
-      const now = new Date().toISOString();
-      chatClearEpoch += 1;
-      const spontCleared = clearSpontaneousChatOnServerRef(now);
-      const purged = purgeChatAndSystemBuffers(vmState, {
-        clearMessages: true,
-        clearBuffer: true,
-        preserveLatestMessages: isMitek1LinuxSiVm(vmState)
-          ? [createMitek1WelcomeMessage(vmState.endpoint.vmName, now)]
-          : createInitialShadowMessages(now),
-        reason: `Wyczyszczono historię czatu (${vmState.chatMessages.length} wiadomości), bufor konsoli, bufor wejścia oraz czat spontaniczny (${spontCleared.removedCount} wiadomości).`,
-        nowIso: now,
-      });
-      vmState = syncDeployedManifestsFromDisk(purged.state, now);
-      persistAuxiliaryInfrastructureBundles(vmState);
-      schedulePersist();
-      scheduleLiveGithubAutoSync('Wyczyszczenie historii czatu i bufora systemu', 2500);
-      broadcastWs({
-        type: 'system:sync',
-        state: vmState,
-        reason: 'Wyczyszczono historię czatu, bufor wejścia, konsolę i czat spontaniczny',
-      });
-      res.json({ ok: true, summary: purged.clearSummary, state: vmState });
+      if (!clearMitekChannel(req.body?.targetAi)) {
+        res.status(400).json({ok:false,error:'Nieznany kanał.'});
+        return;
+      }
+      res.json({ok:true,state:vmState});
     });
   });
 
@@ -12909,7 +12911,7 @@ async function startServer(): Promise<void> {
         const raw = JSON.parse(migratedSpont.text);
         const hydrated = hydrateSpontaneousChatState(raw, new Date().toISOString());
         if (isMitek1LinuxSiVm(vmState)) {
-          return { ...hydrated, aiName: `Mitek_1 SI · ${vmState.endpoint.vmName}`, messages: [] };
+          return { ...hydrated, aiName: 'Nikola Mitek' };
         }
         if (!hydrated.aiName || /alicj/i.test(hydrated.aiName)) {
           return { ...hydrated, aiName: 'Shadow · Linux_Shadow_SI_VM' };
@@ -12922,7 +12924,7 @@ async function startServer(): Promise<void> {
     return {
       ...createInitialSpontaneousChatState(new Date().toISOString()),
       aiName: isMitek1LinuxSiVm(vmState)
-        ? `Mitek_1 SI · ${vmState.endpoint.vmName}`
+        ? 'Nikola Mitek'
         : 'Shadow · Linux_Shadow_SI_VM',
     };
   };
@@ -12970,7 +12972,7 @@ async function startServer(): Promise<void> {
     spontaneousChat = {
       ...nextSpontBase,
       aiName: isMitek1LinuxSiVm(vmState)
-        ? `Mitek_1 SI · ${vmState.endpoint.vmName}`
+        ? 'Nikola Mitek'
         : nextSpontBase.aiName,
     };
     persistSpontaneousChat();
@@ -13122,10 +13124,11 @@ async function startServer(): Promise<void> {
           id: appended.message.id,
           role: 'nikola',
           senderName: isMitek1Spont
-            ? `Mitek_1 SI · ${vmState.endpoint.vmName}`
+            ? 'Nikola Mitek'
             : 'Shadow (Linux_Shadow_SI_VM)',
-          aiIdentity: 'linux_shadow_si_vm',
-          avatarKey: isMitek1Spont ? 'avatar_lucy_ship' : 'avatar_shadow',
+          channel: isMitek1Spont ? 'nikola' : 'linux_shadow_si_vm',
+          aiIdentity: isMitek1Spont ? 'nikola' : 'linux_shadow_si_vm',
+          avatarKey: isMitek1Spont ? 'avatar_nikola' : 'avatar_shadow',
           ts: msgNowIso,
           content: appended.message.content,
           attachments: [],
@@ -13503,7 +13506,7 @@ async function startServer(): Promise<void> {
         },
         nowIso
       ),
-      aiName: isMitek1 ? `Mitek_1 SI · ${vmState.endpoint.vmName}` : preset.aiDisplayName,
+      aiName: isMitek1 ? 'Nikola Mitek' : preset.aiDisplayName,
       ...(isMitek1 ? { messages: [] } : {}),
     };
     persistSpontaneousChat();
@@ -13871,7 +13874,7 @@ async function startServer(): Promise<void> {
       id: `msg-bg-opt-${Date.now().toString(36)}`,
       role: 'nikola' as const,
       senderName: isMitek1Opt
-        ? `Mitek_1 SI · ${vmState.endpoint.vmName}`
+        ? 'Nikola Mitek'
         : 'Shadow (Subagent Linux_Shadow_SI_VM · AI Studio)',
       aiIdentity: 'linux_shadow_si_vm' as const,
       avatarKey: isMitek1Opt ? ('avatar_lucy_ship' as const) : ('avatar_shadow' as const),
@@ -14626,6 +14629,8 @@ export function injectQuery(url) {
             break;
           }
           if (msg.payload && typeof msg.payload === 'object') {
+            const invalid = channelError(msg.payload);
+            if (invalid) { sendWs(ws, {type:'error',message:invalid}); break; }
             const wsOpCheck = verifyAndNormalizeSoleOperator(msg.payload.operatorName, {
               soleOperatorName: vmState.sovereignLink?.soleOperatorName,
             });
@@ -14655,13 +14660,13 @@ export function injectQuery(url) {
                 {
                   ...wsPayload,
                   operatorName: wsOpCheck.operatorName,
-                  targetAi: 'linux_shadow_si_vm',
+                  targetAi: wsPayload.targetAi ?? 'nikola',
                   model: BUILT_IN_CHAT_MODEL,
                 },
                 {
                   env: {},
                   strictBuiltInModel: true,
-                  soleShadowOnly: !isMitek1LinuxSiVm(vmState),
+                  soleShadowOnly: !isMitek1LinuxSiVm(vmState), ...chatRoutes(),
                   llmGenerator: serverA97NeuralGenerator,
                   subagentDirectExecutor: wsChatSubagentTracker.subagentDirectExecutor,
                   subagentFallbackExecutor: wsChatSubagentTracker.subagentFallbackExecutor,
@@ -14670,6 +14675,10 @@ export function injectQuery(url) {
                 }
               );
               if (res.ok) {
+                if (res.channelOnly) {
+                  commitConversation(res.state.chatMessages);
+                  return;
+                }
                 if (
                   !wsChatSubagentTracker.wasLinuxVmRecorded() &&
                   res.replyMessage.aiIdentity === 'linux_shadow_si_vm'
@@ -14681,7 +14690,7 @@ export function injectQuery(url) {
                       agentId: 'linux_shadow_si_vm',
                       channel: 'chat',
                       agentLabel: isMitek1LinuxSiVm(vmState)
-                        ? `Mitek_1 SI · ${vmState.endpoint.vmName}`
+                        ? 'Nikola Mitek'
                         : 'Subagent Linux_Shadow_SI_VM',
                       command:
                         typeof wsPayload?.text === 'string'
@@ -14808,27 +14817,7 @@ export function injectQuery(url) {
         }
         case 'chat:clear': {
           void withChatMutationLock(async () => {
-            const clearNow = new Date().toISOString();
-            chatClearEpoch += 1;
-            const spontCleared = clearSpontaneousChatOnServerRef(clearNow);
-            const purged = purgeChatAndSystemBuffers(vmState, {
-              clearMessages: true,
-              clearBuffer: true,
-              preserveLatestMessages: isMitek1LinuxSiVm(vmState)
-                ? [createMitek1WelcomeMessage(vmState.endpoint.vmName, clearNow)]
-                : createInitialShadowMessages(clearNow),
-              reason: `Wyczyszczono historię czatu (${vmState.chatMessages.length} wiadomości), bufor konsoli, bufor wejścia oraz czat spontaniczny (${spontCleared.removedCount} wiadomości) przez WS.`,
-              nowIso: clearNow,
-            });
-            vmState = syncDeployedManifestsFromDisk(purged.state, clearNow);
-            persistAuxiliaryInfrastructureBundles(vmState);
-            schedulePersist();
-            scheduleLiveGithubAutoSync('Wyczyszczenie czatu i bufora przez WS', 2500);
-            broadcastWs({
-              type: 'system:sync',
-              state: vmState,
-              reason: 'Wyczyszczono historię czatu, bufor wejścia, konsolę i czat spontaniczny (WS)',
-            });
+            if (!clearMitekChannel(msg.targetAi)) sendWs(ws,{type:'error', message:'Nieznany kanał.'});
           });
           break;
         }
@@ -15026,6 +15015,29 @@ export function injectQuery(url) {
     }
   }, 120_000);
 
+  // The two VM routes tick independently of browser sessions. A failed
+  // transport must not overwrite live chat or delay the next daemon tick.
+  let checkingVms = false;
+  const checkVmAgents = async () => {
+    if (checkingVms) return;
+    checkingVms = true;
+    try {
+      const blocked = process.env.MITEK_BACKGROUND === 'false' || !linuxVmBackgroundDaemon.enabled || vmState.powerState !== 'RUNNING' ||
+        Boolean(vmState.localLockdown?.active) || !isLocalOperationPermitted(vmState);
+      const vmAgents = await runVmCycles(vmSettings,blocked,invokeSsh);
+      for (const agent of vmAgents) {
+        if (agent.status !== 'unconfigured') continue;
+        agent.detail = agent.agent === 'nikola'
+          ? 'Ostatnie potwierdzone main · ' + (vmState.githubSync?.remoteHeadSha?.slice(0,7) || 'brak danych')
+          : 'Serwer aplikacji · czas pracy procesu ' + Math.floor(process.uptime()) + ' s';
+      }
+      vmState = {...vmState,vmAgents};
+      broadcastWs({type:'vm:state',state:vmState});
+    } finally { checkingVms = false; }
+  };
+  void checkVmAgents();
+  setInterval(checkVmAgents, 300_000);
+
   // Autonomous 24/7 background operations daemon for Subagent Linux_Shadow_SI_VM + Mitek_1
   setInterval(() => {
     runBackgroundDaemonTick({ force: false });
@@ -15112,7 +15124,7 @@ export function injectQuery(url) {
       };
     }
 
-    if (!forceImmediate && process.env.ENABLE_BACKGROUND_GITHUB_AUTOSYNC !== 'true') {
+    if (!forceImmediate && process.env.ENABLE_BACKGROUND_GITHUB_AUTOSYNC === 'false') {
       return {
         ok: true,
         executed: false,
@@ -15279,21 +15291,32 @@ export function injectQuery(url) {
     setTimeout(() => {
       if (!vmState.localLockdown?.active && readServerGithubToken(false).configured) {
         void runAutonomousGithubProjectLinuxClientSync(
-          `Shadow Auto-Sync Start (${DEFAULT_GITHUB_OWNER}/${DEFAULT_GITHUB_REPO_NAME})`,
+          `Mitek_1 Auto-Sync Start (${DEFAULT_GITHUB_OWNER}/${DEFAULT_GITHUB_REPO_NAME})`,
           false
         );
       }
     }, 6000);
 
-    // Continuous 60s automatic bidirectional Pull ⇄ Push loop (no-op when token is absent or Air-Gap is active)
+    // Continuous automatic bidirectional Pull ⇄ Push loop (no-op when token is absent or Air-Gap is active)
     setInterval(() => {
       if (!vmState.localLockdown?.active && readServerGithubToken(false).configured) {
         void runAutonomousGithubProjectLinuxClientSync(
-          `Shadow Auto-Sync 60s (${DEFAULT_GITHUB_OWNER}/${DEFAULT_GITHUB_REPO_NAME})`,
+          `Mitek_1 Auto-Sync 15s (${DEFAULT_GITHUB_OWNER}/${DEFAULT_GITHUB_REPO_NAME})`,
           false
         );
       }
-    }, 60_000);
+    }, 15_000);
+
+    // Debounce real editor saves. Do not watch chat, secrets or generated data.
+    for (const dir of ['src','worker','scripts','functions']) {
+      try {
+        fs.watch(path.resolve(process.cwd(),dir),{recursive:true},(_event,file) => {
+          if (file && !file.includes('.remote-conflict-') && /\.(?:[cm]?[jt]sx?|css|html|jsonc?)$/.test(file)) {
+            scheduleLiveGithubAutoSync('Zmiana kodu',1500);
+          }
+        });
+      } catch { /* The polling loop also covers filesystems without recursive watches. */ }
+    }
   }
 
   // Real filesystem watcher on data/: if an operator drops a new local DB/file (e.g. svl-364),
@@ -15398,9 +15421,6 @@ export function injectQuery(url) {
         schedulePersist();
         if (clients.size > 0) {
           broadcastWs({ type: 'system:sync', state: vmState, reason: 'Synchronizacja startowa' });
-        }
-        if (process.env.ENABLE_BACKGROUND_GITHUB_AUTOSYNC === 'true') {
-          return runAutonomousGithubProjectLinuxClientSync('Boot');
         }
         return undefined;
       })

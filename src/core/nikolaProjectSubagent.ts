@@ -257,11 +257,15 @@ const IGNORED_DIRS = new Set([
   'node_modules',
   '.git',
   'dist',
+  'mitek-local.git',
   '.playwright-cli',
   '.aistudio',
 ]);
 
 const FORBIDDEN_BASENAME_PATTERNS = [
+  /^\.dev\.vars(?:\..*)?$/i,
+  /^(?:\.npmrc|\.netrc|\.git-credentials|\.ssh|\.wrangler|\.cloudflared)$/i,
+  /^(?:secrets?|tokens?)(?:\..*)?$/i,
   /^\.env(\..+)?$/i,
   /\.pem$/i,
   /\.key$/i,

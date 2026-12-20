@@ -96,7 +96,7 @@ describe('chatLiveSyncEngine', () => {
     assert.equal(ghRes.intent.githubSyncRequested, true);
     assert.equal(ghRes.shouldSynchronize, true);
     assert.equal(ghRes.state.githubSync.owner, 'u6930438163-code');
-    assert.equal(ghRes.state.githubSync.repoName, 'Shadow');
+    assert.equal(ghRes.state.githubSync.repoName, 'Mitek_1');
     assert.equal(ghRes.state.githubSync.branch, 'main');
     assert.equal(ghRes.state.githubSync.syncMode, 'bidirectional');
     assert.equal(ghRes.state.githubSync.autoSyncOnSystemSync, true);

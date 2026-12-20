@@ -1,15 +1,21 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Send, Terminal, Trash2 } from 'lucide-react';
-import { BUILT_IN_CHAT_MODEL } from '../core/vllmHybrid';
+import { shieldFetch } from '../core/clientShieldSession';
+import { AGENTS, CHANNELS, NAMES, VM_NAMES, withChannels } from '../core/mitekChannels';
+import type { ChatChannel, VmAgentStatus } from '../types/transmission';
 import { RichMarkdownRenderer } from './ChatInteractiveLibrary';
 import type { ChatSendPayload, NikolaChatMessage, VmTransmissionState } from '../types/transmission';
 
 export interface MitekAiChatWorkspaceProps {
-  state: { endpoint: Pick<VmTransmissionState['endpoint'], 'stationName' | 'vmName'>; chatMessages: NikolaChatMessage[] };
+  state: {
+    endpoint: Pick<VmTransmissionState['endpoint'], 'stationName' | 'vmName'>;
+    chatMessages: NikolaChatMessage[];
+    vmAgents?: VmAgentStatus[];
+  };
   verified?: boolean;
   chatSending: boolean;
   onSendChatMessage: (payload: ChatSendPayload) => Promise<{ ok: boolean; error?: string }>;
-  onClearChat: () => Promise<void>;
+  onClearChat: (channel: ChatChannel) => Promise<void>;
   externalDraft?: string | null;
   onConsumeExternalDraft?: () => void;
 }
@@ -57,15 +63,64 @@ export const MitekAiChatWorkspace: React.FC<MitekAiChatWorkspaceProps> = ({
   externalDraft,
   onConsumeExternalDraft,
 }) => {
-  const [draft, setDraft] = useState('');
+  const [channel, setChannel] = useState<ChatChannel>('nikola');
+  const [checks, setChecks] = useState<VmAgentStatus[]>();
+  const [newRelease, setNewRelease] = useState(false);
+  const deployed = useRef<string | undefined>(import.meta.env.VITE_MITEK_SHA || undefined);
+  const [drafts, setDrafts] = useState<Partial<Record<ChatChannel, string>>>({});
+  const draft = drafts[channel] ?? '';
+  const setDraft = (value: string) => setDrafts((prev) => ({ ...prev, [channel]: value }));
+  const messages = withChannels(state.chatMessages).filter((m) => m.channel === channel);
+  const agents = channel === 'wszyscy' ? AGENTS : [channel];
+  const canRun = channel === 'nikola';
   const [runAsRoot, setRunAsRoot] = useState(false);
   const [clearing, setClearing] = useState(false);
   const endRef = useRef<HTMLDivElement | null>(null);
+  const hasDraft = Object.values(drafts).some((t) => Boolean(t?.length));
+
+  useEffect(() => {
+    let active = true;
+    const poll = async () => {
+      if (document.hidden || !navigator.onLine) return;
+      try {
+        const response = await shieldFetch('/api/runtime/revision');
+        if (!response.ok) return;
+        const data = await response.json();
+        if (!active || !data.ok) return;
+        if (Array.isArray(data.vmAgents)) setChecks(data.vmAgents);
+        if (!data.deployed || !/^[a-f0-9]{40}$/.test(data.revision)) return;
+        deployed.current ??= data.revision;
+        if (deployed.current !== data.revision) {
+          setNewRelease(true);
+          if (
+            !chatSending &&
+            !clearing &&
+            !hasDraft &&
+            sessionStorage.getItem('mitek:last-reload') !== data.revision
+          ) {
+            sessionStorage.setItem('mitek:last-reload', data.revision);
+            window.location.reload();
+          }
+        }
+      } catch {
+        /* Retry after the next interval. */
+      }
+    };
+    const timer = window.setInterval(poll, 15_000);
+    document.addEventListener('visibilitychange', poll);
+    return () => {
+      active = false;
+      window.clearInterval(timer);
+      document.removeEventListener('visibilitychange', poll);
+    };
+  }, [chatSending, clearing, hasDraft]);
   const textareaRef = useRef<HTMLTextAreaElement | null>(null);
 
   useEffect(() => {
     if (externalDraft) {
-      setDraft(externalDraft);
+      setChannel('nikola');
+      setRunAsRoot(false);
+      setDrafts((prev) => ({ ...prev, nikola: externalDraft }));
       onConsumeExternalDraft?.();
       textareaRef.current?.focus();
     }
@@ -73,34 +128,32 @@ export const MitekAiChatWorkspace: React.FC<MitekAiChatWorkspaceProps> = ({
 
   useEffect(() => {
     endRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' });
-  }, [state.chatMessages.length, chatSending]);
+  }, [channel, messages.length, chatSending]);
 
   const handleSend = async (customText?: string, forceRoot?: boolean) => {
     const raw = (customText ?? draft).trim();
-    if (!raw || chatSending) return;
-    const isRoot = forceRoot ?? runAsRoot;
-    if (customText === undefined) {
-      setDraft('');
-    }
-    await onSendChatMessage({
+    if (!raw || clearing || chatSending) return;
+    const isRoot = canRun && (forceRoot ?? runAsRoot);
+    const sent = await onSendChatMessage({
       text: raw,
       operatorName: 'Mateusz Mitek',
-      targetAi: 'linux_shadow_si_vm',
+      targetAi: channel,
       runAsRoot: isRoot,
     });
+    if (sent.ok && customText === undefined) {
+      setDrafts((prev) => (prev[channel] === draft ? { ...prev, [channel]: '' } : prev));
+    }
   };
 
   const handleClear = async () => {
     if (clearing || chatSending) return;
     setClearing(true);
     try {
-      await onClearChat();
+      await onClearChat(channel);
     } finally {
       setClearing(false);
     }
   };
-
-  const messages: NikolaChatMessage[] = state.chatMessages;
 
   return (
     <section
@@ -108,19 +161,58 @@ export const MitekAiChatWorkspace: React.FC<MitekAiChatWorkspaceProps> = ({
       className="flex h-full min-h-0 flex-col bg-[#0d1016] border border-white/10 rounded-xl overflow-hidden"
     >
       {/* Workspace Subheader */}
-      <div className="flex flex-wrap items-center justify-between gap-4 border-b border-white/10 px-5 py-3.5">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 px-3 py-2.5 sm:px-5 sm:py-3.5">
         <div className="min-w-0">
-          <h1 className="font-display text-base font-semibold text-zinc-100 truncate">
-            Czat na wbudowanym modelu SI
-          </h1>
-          <div className="mt-0.5 flex flex-wrap items-center gap-x-2 text-xs text-zinc-400">
-            <span className="font-mono text-cyan-300">{BUILT_IN_CHAT_MODEL}</span>
-            <span aria-hidden="true">·</span>
-            <span>
-              {state.endpoint.stationName} / {state.endpoint.vmName}
-            </span>
-            <span aria-hidden="true">·</span>
-            <span className="tabular-nums">Wiadomości: {messages.length}</span>
+          <div role="group" aria-label="Kanały czatu" className="flex flex-wrap gap-1">
+            {CHANNELS.map((id) => (
+              <button
+                key={id}
+                type="button"
+                aria-pressed={id === channel}
+                onClick={() => {
+                  setChannel(id);
+                  setRunAsRoot(false);
+                }}
+                className={`rounded-lg px-3 py-2 text-xs font-semibold cursor-pointer ${
+                  id === channel
+                    ? 'bg-cyan-400 text-zinc-950'
+                    : 'bg-[#141821] text-zinc-300 hover:bg-[#1c222e]'
+                }`}
+              >
+                {NAMES[id]}
+              </button>
+            ))}
+          </div>
+          <div className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-[11px] text-zinc-400">
+            {newRelease && <span role="status">Nowa wersja · odświeżenie po wysłaniu szkiców</span>}
+            {agents.map((id) => {
+              const vm = (checks ?? state.vmAgents)?.find((v) => v.agent === id);
+              const fresh = vm && Date.now() - Date.parse(vm.checkedAt) < 12 * 60_000;
+              const status =
+                !vm || !fresh
+                  ? 'brak aktualnego potwierdzenia'
+                  : vm.status === 'online'
+                    ? vm.transport.toUpperCase() + ' · online'
+                    : vm.status === 'offline'
+                      ? 'brak połączenia'
+                      : vm.status === 'disabled'
+                        ? 'wstrzymano'
+                        : 'brak konfiguracji VM';
+              const line = (
+                <>
+                  <span className="font-mono text-cyan-300">{VM_NAMES[id]}</span> · {status}
+                  {vm && ' · ' + formatTime(vm.checkedAt)}
+                </>
+              );
+              return vm?.detail ? (
+                <details key={id} className="max-w-full">
+                  <summary className="cursor-pointer">{line}</summary>
+                  <p className="mt-1 whitespace-pre-wrap break-words">{vm.detail}</p>
+                </details>
+              ) : (
+                <span key={id}>{line}</span>
+              );
+            })}
           </div>
         </div>
 
@@ -131,7 +223,7 @@ export const MitekAiChatWorkspace: React.FC<MitekAiChatWorkspaceProps> = ({
           className="inline-flex items-center gap-2 rounded-lg border border-white/10 bg-[#141821] px-4 py-2 text-xs font-medium text-zinc-200 hover:bg-[#1c222e] hover:border-white/20 disabled:opacity-45 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
         >
           <Trash2 className="h-3.5 w-3.5 text-zinc-400" />
-          <span>{clearing ? 'Czyszczenie…' : 'Wyczyść czat'}</span>
+          <span>{clearing ? 'Czyszczenie…' : 'Wyczyść kanał'}</span>
         </button>
       </div>
 
@@ -141,17 +233,16 @@ export const MitekAiChatWorkspace: React.FC<MitekAiChatWorkspaceProps> = ({
           <div className="mx-auto max-w-2xl py-10 space-y-6">
             <div className="space-y-2">
               <h2 className="font-display text-xl font-semibold text-zinc-100">
-                Połączono z maszyną {state.endpoint.vmName}
+                {channel === 'wszyscy' ? 'Nikola Mitek i Shadow Mitek' : NAMES[channel]}
               </h2>
               <p className="text-sm text-zinc-400 leading-relaxed max-w-prose">
-                Rozmawiaj bezpośrednio z wbudowanym modelem{' '}
-                <span className="font-mono text-zinc-200">{BUILT_IN_CHAT_MODEL}</span> albo przełącz
-                tryb na <span className="font-mono text-zinc-200">/root</span>, aby wykonywać
-                polecenia Linuxa na pokładzie {state.endpoint.stationName}.
+                {channel === 'wszyscy'
+                  ? 'Obie SI dostaną tę wiadomość i historię wspólnego kanału. Każda odpowie osobno.'
+                  : 'Prywatna rozmowa. Stan połączenia z maszyną widać nad czatem.'}
               </p>
             </div>
             <div className="grid gap-2.5 sm:grid-cols-2">
-              {STARTER_PROMPTS.map((item) => (
+              {STARTER_PROMPTS.filter((item) => canRun || !item.runAsRoot).map((item) => (
                 <button
                   key={item.label}
                   type="button"
@@ -184,8 +275,9 @@ export const MitekAiChatWorkspace: React.FC<MitekAiChatWorkspaceProps> = ({
                   <header className="mb-2 flex flex-wrap items-center justify-between gap-2 text-xs text-zinc-400">
                     <div className="flex flex-wrap items-center gap-2">
                       <span className="font-semibold text-zinc-100">
-                        {isUser ? msg.senderName || 'Mateusz Mitek' : msg.senderName || 'Mitek_1 SI'}
+                        {isUser ? msg.senderName || 'Mateusz Mitek' : msg.senderName || 'Nikola Mitek'}
                       </span>
+                      {!isUser && msg.sourceLabel && <span>{msg.sourceLabel}</span>}
                       {!isUser && msg.vllmMeta?.model && (
                         <>
                           <span aria-hidden="true">·</span>
@@ -214,7 +306,7 @@ export const MitekAiChatWorkspace: React.FC<MitekAiChatWorkspaceProps> = ({
                               {tw.lines.map((l) => l.text).join('\n')}
                             </pre>
                           </div>
-                        ) : null
+                        ) : null,
                       )}
                     </div>
                   )}
@@ -224,8 +316,7 @@ export const MitekAiChatWorkspace: React.FC<MitekAiChatWorkspaceProps> = ({
 
             {chatSending && (
               <div className="rounded-xl border border-white/10 bg-[#11141b] px-4 py-3 text-xs text-zinc-400 max-w-md">
-                Przetwarzanie odpowiedzi na modelu{' '}
-                <span className="font-mono text-cyan-300">{BUILT_IN_CHAT_MODEL}</span>…
+                Oczekiwanie na odpowiedź…
               </div>
             )}
             <div ref={endRef} />
@@ -251,20 +342,18 @@ export const MitekAiChatWorkspace: React.FC<MitekAiChatWorkspaceProps> = ({
               type="button"
               onClick={() => setRunAsRoot(false)}
               className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
-                !runAsRoot
-                  ? 'bg-cyan-400 text-zinc-950 font-semibold'
-                  : 'text-zinc-300 hover:text-white'
+                !runAsRoot ? 'bg-cyan-400 text-zinc-950 font-semibold' : 'text-zinc-300 hover:text-white'
               }`}
             >
               Rozmowa z SI
             </button>
             <button
               type="button"
+              disabled={!canRun}
+              hidden={!canRun}
               onClick={() => setRunAsRoot(true)}
               className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
-                runAsRoot
-                  ? 'bg-cyan-400 text-zinc-950 font-semibold'
-                  : 'text-zinc-300 hover:text-white'
+                runAsRoot ? 'bg-cyan-400 text-zinc-950 font-semibold' : 'text-zinc-300 hover:text-white'
               }`}
             >
               <Terminal className="h-3.5 w-3.5" />
@@ -292,14 +381,15 @@ export const MitekAiChatWorkspace: React.FC<MitekAiChatWorkspaceProps> = ({
             placeholder={
               runAsRoot
                 ? 'Wpisz polecenie Linuxa lub instrukcję /root (np. uname -a, free -h, kstatus)…'
-                : 'Napisz wiadomość do wbudowanego modelu SI na maszynie Mitek_1…'
+                : `Napisz wiadomość · ${NAMES[channel]}…`
             }
-            className="flex-1 min-h-[48px] max-h-40 resize-y rounded-lg border border-white/12 bg-[#11141b] px-3.5 py-2.5 text-sm text-zinc-100 placeholder:text-zinc-500 focus:outline-none focus:border-cyan-400"
+            aria-label="Wiadomość"
+            className="min-w-0 flex-1 min-h-[48px] max-h-40 resize-y rounded-lg border border-white/12 bg-[#11141b] px-3.5 py-2.5 text-sm text-zinc-100 placeholder:text-zinc-500 focus:outline-none focus:border-cyan-400"
           />
 
           <button
             type="submit"
-            disabled={chatSending || !draft.trim()}
+            disabled={clearing || chatSending || !draft.trim()}
             className="inline-flex h-[48px] items-center gap-2 rounded-lg bg-cyan-400 px-5 py-2 text-sm font-semibold text-zinc-950 hover:bg-cyan-300 disabled:opacity-45 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
           >
             <Send className="h-4 w-4" />

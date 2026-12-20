@@ -6,6 +6,9 @@ import {defineConfig} from 'vite';
 
 export default defineConfig(() => {
   return {
+    define: {
+      'import.meta.env.VITE_MITEK_SHA': JSON.stringify(process.env.WORKERS_CI_COMMIT_SHA ?? ''),
+    },
     plugins: [
       react(),
       tailwindcss(),

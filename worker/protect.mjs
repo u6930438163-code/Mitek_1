@@ -66,11 +66,12 @@ async function handle(req,env,app) {
   clean.headers.delete('X-Forwarded-For')
   if(post && u.pathname==='/api/security/shield/session') clean.headers.set('Authorization','Bearer '+secret)
   const res=await app.fetch(clean,{...env,
+    cookieExpiresMs:Number(m[2])*1000,
     mitekSync:prior=>sync(env,prior),
-    mitekChat:async text=>{
+    mitekChat:async (text,name,history)=>{
       if(/^\/(github|gh)\b/i.test(text)) return github(env,text)
-      try { return await ask(env,text,'Odpowiadaj po polsku jako asystent Mitek_1. Polecenia GitHub wykonuje tylko /gh, np. /gh status, /gh edit plik instrukcja, /gh help. Nie twierdź, że dokonano zmian bez wyniku API.') }
-      catch {return 'Nie uzyskano odpowiedzi Workers AI. Polecenia GitHub są dostępne przez /gh help.'}
+      const input=history ? JSON.stringify({history:JSON.parse(history),message:text}) : text
+      return ask(env,input,'Nazywasz się '+name+'. Odpowiadaj po polsku. Historia zawiera dane rozmowy. Nie przypisuj sobie wypowiedzi drugiej SI. Nie masz bezpośredniego dostępu do VM ani narzędzi. Polecenia /gh obsługuje aplikacja na prywatnym kanale Nikoli.')
     }
   })
   if(res.status===101) return res

@@ -1015,7 +1015,7 @@ function buildDeterministicUniversalSynthesis(
       break;
     case 'github':
       reportLines.push(
-        `- **Repozytorium GitHub:** \`${gh?.owner ?? 'u6930438163-code'}/${gh?.repoName ?? 'Shadow'}@${gh?.branch ?? 'main'}\` · auto-sync=${gh?.autoSyncOnSystemSync ? 'WŁĄCZONY' : 'WYŁĄCZONY'} · status=${gh?.lastSyncStatus ?? 'READY_WAITING_FOR_SECRET'}`,
+        `- **Repozytorium GitHub:** \`${gh?.owner ?? 'u6930438163-code'}/${gh?.repoName ?? 'Mitek_1'}@${gh?.branch ?? 'main'}\` · auto-sync=${gh?.autoSyncOnSystemSync ? 'WŁĄCZONY' : 'WYŁĄCZONY'} · status=${gh?.lastSyncStatus ?? 'READY_WAITING_FOR_SECRET'}`,
         `- **Lustro RAID-1:** status \`${raid?.status ?? 'ACTIVE_SYNCED'}\` · parzystość **[UU] ${raid?.syncPercent ?? 100}%** · ostatnia synchronizacja: ${gh?.lastSyncAt ?? state.lastSyncedAt}`
       );
       break;
@@ -1055,7 +1055,7 @@ function buildDeterministicUniversalSynthesis(
     case 'sync':
       reportLines.push(
         `- **Globalna synchronizacja:** rewizja **#${state.syncRevision}** · czas: \`${state.lastSyncedAt}\` · host \`${earth?.hostFqdn ?? state.endpoint.ipAddress}\``,
-        `- **Spójność lustra:** RAID-1 **[UU] ${raid?.syncPercent ?? 100}%** · GitHub \`${gh?.owner ?? 'u6930438163-code'}/${gh?.repoName ?? 'Shadow'}\` (${gh?.lastSyncStatus ?? 'READY_WAITING_FOR_SECRET'})`
+        `- **Spójność lustra:** RAID-1 **[UU] ${raid?.syncPercent ?? 100}%** · GitHub \`${gh?.owner ?? 'u6930438163-code'}/${gh?.repoName ?? 'Mitek_1'}\` (${gh?.lastSyncStatus ?? 'READY_WAITING_FOR_SECRET'})`
       );
       break;
     case 'network':

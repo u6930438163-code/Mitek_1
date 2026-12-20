@@ -7,5 +7,9 @@ coverage/
 .env*
 !.env.example
 .dev.vars
+.dev.vars.*
+*.remote-conflict-*
+*.pem
+*.key
 .wrangler/
 data/

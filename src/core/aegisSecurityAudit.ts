@@ -420,6 +420,8 @@ function cleanStateFromNikolaTampering(
 
   // 3. Purge all Nikola Mitek messages from chat history so only user, system notifications, Linux_Shadow_SI_VM, and AEGIS-2 messages remain
   const purgedChatMessages = (state.chatMessages ?? []).filter((msg) => {
+    // Mitek channels are not the retired privileged subagent.
+    if (msg.channel) return true;
     if (msg.content && msg.content.includes('równolegle z Nikolą Mitek')) return false;
     if (msg.role === 'user' || msg.role === 'system') return true;
     if (msg.aiIdentity === 'aegis2' || msg.aiIdentity === 'linux_shadow_si_vm') return true;

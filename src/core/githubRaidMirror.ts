@@ -14,7 +14,7 @@ function nextRaidEventId(prefix = 'raid'): string {
 }
 
 export const DEFAULT_GITHUB_OWNER = 'u6930438163-code';
-export const DEFAULT_GITHUB_REPO_NAME = 'Shadow';
+export const DEFAULT_GITHUB_REPO_NAME = 'Mitek_1';
 export const DEFAULT_GITHUB_BRANCH = 'main';
 export const DEFAULT_RAID_ARRAY = '/dev/md0' as const;
 export const DEFAULT_MIRROR_DIRECTORY = 'linux_shadow_si_vm/mitek_1_raid1_mirror';
@@ -215,7 +215,7 @@ export function createInitialGithubSyncState(
   tokenConfigured = false,
   ownerInput = ''
 ): GithubSyncState {
-  const owner = normalizeGithubOwner(ownerInput);
+  const owner = DEFAULT_GITHUB_OWNER;
   const repoName = DEFAULT_GITHUB_REPO_NAME;
   return {
     enabled: true,
@@ -228,46 +228,20 @@ export function createInitialGithubSyncState(
     mirrorToMitek1OnSync: true,
     tokenConfiguredInSecrets: tokenConfigured,
     secretEnvVarName: 'GITHUB_TOKEN',
-    authenticatedUser: tokenConfigured ? owner : null,
-    localGitInitialized: true,
-    localGitDir: '/tmp/shadow_git_repo.git',
-    localHeadSha: 'a1c9f42',
-    remoteHeadSha: tokenConfigured ? 'a1c9f42' : null,
-    trackedFilesCount: 34,
-    lastSyncAt: nowIso,
-    lastSyncStatus: tokenConfigured ? 'SYNCED_BIDIRECTIONAL' : 'READY_WAITING_FOR_SECRET',
-    syncPhase: tokenConfigured ? 'SYNCED_REMOTE' : 'PENDING_REMOTE',
+    authenticatedUser: null,
+    localGitInitialized: false,
+    localGitDir: '',
+    localHeadSha: '',
+    remoteHeadSha: null,
+    trackedFilesCount: 0,
+    lastSyncAt: null,
+    lastSyncStatus: tokenConfigured ? 'PENDING_VERIFICATION' : 'READY_WAITING_FOR_SECRET',
+    syncPhase: 'PENDING_REMOTE',
     conflictFilesCount: 0,
-    lastRemoteConfirmedAt: tokenConfigured ? nowIso : null,
+    lastRemoteConfirmedAt: null,
     lastSyncError: null,
-    commits: [
-      {
-        sha: 'a1c9f42',
-        message:
-          'Sync: Shadow-λ OS + Host Sfery Ziemi 0D + Cloudflare Workers/Pages -> repozytorium Shadow',
-        author: 'Subagent Shadow (Shadow-λ OS) <u6930438163@gmail.com>',
-        ts: nowIso,
-        direction: 'bidirectional',
-        filesCount: 34,
-      },
-    ],
-    history: [
-      {
-        id: 'gh-init-1',
-        ts: nowIso,
-        direction: 'bidirectional',
-        status: tokenConfigured ? 'ok' : 'pending_token',
-        repoFullName: `${owner}/${repoName}`,
-        branch: DEFAULT_GITHUB_BRANCH,
-        pulledFiles: 0,
-        pushedFiles: 34,
-        headSha: 'a1c9f42',
-        raidMirrored: true,
-        summary: tokenConfigured
-          ? `Skonfigurowano pełną synchronizację obustronną (Pull ⇄ Push) z repozytorium GitHub ${owner}/${repoName} oraz lustrem RAID-1 na Mitek_1.`
-          : `Skonfigurowano repozytorium GitHub "${repoName}" (branch: ${DEFAULT_GITHUB_BRANCH}, tryb: OBUSTRONNY PULL ⇄ PUSH) oraz lokalne repozytorium Git z replikacją RAID-1 na Mitek_1. Oczekuje na wpisanie GITHUB_TOKEN w Secrets.`,
-      },
-    ],
+    commits: [],
+    history: [],
   };
 }
 
@@ -415,24 +389,11 @@ export function applyGithubConfigPatch(
   }
   const repoName = DEFAULT_GITHUB_REPO_NAME;
 
-  const owner =
-    patch.owner !== undefined
-      ? normalizeGithubOwner(patch.owner)
-      : normalizeGithubOwner(current.owner);
-  if (!/^[a-zA-Z0-9-]+$/.test(owner)) {
-    return {
-      ok: false,
-      error: 'Nazwa właściciela (owner) GitHub jest nieprawidłowa.',
-    };
-  }
-
-  const branch =
-    patch.branch !== undefined ? patch.branch.trim() || 'main' : current.branch || 'main';
-  if (!/^[a-zA-Z0-9._/-]+$/.test(branch)) {
-    return {
-      ok: false,
-      error: 'Nazwa gałęzi (branch) Git jest nieprawidłowa.',
-    };
+  const owner = DEFAULT_GITHUB_OWNER;
+  const branch = DEFAULT_GITHUB_BRANCH;
+  if ((patch.owner !== undefined && normalizeGithubOwner(patch.owner) !== owner) ||
+      (patch.branch !== undefined && patch.branch.trim() !== branch)) {
+    return {ok:false, error:'Synchronizacja jest przypisana do u6930438163-code/Mitek_1 na gałęzi main.'};
   }
 
   if (patch.syncMode !== undefined && patch.syncMode !== 'bidirectional') {

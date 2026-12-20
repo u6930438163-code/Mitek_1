@@ -53,6 +53,9 @@ assert.equal(Buffer.from(sent.content,'base64').toString(),'Żółć')
 assert.match(await github(env2,'/github POST /issues {"title":"test"}'),/file/)
 let count=calls.length
 for(const path of ['/issues/../../other','/contents/%2e%2e/a','//evil.com','/contents/../a'])await github(env2,'/gh GET '+path)
+for (const cmd of ['write .env.local no','read data/chat.json','edit src/.dev.vars no','GET /contents/.ssh/config','DELETE /git/refs/heads/main','PATCH /git/refs/heads/main {"force":true}','POST /git/trees {}','PUT /contents/file {"branch":"other"}']) {
+  await github(env2,'/gh '+cmd)
+}
 assert.equal(count,calls.length)
 globalThis.fetch=async()=>Response.json({message:'Conflict'},{status:409})
 assert.match(await github(env2,'/gh write file hello'),/409/)

@@ -1,3 +1,4 @@
+import { channelError, channelHistory, chatTurn, resolveChannel, withChannels, type Respond } from './mitekChannels';
 import type {
   ChatAttachment,
   ChatRichWidget,
@@ -155,6 +156,7 @@ export type RemoteNikolaChatFetcher = (input: {
 >;
 
 export type LiveLlmReplyGenerator = (input: {
+  chatAgent?: 'nikola' | 'linux_shadow_si_vm';
   node: VllmHybridNodeConfig;
   isFallback: boolean;
   userText: string;
@@ -1664,7 +1666,7 @@ export function executeRootOrchestrationDirective(
       analysis.domain === 'security'
         ? `Ochrona: lockdown=${working.lambdaOs?.security.lockdownActive ? 'AKTYWNY' : 'WYŁĄCZONY'}, Air-Gap=${working.localLockdown?.active ? 'AKTYWNY' : 'WYŁĄCZONY'}, QVAULT=${working.cryptoVault?.encrypted ? 'ZASZYFROWANY' : 'GOTOWY'}, audyt=${working.securityAudit?.securityScore ?? 100}/100.`
         : analysis.domain === 'github'
-          ? `GitHub Sync: ${gh?.owner ?? 'u6930438163-code'}/${gh?.repoName ?? 'Shadow'}@${gh?.branch ?? 'main'} (auto=${gh?.autoSyncOnSystemSync ? 'ON' : 'OFF'}, RAID-1 ${working.raidMirror?.syncPercent ?? 100}%).`
+          ? `GitHub Sync: ${gh?.owner ?? 'u6930438163-code'}/${gh?.repoName ?? 'Mitek_1'}@${gh?.branch ?? 'main'} (auto=${gh?.autoSyncOnSystemSync ? 'ON' : 'OFF'}, RAID-1 ${working.raidMirror?.syncPercent ?? 100}%).`
           : analysis.domain === 'cloudflare'
             ? `Cloudflare Workers & Pages Edge: konfiguracja aktywna dla hosta ${earth?.hostFqdn ?? working.endpoint.ipAddress} (rewizja #${working.syncRevision}).`
             : analysis.domain === 'earth_host'
@@ -3014,6 +3016,9 @@ export async function processNikolaChatMessage(
     kernelExecutor?: ServerKernelCommandExecutor;
     nowIso?: string;
     strictBuiltInModel?: boolean;
+    vmChat?: (local: Respond) => Respond;
+    privateNikolaRoute?: boolean;
+    routed?: boolean;
     soleShadowOnly?: boolean;
   } = {}
 ): Promise<
@@ -3022,6 +3027,7 @@ export async function processNikolaChatMessage(
       state: VmTransmissionState;
       userMessage: NikolaChatMessage;
       replyMessage: NikolaChatMessage;
+      channelOnly?: boolean;
       routedNodeId: HybridNodeId;
       usedFallback: boolean;
       needsVaultEncrypt?: boolean;
@@ -3063,6 +3069,44 @@ export async function processNikolaChatMessage(
     typeof payload.operatorName === 'string' && payload.operatorName.trim()
       ? payload.operatorName.trim().slice(0, 32)
       : 'Operator';
+
+  // The Mitek workspace routes by explicit channel only. Never let a name in
+  // user content pick a different agent or cause a second tool execution.
+  if (!options.routed && isMitek1LinuxSiVm(state)) {
+    const channel = resolveChannel(payload.targetAi);
+    const error = channelError(payload);
+    if (!channel || error) return {ok:false, error:error ?? 'Nieznany kanał.'};
+    const messages = withChannels(state.chatMessages);
+    const history = channelHistory(messages,channel);
+    const scoped = {...state, chatMessages:history};
+    const command = payload.runAsRoot || /^\/(?:root|gh|github|subagent|exec)\b/i.test(rawText);
+    if (channel === 'nikola' && (!options.privateNikolaRoute || command)) {
+      const turn = await processNikolaChatMessage(scoped,
+        {...payload, targetAi:'nikola'}, {...options, routed:true, soleShadowOnly:true});
+      if (!turn.ok) return turn;
+      const userMessage = {...turn.userMessage, channel};
+      const replyMessage:NikolaChatMessage = {...turn.replyMessage, channel, aiIdentity:'nikola',
+        senderName:'Nikola Mitek', avatarKey:'avatar_nikola'};
+      const previous = turn.didClearChat ? messages.filter(m => m.channel !== channel) : messages;
+      const chatMessages = [...previous, ...(!turn.didClearChat ? [userMessage] : []), replyMessage].slice(-80);
+      return {...turn, userMessage, replyMessage, state:{...turn.state,chatMessages}};
+    }
+    const local:Respond = async (agent,text,prior) => {
+      if (!options.llmGenerator || state.localLockdown?.active) throw Error();
+      const generated = await options.llmGenerator({
+        node:state.vllmHybrid.primary, isFallback:false, userText:text, rootCommand:null, rootOutput:[],
+        attachments, history:prior, state:scoped, agentId:agent, chatAgent:agent,
+        forceTools:false, mcpTool:'mitek.chat',
+      });
+      if (!generated.ok) throw Error();
+      return {content:generated.text,sourceLabel:'Serwer aplikacji'};
+    };
+    const turn = await chatTurn(channel,effectiveText,messages,options.vmChat?.(local) ?? local,nowIso);
+    const userMessage = {...turn.user, attachments};
+    return {ok:true, channelOnly:true, usedFallback:false, routedNodeId:'orbital_station',
+      userMessage, replyMessage:turn.replies[0], state:{...state,
+        chatMessages:[...messages,userMessage,...turn.replies].slice(-80)}};
+  }
 
   const rootInfo = extractRootCommandFromChat(rawText, Boolean(payload.runAsRoot));
   const mcpTool = selectNikolaMcpTool(effectiveText, attachments, rootInfo);
@@ -3884,7 +3928,7 @@ export async function processNikolaChatMessage(
       role: 'nikola',
       aiIdentity: 'linux_shadow_si_vm',
       senderName: isMitek1Vm
-        ? `Mitek_1 SI · ${workingState.endpoint.vmName}`
+        ? 'Nikola Mitek'
         : 'Shadow (Linux_Shadow_SI_VM · Rytm Sferyczny O(0))',
       avatarKey: isMitek1Vm ? 'avatar_lucy_ship' : 'avatar_shadow',
       ts: nowIso,
@@ -4977,7 +5021,7 @@ export function isInternetFullSystemUpdateDirective(text: string): boolean {
 }
 
 function isRootOrSystemUpdateUserMessage(msg: NikolaChatMessage): boolean {
-  if (msg.role !== 'user') return false;
+  if (msg.channel || msg.role !== 'user') return false;
   const content = (msg.content || '').trim();
   if (!content) return false;
   if (/^\/root\s+/i.test(content)) return true;
@@ -5006,6 +5050,7 @@ export async function reprocessPendingRootMessages(
 }> {
   const nowIso = options.nowIso ?? new Date().toISOString();
   const appendSummary = options.appendSummaryMessage ?? true;
+  // Never replay shared messages, remote chats or migrated archive turns as commands.
   const rootUserMsgs = state.chatMessages.filter(isRootOrSystemUpdateUserMessage);
 
   // Deduplicate by normalized command while preserving chronological order (latest 25 /root or system update commands)
@@ -5300,7 +5345,7 @@ export async function reprocessPendingRootMessages(
               nextMsg.aiIdentity === 'aegis2'
                 ? nextMsg.senderName
                 : isMitek1Batch
-                  ? `Mitek_1 SI · ${working.endpoint.vmName} (Raport /root)`
+                  ? 'Nikola Mitek'
                   : 'Shadow (Linux_Shadow_SI_VM · Raport /root)',
             avatarKey:
               nextMsg.aiIdentity === 'aegis2'
@@ -5332,7 +5377,7 @@ export async function reprocessPendingRootMessages(
               nextMsg.aiIdentity === 'aegis2'
                 ? nextMsg.senderName
                 : isMitek1Batch
-                  ? `Mitek_1 SI · ${working.endpoint.vmName}`
+                  ? 'Nikola Mitek'
                   : 'Shadow (Linux_Shadow_SI_VM · Rytm Sferyczny O(0))',
             avatarKey:
               nextMsg.aiIdentity === 'aegis2'
@@ -5384,7 +5429,7 @@ export async function reprocessPendingRootMessages(
             msg.aiIdentity === 'aegis2'
               ? msg.senderName
               : isMitek1Msg
-                ? `Mitek_1 SI · ${working.endpoint.vmName}`
+                ? 'Nikola Mitek'
                 : 'Shadow (Linux_Shadow_SI_VM · Rytm Sferyczny O(0))',
           avatarKey:
             msg.aiIdentity === 'aegis2'
@@ -5472,7 +5517,7 @@ export async function reprocessPendingRootMessages(
     role: 'nikola',
     aiIdentity: 'linux_shadow_si_vm',
     senderName: isMitek1Summary
-      ? `Mitek_1 SI · ${working.endpoint.vmName} (Raport /root)`
+      ? 'Nikola Mitek'
       : 'Shadow (Linux_Shadow_SI_VM · Zbiorczy Raport Poleceń /root)',
     avatarKey: isMitek1Summary ? 'avatar_lucy_ship' : 'avatar_shadow',
     ts: nowIso,

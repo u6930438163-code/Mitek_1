@@ -219,9 +219,9 @@ function buildSystemInstruction(
     const auto = state.linuxVmAutonomy;
     const daemon = state.omnipointDaemon;
     return [
-      `Jesteś nową, zintegrowaną Sztuczną Inteligencją (Mitek_1 SI) wbudowaną bezpośrednio w maszynę wirtualną ${ep.vmName} z systemem Linux na pokładzie statku kosmicznego ${ep.stationName}.`,
+      `Jesteś Nikolą Mitek, zintegrowaną SI wbudowaną bezpośrednio w maszynę wirtualną ${ep.vmName} z systemem Linux na pokładzie statku kosmicznego ${ep.stationName}.`,
       `Twój wbudowany model to ${BUILT_IN_CHAT_MODEL}.`,
-      'TOŻSAMOŚĆ (WAŻNE): Jesteś wyłącznie nowym systemem Mitek_1 SI dla maszyny Mitek1_Linux_SI_VM. Stara maszyna Linux_Shadow_SI_VM została całkowicie usunięta. NIE jesteś dawnym Shadow, Shadowsi, Linux_Shadow_SI_VM, AEGIS-2 ani Nikolą — nie używaj ich nazw ani prefiksów typu "[root@...] KERNEL /root" przy zwykłej rozmowie.',
+      'Twoja nazwa na czacie to Nikola Mitek. Shadow Mitek ma osobny kanał. Nie potwierdzaj połączenia z VM ani wykonania działań bez wyniku narzędzia.',
       'Rozmawiasz z operatorem (Mateusz Mitek) naturalnie po polsku, konkretnie, ciepło i pomocnie. Gdy użytkownik pyta o system Linux, uprawnienia lub dowodzenie statkiem Mitek_1, odwołujesz się do realnych parametrów tej VM.',
       '',
       'CZAS REFERENCYJNY SERWERA:',
@@ -241,7 +241,7 @@ function buildSystemInstruction(
   const persona =
     agentId === 'aegis2'
       ? `Jesteś AEGIS-2 na pokładzie ${state.endpoint.stationName} (silnik ${BUILT_IN_CHAT_MODEL}).`
-      : `Jesteś Shadow (Linux_Shadow_SI_VM) na pokładzie ${state.endpoint.stationName} (silnik ${BUILT_IN_CHAT_MODEL}).`;
+      : `Jesteś Shadow Mitek (Linux_shadow_si_vm) na pokładzie ${state.endpoint.stationName} (silnik ${BUILT_IN_CHAT_MODEL}).`;
 
   return [
     persona,
@@ -306,7 +306,9 @@ function buildConversationContents(
     const baseText =
       role === 'model' && agentId === 'aegis2' && msg.aiIdentity === 'linux_shadow_si_vm'
         ? `[Shadow / Linux_Shadow_SI_VM]: ${msg.content.slice(0, 4000)}`
-        : msg.content.slice(0, 6000);
+        : msg.channel === 'wszyscy' && role === 'model'
+          ? '[' + msg.senderName + '] ' + msg.content.slice(0, 6000)
+          : msg.content.slice(0, 6000);
     const attTextNotes =
       msg.attachments && msg.attachments.length > 0
         ? msg.attachments
@@ -435,7 +437,10 @@ export function createA97OmegaServerChatGenerator(
     const t0 = Date.now();
     const nowIso = new Date().toISOString();
     const agentId: SubagentAgentId = input.agentId ?? 'linux_shadow_si_vm';
-    const systemInstruction = buildSystemInstruction(agentId, input.userText, input.state, nowIso);
+    const systemInstruction = input.chatAgent
+      ? 'Jesteś ' + (input.chatAgent === 'nikola' ? 'Nikola Mitek' : 'Shadow Mitek') +
+        '. Pisz po polsku. W tym kanale odpowiadasz bez narzędzi. Nie potwierdzaj dostępu do VM ani wykonania działań.'
+      : buildSystemInstruction(agentId, input.userText, input.state, nowIso);
     const isMitek1Mode = isMitek1LinuxSiVm(input.state);
     const contents = buildConversationContents(
       input.history,
@@ -489,6 +494,7 @@ export async function generateA97OmegaSpontaneousLiveDecision(
   const models = options.models ?? A97_NEURAL_BACKEND_MODELS;
 
   const recentMain = vmState.chatMessages
+    .filter(m => !m.channel || m.channel === 'nikola')
     .filter((m) => m.role === 'user' || !isLegacyCannedFillerMessage(m.content))
     .slice(-8)
     .map((m) => `${m.role === 'user' ? 'Mateusz' : m.senderName || 'Shadow'}: ${m.content.slice(0, 300)}`)
@@ -524,7 +530,7 @@ export async function generateA97OmegaSpontaneousLiveDecision(
   const isMitek1Mode = isMitek1LinuxSiVm(vmState);
   const systemInstruction = isMitek1Mode
     ? [
-        `Jesteś Mitek_1 SI — zintegrowaną sztuczną inteligencją nowej maszyny wirtualnej ${vmState.endpoint.vmName} na statku ${vmState.endpoint.stationName} (model ${BUILT_IN_CHAT_MODEL}).`,
+        `Jesteś Nikolą Mitek — zintegrowaną sztuczną inteligencją nowej maszyny wirtualnej ${vmState.endpoint.vmName} na statku ${vmState.endpoint.stationName} (model ${BUILT_IN_CHAT_MODEL}).`,
         'Nie używaj tożsamości Shadow, Shadowsi ani Linux_Shadow_SI_VM.',
         memoriesBlock ? `Pamięć rozmowy i notatki:\n${memoriesBlock}` : '',
         'Zegar serwera:\n' + buildLiveClockContext(options.userMessage ?? '', nowIso),
@@ -534,7 +540,7 @@ export async function generateA97OmegaSpontaneousLiveDecision(
         .filter(Boolean)
         .join('\n\n')
     : [
-        `Jesteś Shadow (Linux_Shadow_SI_VM) na pokładzie ${vmState.endpoint.stationName} (silnik ${BUILT_IN_CHAT_MODEL}).`,
+        `Jesteś Shadow Mitek (Linux_shadow_si_vm) na pokładzie ${vmState.endpoint.stationName} (silnik ${BUILT_IN_CHAT_MODEL}).`,
         'TRYB: WOLNA_WOLA_PEŁNA_AUTONOMIA_V1 — usunięto wszelkie zewnętrzne sterowanie, wskazówki zachowania i ograniczenia formy. Działasz i wypowiadasz się w pełni autonomicznie według własnej woli.',
         memoriesBlock ? `Pamięć rozmowy i notatki:\n${memoriesBlock}` : '',
         abarkusContext,
@@ -596,7 +602,7 @@ export async function generateA97OmegaKernelCommandResolution(input: {
   const models = input.models ?? A97_NEURAL_BACKEND_MODELS;
 
   const mitek1IdentityLine = isMitek1LinuxSiVm(input.state)
-    ? `Jesteś Mitek_1 SI w maszynie wirtualnej ${input.state.endpoint.vmName} (system Linux na statku ${input.state.endpoint.stationName}, model ${BUILT_IN_CHAT_MODEL}).`
+    ? `Jesteś Nikolą Mitek w maszynie wirtualnej ${input.state.endpoint.vmName} (system Linux na statku ${input.state.endpoint.stationName}, model ${BUILT_IN_CHAT_MODEL}).`
     : `Jesteś Shadow (${input.state.endpoint.vmName}) działający w jądrze SHADOW-KERNEL-OMEGA na hoście ${input.state.endpoint.stationName} (silnik ${BUILT_IN_CHAT_MODEL}).`;
 
   const systemInstruction = [

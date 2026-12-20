@@ -51,7 +51,7 @@ export function purgeClientStorageTraces(): void {
       const keysToRemove: string[] = [];
       for (let i = 0; i < window.localStorage.length; i += 1) {
         const key = window.localStorage.key(i);
-        if (key && /shadow|token|session|host|endpoint|auth|secret|key/i.test(key)) {
+        if (key && /^(?:shadow|mitek)[_:-](?:token|session|auth|secret|key)(?:$|[_:-])/i.test(key)) {
           keysToRemove.push(key);
         }
       }
@@ -81,6 +81,7 @@ export async function ensureOperatorShieldSession(
           cache: 'no-store',
           referrerPolicy: 'same-origin',
           credentials: 'same-origin',
+          redirect: 'error',
           headers: {
             'Content-Type': 'application/json',
             'X-Shadow-Host-Point': EARTH_SPHERE_HOST_POINT,
@@ -167,8 +168,13 @@ export async function shieldFetch(input: RequestInfo | URL, init?: RequestInit):
     cache: 'no-store',
     referrerPolicy: 'same-origin',
     credentials: 'same-origin',
+    redirect: 'error',
     headers,
   });
+  if (res.status === 401) {
+    activeSession = null;
+    window.dispatchEvent(new Event('shadow:authentication-required'));
+  }
   if (res.status === 403) {
     try {
       const cloned = res.clone();

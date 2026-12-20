@@ -41,7 +41,7 @@ test('provisionNewMitek1VmState creates and connects a Linux + AI VM on spaceshi
   assert.ok(provisioned.linuxVmAutonomy?.continuousMission?.includes('Mitek_1'));
   assert.equal(provisioned.omnipointDaemon?.enabled, true);
   assert.equal(provisioned.chatMessages.length, 1);
-  assert.equal(provisioned.chatMessages[0]?.senderName, 'Mitek_1 SI · Mitek1_Custom_Linux');
+  assert.equal(provisioned.chatMessages[0]?.senderName, 'Nikola Mitek');
   assert.ok(!provisioned.chatMessages[0]?.senderName?.includes('Shadow'));
   assert.ok(provisioned.chatMessages[0]?.content.includes('Mitek_1'));
   assert.ok(provisioned.chatMessages[0]?.content.includes(BUILT_IN_CHAT_MODEL));
@@ -150,6 +150,7 @@ test('hasLegacyShadowChatLeak detects old Shadow / AEGIS-2 / root spam chat turn
     hasLegacyShadowChatLeak([
       {
         ...cleanMsg,
+        channel: undefined,
         id: 'old-shadow-msg',
         senderName: 'Shadow (Linux_Shadow_SI_VM · Rytm Sferyczny O(0))',
       },
@@ -160,6 +161,7 @@ test('hasLegacyShadowChatLeak detects old Shadow / AEGIS-2 / root spam chat turn
     hasLegacyShadowChatLeak([
       {
         ...cleanMsg,
+        channel: undefined,
         id: 'chat-lucy-ntf-1',
         role: 'system',
         senderName: 'Raport Infrastruktury · MISJA',
@@ -169,7 +171,7 @@ test('hasLegacyShadowChatLeak detects old Shadow / AEGIS-2 / root spam chat turn
   );
 });
 
-test('processNikolaChatMessage responds strictly as Mitek_1 SI on Mitek1_Linux_SI_VM without Shadow identity', async () => {
+test('processNikolaChatMessage responds as Nikola Mitek on Mitek1_Linux_SI_VM without Shadow identity', async () => {
   const base = createInitialVmState('2026-12-19T17:00:00.000Z');
   const provisioned = provisionNewMitek1VmState(base, {
     vmName: 'Mitek1_Linux_SI_VM',
@@ -182,7 +184,7 @@ test('processNikolaChatMessage responds strictly as Mitek_1 SI on Mitek1_Linux_S
     {
       text: 'Opisz proszę nową maszynę wirtualną na statku Mitek_1.',
       operatorName: 'Mateusz Mitek',
-      targetAi: 'linux_shadow_si_vm',
+      targetAi: 'nikola',
       model: BUILT_IN_CHAT_MODEL,
     },
     {
@@ -200,7 +202,7 @@ test('processNikolaChatMessage responds strictly as Mitek_1 SI on Mitek1_Linux_S
   assert.equal(result.ok, true);
   if (result.ok) {
     assert.equal(result.userMessage.senderName, 'Mateusz Mitek');
-    assert.equal(result.replyMessage.senderName, 'Mitek_1 SI · Mitek1_Linux_SI_VM');
+    assert.equal(result.replyMessage.senderName, 'Nikola Mitek');
     assert.ok(!result.replyMessage.senderName?.includes('Shadow'));
     assert.ok(!result.replyMessage.content.includes('Linux_Shadow_SI_VM'));
   }

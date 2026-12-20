@@ -1,6 +1,8 @@
 import { startTransition, useCallback, useEffect, useRef, useState } from 'react';
 import { createInitialAegisSecurityAuditState } from '../core/aegisSecurityAudit';
 import type { AddLocalKnowledgeInput } from '../core/localKnowledgeVault';
+import type { ChatChannel } from '../types/transmission';
+import { NAMES } from '../core/mitekChannels';
 import { createMitek1WelcomeMessage } from '../core/mitek1VmProvisioner';
 import {
   createInitialSpontaneousChatState,
@@ -155,7 +157,7 @@ export interface LiveTransmissionApi {
   sendPointer: (input: PointerInputEvent) => void;
   sendKey: (input: KeyInputEvent) => void;
   sendChatMessage: (payload: ChatSendPayload) => Promise<{ ok: boolean; error?: string }>;
-  clearChat: () => Promise<void>;
+  clearChat: (channel?: ChatChannel) => Promise<void>;
   pollLucyNotifications: (scope?: 'next' | 'all') => Promise<{ ok: boolean; error?: string }>;
   updateLucyNotificationsConfig: (patch: {
     enabled?: boolean;
@@ -1663,7 +1665,7 @@ export function useLiveTransmission(
       try {
         const lockedPayload: ChatSendPayload = {
           ...payload,
-          targetAi: 'linux_shadow_si_vm',
+          targetAi: payload.targetAi ?? 'nikola',
           model: BUILT_IN_CHAT_MODEL,
         };
         const res = await shieldFetch('/api/chat/send', {
@@ -1697,7 +1699,9 @@ export function useLiveTransmission(
           setSubagentStatus(data.nikolaSubagent);
         }
         if (data?.ok) {
-          setErrorMessage(null);
+          setErrorMessage(data.historySaved === false
+            ? 'Cloudflare nie potwierdził zapisu historii. Przed ponowieniem polecenia sprawdź jego wynik.'
+            : null);
           if (typeof data.liveSyncSummary === 'string' && data.liveSyncSummary.trim()) {
             flashNotice(data.liveSyncSummary);
           }
@@ -1717,21 +1721,24 @@ export function useLiveTransmission(
     [broadcastCrossTabState, flashNotice]
   );
 
-  const clearChat = useCallback(async () => {
+  const clearChat = useCallback(async (channel: ChatChannel = 'nikola') => {
     try {
-      const res = await shieldFetch('/api/chat/clear', { method: 'POST' });
+      const res = await shieldFetch('/api/chat/clear', {
+        method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify({targetAi: channel}),
+      });
       const data = await res.json();
       if (data?.ok && data.state) {
         hasHydratedFromServerRef.current = true;
         setState((prev) =>
           mergeClientVmStatePreservingChat(prev, data.state, { allowClear: true })
         );
-        flashNotice('Wyczyszczono historię czatu z Mitek_1 SI');
-      }
+        broadcastCrossTabState(data.state);
+        flashNotice('Wyczyszczono kanał ' + NAMES[channel]);
+      } else setErrorMessage(data?.error || 'Nie udało się wyczyścić kanału.');
     } catch {
       setErrorMessage('Nie udało się wyczyścić historii czatu.');
     }
-  }, [flashNotice]);
+  }, [broadcastCrossTabState, flashNotice]);
 
   const pollLucyNotifications = useCallback(
     async (scope: 'next' | 'all' = 'next'): Promise<{ ok: boolean; error?: string }> => {

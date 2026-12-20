@@ -34,6 +34,9 @@ describe('Nikola AI Studio Project Subagent Tools & Security Boundaries', () => 
       assert.equal(resolveSafeProjectPath(ws, '.env').ok, false);
       assert.equal(resolveSafeProjectPath(ws, '.env.local').ok, false);
       assert.equal(resolveSafeProjectPath(ws, 'certs/server.key').ok, false);
+      for (const file of ['data/mitek-local.git/config', '.dev.vars.production', '.ssh/config', '.npmrc', 'src/token.json']) {
+        assert.equal(resolveSafeProjectPath(ws, file).ok, false);
+      }
       assert.equal(resolveSafeProjectPath(ws, 'node_modules/pkg/index.js').ok, false);
       assert.equal(resolveSafeProjectPath(ws, 'src/hello.ts').ok, true);
 
@@ -1253,7 +1256,7 @@ describe('Nikola AI Studio Project Subagent Tools & Security Boundaries', () => 
       assert.equal(ghFallback.ok, true);
       assert.equal(ghFallback.needsGithubSync, true);
       assert.equal(ghFallback.updatedState.githubSync.owner, 'u6930438163-code');
-      assert.equal(ghFallback.updatedState.githubSync.repoName, 'Shadow');
+      assert.equal(ghFallback.updatedState.githubSync.repoName, 'Mitek_1');
       assert.equal(ghFallback.updatedState.githubSync.syncMode, 'bidirectional');
       assert.equal(ghFallback.updatedState.githubSync.autoSyncOnSystemSync, true);
 
@@ -1261,7 +1264,7 @@ describe('Nikola AI Studio Project Subagent Tools & Security Boundaries', () => 
       assert.equal(cfDirect.matched, true);
       assert.equal(cfDirect.ok, true);
       assert.ok(cfDirect.text.includes('Cloudflare Workers & Pages'));
-      assert.ok(cfDirect.text.includes('u6930438163-code/Shadow'));
+      assert.ok(cfDirect.text.includes('u6930438163-code/Mitek_1'));
 
       const globalSyncMission = await runNikolaSubagentDirectCommand(
         'Synchronizuj system z poziomu systemu i czatu były wprowadzane zmiany misja dla subagenta Shadow',
@@ -1275,7 +1278,7 @@ describe('Nikola AI Studio Project Subagent Tools & Security Boundaries', () => 
         globalSyncMission.updatedState.endpoint.ipAddress,
         '0d.earth-binary-electric.sphere.mesh'
       );
-      assert.ok(globalSyncMission.text.includes('u6930438163-code/Shadow'));
+      assert.ok(globalSyncMission.text.includes('u6930438163-code/Mitek_1'));
     } finally {
       fs.rmSync(ws, { recursive: true, force: true });
     }

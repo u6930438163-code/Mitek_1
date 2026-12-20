@@ -483,7 +483,16 @@ export interface SubagentNikolaStatusPayload {
   linuxVmAutonomy?: LinuxShadowVmAutonomyState;
 }
 
-export type ChatTargetAi = 'nikola' | 'aegis2' | 'linux_shadow_si_vm' | 'dual';
+export type MitekAgent = 'nikola' | 'linux_shadow_si_vm';
+export type ChatChannel = MitekAgent | 'wszyscy';
+export type ChatTargetAi = ChatChannel | 'aegis2' | 'dual';
+export interface VmAgentStatus {
+  agent: MitekAgent;
+  transport: 'ssh' | 'mcp' | 'ssh+mcp' | 'local';
+  status: 'unconfigured' | 'offline' | 'online' | 'disabled';
+  checkedAt: string;
+  detail?: string;
+}
 
 export type DualRhythmPhase = 'IN_RHYTHM_DO' | 'NO_RHYTHM_GUARD' | 'DUAL_AUTOFIT_SYNC' | 'ZERO_STEP_RESONANCE';
 
@@ -913,6 +922,8 @@ export interface LinuxShadowVmAutonomyState {
 }
 
 export interface NikolaChatMessage {
+  channel?: ChatChannel;
+  sourceLabel?: string;
   id: string;
   role: ChatRole;
   senderName: string;
@@ -1747,7 +1758,7 @@ export interface GithubSyncState {
   remoteHeadSha: string | null;
   trackedFilesCount: number;
   lastSyncAt: string | null;
-  lastSyncStatus: 'READY_WAITING_FOR_SECRET' | 'SYNCED_BIDIRECTIONAL' | 'LOCAL_COMMIT_MIRRORED' | 'ERROR';
+  lastSyncStatus: 'PENDING_VERIFICATION' | 'READY_WAITING_FOR_SECRET' | 'SYNCED_BIDIRECTIONAL' | 'LOCAL_COMMIT_MIRRORED' | 'ERROR';
   syncPhase?: GithubSyncPhase;
   conflictFilesCount?: number;
   lastRemoteConfirmedAt?: string | null;
@@ -3783,6 +3794,8 @@ export interface VmTransmissionState {
   lambdaOs?: import('../core/lambdaOsEngine').LambdaOsState;
   omnipointDaemon?: OmnipointDaemonState;
   chatMessages: NikolaChatMessage[];
+  chatClearedAt?: Partial<Record<ChatChannel, string>>;
+  vmAgents?: VmAgentStatus[];
   metrics: VmLiveMetrics;
   telemetryHistory: TelemetrySample[];
   windows: VmDesktopWindow[];
@@ -3894,7 +3907,7 @@ export type WsClientMessage =
   | { type: 'vm:double-vpn'; patch: DoubleVpnPatch }
   | { type: 'security:local-lockdown'; active: boolean }
   | { type: 'chat:send'; payload: ChatSendPayload }
-  | { type: 'chat:clear' }
+  | { type: 'chat:clear'; targetAi?: ChatChannel }
   | { type: 'lucy:poll'; scope?: 'next' | 'all' }
   | { type: 'lucy:config'; patch: { enabled?: boolean; autoPostToChat?: boolean; ackAll?: boolean; ackId?: string } }
   | { type: 'fleet:scan'; payload: FleetScanRequest }
