@@ -5,7 +5,8 @@ import { RichMarkdownRenderer } from './ChatInteractiveLibrary';
 import type { ChatSendPayload, NikolaChatMessage, VmTransmissionState } from '../types/transmission';
 
 export interface MitekAiChatWorkspaceProps {
-  state: VmTransmissionState;
+  state: { endpoint: Pick<VmTransmissionState['endpoint'], 'stationName' | 'vmName'>; chatMessages: NikolaChatMessage[] };
+  verified?: boolean;
   chatSending: boolean;
   onSendChatMessage: (payload: ChatSendPayload) => Promise<{ ok: boolean; error?: string }>;
   onClearChat: () => Promise<void>;
