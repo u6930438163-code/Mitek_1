@@ -225,3 +225,23 @@ test('credential-free bootstrap is restricted to direct loopback requests', () =
   assert.equal(isDirectLoopbackRequest('127.0.0.1', 'preview.run.app', false), false);
   assert.equal(isDirectLoopbackRequest('192.0.2.1', 'localhost:3000', false), false);
 });
+
+
+test('deep JSON cannot bypass unsafe-key filtering', () => {
+  let input: any = JSON.parse('{"__proto__":{"polluted":true}}');
+  for (let i = 0; i < 30; i++) input = { nested: input };
+  let blocked = 0;
+  const result = stripUnsafeObjectKeys(input, () => { blocked++; });
+  assert.ok(blocked > 0);
+  assert.equal(JSON.stringify(result).includes('__proto__'), false);
+});
+
+test('session cap preserves pinned session while evicting other sessions', () => {
+  const shield = new AntiEavesdropShield();
+  const primary = shield.issueSession({ ipKey: '127.0.0.1' });
+  assert.equal(shield.setExclusiveLock(true, primary.sessionId).ok, true);
+  const secondary = shield.issueSession({ ipKey: '127.0.0.1' });
+  for (let i = 0; i < 140; i++) shield.issueSession({ ipKey: '127.0.0.1' });
+  assert.equal(shield.verifySessionToken(primary.token).valid, true);
+  assert.equal(shield.verifySessionToken(secondary.token).valid, false);
+});
