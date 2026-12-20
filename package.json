@@ -9,7 +9,7 @@
     "start": "tsx server.ts",
     "preview": "vite preview",
     "clean": "rm -rf dist server.js .wrangler",
-    "test": "node --import tsx --test src/core/*.test.ts worker/*.test.mjs cloudflareClient.test.mjs",
+    "test": "node --import tsx --test server/*.test.ts cloudflareClient.test.mjs",
     "lint": "tsc --noEmit",
     "check": "npm run lint && npm test && npm run build",
     "cf:dev": "npx wrangler dev",
