@@ -17,7 +17,7 @@ async function repository(env){
   try{
     const headers={'User-Agent':'Mitek-1-Worker',Accept:'application/vnd.github+json'}
     if(env.GITHUB_TOKEN) headers.Authorization='Bearer '+env.GITHUB_TOKEN
-    const response=await fetch('https://api.github.com/repos/'+repo+'/commits/main',{headers,redirect:'error',cache:'no-store',signal:AbortSignal.timeout(8000)})
+    const response=await fetch('https://api.github.com/repos/'+repo+'/commits/main',{headers,redirect:'manual',cache:'no-store',signal:AbortSignal.timeout(8000)})
     if(!response.ok) return packet('GitHub API','Nie udało się odczytać main. HTTP '+response.status)
     const {sha}=await response.json()
     if(!/^[a-f0-9]{40}$/.test(sha)) throw Error()

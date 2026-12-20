@@ -8,7 +8,7 @@ async function api(env,path,method='GET',body) {
   if(/[\\%#\x00-\x1f]/.test(route)||route.split('/').includes('..')||route.includes('//')) throw error('Błędna ścieżka.')
   const url=new URL(root+path)
   if(url.origin!=='https://api.github.com'||!(url.pathname==='/repos/'+repo||url.pathname.startsWith('/repos/'+repo+'/'))) throw error('Operacja poza Mitek_1.')
-  const res=await fetch(url,{method,redirect:'error',signal:AbortSignal.timeout(15000),headers:{
+  const res=await fetch(url,{method,redirect:'manual',signal:AbortSignal.timeout(15000),headers:{
     Authorization:'Bearer '+env.GITHUB_TOKEN,'User-Agent':'Mitek-1-Worker',Accept:'application/vnd.github+json','Content-Type':'application/json'
   },body:body===undefined?undefined:JSON.stringify(body)})
   if(!res.ok) throw error('GitHub HTTP '+res.status+' · '+((await res.json().catch(()=>({}))).message||'Operacja odrzucona'),res.status)

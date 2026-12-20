@@ -33,7 +33,7 @@ async function verifyDeployment(env) {
   } catch {report.studioError=true}
   if(env.GITHUB_TOKEN)try{
     const repo=await fetch('https://api.github.com/repos/u6930438163-code/Mitek_1',{
-      redirect:'error',signal:AbortSignal.timeout(8000),
+      redirect:'manual',signal:AbortSignal.timeout(8000),
       headers:{'User-Agent':'Mitek-1-deployment-check',Authorization:'Bearer '+env.GITHUB_TOKEN,Accept:'application/vnd.github+json'}
     })
     report.github=repo.status
@@ -41,7 +41,7 @@ async function verifyDeployment(env) {
       const data=await repo.json()
       if(data.id===1503904138 && typeof data.permissions?.push==='boolean')report.pushPermission=data.permissions.push
     }
-  }catch{report.githubError=true}
+  }catch(e){report.githubError=['TypeError','TimeoutError','AbortError'].includes(e?.name)?e.name:'request failed'}
   await kv.put(key,JSON.stringify(report),{expirationTtl:86400})
 }
 
