@@ -780,7 +780,7 @@ export class HardwareAntiReplayVerifier {
     const consumeNonce = options.consumeNonce !== false;
 
     // 1. Freshness window check
-    if (Math.abs(nowMs - frame.tsMs) > this.maxWindowMs) {
+    if (!Number.isFinite(frame.tsMs) || Math.abs(nowMs - frame.tsMs) > this.maxWindowMs) {
       return {
         valid: false,
         code: 'EXPIRED_TIMESTAMP',
@@ -878,11 +878,14 @@ export class HttpMeshNonceReplayGuard {
     if (typeof nonceHeader !== 'string' || !nonceHeader.trim()) {
       return { allowed: true };
     }
-    const nonce = nonceHeader.trim();
+    const nonce = nonceHeader.trim().toLowerCase();
     if (!/^[a-f0-9]{16,64}$/i.test(nonce)) {
       return { allowed: false, reason: 'Nieprawidłowy format kryptograficznego znacznika X-Shadow-Mesh-Nonce.' };
     }
-    if (typeof tsHeader === 'string' && tsHeader.trim()) {
+    if (typeof tsHeader !== 'string' || !tsHeader.trim()) {
+      return { allowed: false, reason: 'Brak znacznika czasu Anti-Replay.' };
+    }
+    {
       const parsedTs = Number(tsHeader.trim());
       if (!Number.isFinite(parsedTs) || Math.abs(nowMs - parsedTs) > this.maxWindowMs) {
         return { allowed: false, reason: 'Odrzucono żądanie spoza okna świeżości Anti-Replay (X-Shadow-Mesh-Ts).' };
