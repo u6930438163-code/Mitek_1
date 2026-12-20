@@ -291,6 +291,30 @@ const MARKDOWN_COMPONENTS: Components = {
       </a>
     );
   },
+  img: ({ src, alt }) => {
+    const rawSrc = typeof src === 'string' ? src.trim() : '';
+    const isSafeLocalAsset = /^\/assets\/[a-zA-Z0-9/_.-]+$/.test(rawSrc) && !rawSrc.includes('..');
+    const isSafeInlineRaster =
+      /^data:image\/(?:png|jpeg|jpg|webp|gif);base64,[A-Za-z0-9+/=]+$/i.test(rawSrc) &&
+      rawSrc.length <= 262_144;
+    if (!isSafeLocalAsset && !isSafeInlineRaster) {
+      const label = typeof alt === 'string' && alt.trim() ? alt.trim() : 'Zablokowany obraz zewnętrzny';
+      return (
+        <span className="inline-block rounded border border-zinc-700/70 bg-zinc-900/70 px-2 py-0.5 text-[11px] font-mono text-zinc-400">
+          [{label}]
+        </span>
+      );
+    }
+    return (
+      <img
+        src={rawSrc}
+        alt={typeof alt === 'string' ? alt : ''}
+        loading="lazy"
+        referrerPolicy="no-referrer"
+        className="max-w-full rounded-lg border border-zinc-800/80 my-1.5"
+      />
+    );
+  },
   strong: ({ children }) => <strong className="font-semibold text-white">{children}</strong>,
   em: ({ children }) => <em className="italic text-cyan-200/90">{children}</em>,
   ul: ({ children }) => (

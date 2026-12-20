@@ -301,6 +301,8 @@ export function buildEdgeSecurityHeaders(isApi = true): Headers {
     'Permissions-Policy',
     'camera=(), microphone=(), geolocation=(), payment=(), usb=(), serial=(), hid=(), browsing-topics=()'
   );
+  headers.set('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
+  headers.set('Vary', 'Origin');
   headers.set('X-Shadow-Runtime', 'cloudflare-edge');
   headers.set('X-Shadow-Host-Point', '0D-EARTH-SPHERE-MESH');
   if (isApi) {
@@ -308,6 +310,8 @@ export function buildEdgeSecurityHeaders(isApi = true): Headers {
     headers.set('Cache-Control', 'no-store, no-cache, must-revalidate, private');
     headers.set('Pragma', 'no-cache');
     headers.set('Cross-Origin-Resource-Policy', 'same-origin');
+    headers.set('X-Frame-Options', 'DENY');
+    headers.set('Content-Security-Policy', "default-src 'none'; frame-ancestors 'none'; base-uri 'none'");
   }
   return headers;
 }
