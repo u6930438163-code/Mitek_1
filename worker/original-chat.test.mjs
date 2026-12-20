@@ -128,6 +128,16 @@ assert.equal(prompts.length, 3);
 env.SHADOW_STATE_KV.put = put;
 const stored = cache.get('shadow:lambda_os:vm_state:v1');
 const reviews = [];
+const appFetch = globalThis.fetch;
+let lookups = 0;
+globalThis.fetch = async (input, init) => {
+  const req = new Request(input, init);
+  assert.equal(req.url, 'https://api.github.com/repos/u6930438163-code/Mitek_1/commits/main');
+  assert.equal(req.redirect, 'error');
+  assert.equal(req.cache, 'no-store');
+  lookups++;
+  return Response.json({ sha: env.DEPLOY_SHA });
+};
 env.AI.run = async (_model, { input, instructions }) => {
   assert.doesNotMatch(input, /prywatny tekst|test grupy/);
   reviews.push(instructions);
@@ -139,12 +149,15 @@ await new Promise((resolve, reject) =>
 await new Promise((resolve, reject) =>
   worker.scheduled({}, env, { waitUntil: (promise) => promise.then(resolve, reject) }),
 );
+globalThis.fetch = appFetch;
+assert.equal(lookups, 2);
 assert.equal(reviews.length, 2);
 assert.ok(reviews.some((v) => v.includes('Nikola Mitek')));
 assert.ok(reviews.some((v) => v.includes('Shadow Mitek')));
 assert.equal(cache.get('shadow:lambda_os:vm_state:v1'), stored);
 const revision = await send('runtime/revision');
 assert.equal(revision.revision, env.DEPLOY_SHA);
+assert.equal(revision.vmAgents[0].detail.split('\n')[0], 'GitHub main · aaaaaaa · wdrożono');
 assert.deepEqual(
   revision.vmAgents.map((v) => v.status),
   ['unconfigured', 'unconfigured'],

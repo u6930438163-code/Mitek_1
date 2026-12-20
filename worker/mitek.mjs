@@ -120,10 +120,12 @@ export default {
                   {
                     headers: {
                       'User-Agent': 'Mitek-1-deployment-monitor',
+                      Accept: 'application/vnd.github+json',
                       ...(env.GITHUB_TOKEN ? { Authorization: 'Bearer ' + env.GITHUB_TOKEN } : {}),
                     },
                     redirect: 'error',
-                    signal: AbortSignal.timeout(7000),
+                    cache: 'no-store',
+                    signal: AbortSignal.timeout(8000),
                   },
                 );
                 if (res.ok) {
@@ -133,8 +135,15 @@ export default {
                       'GitHub main · ' +
                       head.slice(0, 7) +
                       (head === env.DEPLOY_SHA ? ' · wdrożono' : ' · wersja na Cloudflare jest inna');
+                } else {
+                  agent.detail = 'Nie potwierdzono main · GitHub HTTP ' + res.status;
                 }
-              } catch {}
+              } catch (error) {
+                agent.detail =
+                  error?.name === 'TimeoutError'
+                    ? 'Przekroczono czas odczytu main'
+                    : 'Nie udało się połączyć z GitHubem';
+              }
             } else {
               const configured = [
                 'AI',

@@ -55,7 +55,8 @@
     }
   ],
   "compatibility_flags": [
-    "nodejs_compat"
+    "nodejs_compat",
+    "fetch_redirect_error"
   ],
   "kv_namespaces": [
     {

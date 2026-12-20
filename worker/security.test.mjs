@@ -1,9 +1,17 @@
+import {readFileSync} from 'node:fs'
 import {protect} from './protect.mjs'
 import {github,sync} from './github.mjs'
 const gate=protect({fetch:req=>new Response('ok',{status:req.headers.has('Cookie')?500:200})})
 const allow={limit:async()=>({success:true})}
 const deny={limit:async()=>({success:false})}
 import assert from 'node:assert/strict'
+// The deployment monitor and MCP refuse redirects before sending credentials.
+// On the pinned compatibility date workerd rejects this mode without the flag.
+for(const filename of ['wrangler.mitek.jsonc','wrangler.jsonc']) {
+  const config=JSON.parse(readFileSync(new URL('../'+filename,import.meta.url),'utf8'))
+  assert.ok(config.compatibility_flags.includes('fetch_redirect_error'))
+  assert.deepEqual(config.triggers.crons,['*/5 * * * *'])
+}
 const origin='https://mitek-1.bastilla-u6930438163.workers.dev'
 const secret=crypto.randomUUID()
 const env={WS_LIMIT:allow,CHAT_LIMIT:allow,API_LIMIT:allow,SHADOW_ADMIN_TOKEN:secret, LOGIN:{limit:async()=>({success:true})}}
