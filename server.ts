@@ -9037,8 +9037,12 @@ async function startServer(): Promise<void> {
       });
     };
 
+    const strippedRootForShortcut = effectiveCommand
+      .replace(/^(?:\/root\s+|root:\s*|sudo\s+|#\s*)/i, '')
+      .trim();
+
     // 0a) Direct vault verification shortcut
-    if (/^(verify_vault|weryfikuj_skarbiec|sprawdz_skarbiec|audit_vault)(\s+.*)?$/i.test(effectiveCommand)) {
+    if (/^(verify_vault|weryfikuj_skarbiec|sprawdz_skarbiec|audit_vault)(\s+.*)?$/i.test(strippedRootForShortcut)) {
       const t0 = Date.now();
       const verified = verifyWorkspaceVaultOnDisk(
         process.cwd(),
@@ -9082,7 +9086,7 @@ async function startServer(): Promise<void> {
     }
 
     // 0b) Direct vault encryption shortcut
-    if (/^(encrypt_vault|zaszyfruj|zaszyfruj\s+projekt|qvault)(\s+.*)?$/i.test(effectiveCommand)) {
+    if (/^(encrypt_vault|zaszyfruj|zaszyfruj\s+projekt|qvault)(\s+.*)?$/i.test(strippedRootForShortcut)) {
       const t0 = Date.now();
       const enc = encryptWorkspaceVaultOnDisk(process.cwd(), vmState, VAULT_MASTER_SECRET, nowIso);
       nextState = enc.state;
@@ -9117,11 +9121,11 @@ async function startServer(): Promise<void> {
     // 0c) Direct anti-eavesdropping shield, hardening audit & key rotation shortcut
     if (
       /^(tarcza_antypodsluchowa|zabezpiecz_maksymalnie|rotuj_klucze|shield_status|anti_eavesdrop)(\s+.*)?$/i.test(
-        effectiveCommand
+        strippedRootForShortcut
       )
     ) {
       const t0 = Date.now();
-      const wantsRotate = /^(rotuj_klucze|zabezpiecz_maksymalnie)/i.test(effectiveCommand);
+      const wantsRotate = /^(rotuj_klucze|zabezpiecz_maksymalnie)/i.test(strippedRootForShortcut);
       let rotatedEpoch: number | null = null;
       if (wantsRotate) {
         const rotated = securityTracker.antiEavesdropShield.rotateChannelKeys({
@@ -9175,6 +9179,110 @@ async function startServer(): Promise<void> {
             outputPreview: `Epoka #${snap.keyEpoch} · Zablokowane próby: ${snap.blockedAttemptsCount} · Skarbiec OK`,
           },
         ],
+      };
+      await finalizeAndRespond();
+      return;
+    }
+
+    // 0d) Universal /root processor for Subagent Nikola Mitek & Subagent Shadow Mitek:
+    // Every arbitrary non-catastrophic /root command is first checked against safe direct workspace tools
+    // and otherwise executed through the 6-layer zero-dead-end SHADOW-KERNEL-OMEGA universal pipeline.
+    const isRootExecutionRequest =
+      (runAsRoot || /^(?:\/root\s+|root:\s*|sudo\s+|#\s*)/i.test(effectiveCommand)) &&
+      targetAgentId !== 'aegis2';
+    if (isRootExecutionRequest) {
+      const innerRootCommand = strippedRootForShortcut || effectiveCommand;
+      const directWithoutPrefix = await runNikolaSubagentDirectCommand(innerRootCommand, toolCtx);
+      if (directWithoutPrefix.matched && directWithoutPrefix.ok) {
+        nextState = directWithoutPrefix.updatedState;
+        subagentClearedChat = Boolean(directWithoutPrefix.didClearChat);
+        subagentNeedsSpontaneousClear = Boolean(directWithoutPrefix.needsSpontaneousClear);
+        subagentNeedsGithubSync = Boolean(directWithoutPrefix.needsGithubSync);
+        const directRootReport = buildDetailedCommandExecutionReport({
+          command: `/root ${innerRootCommand}`,
+          processed: true,
+          status: 'EXECUTED',
+          layer: 'SUBAGENT_TOOL_BRIDGE',
+          handler: `Subagent ${agentDisplayName} · /root (${directWithoutPrefix.toolCalls[0]?.toolName ?? 'direct_tool'})`,
+          exitCode: 0,
+          durationMs: directWithoutPrefix.latencyMs,
+          howProcessed: `Wykonano polecenie /root bezpośrednio przez narzędzia projektu Subagenta ${agentDisplayName}.`,
+          steps: [
+            `Odebrano polecenie /root w kanale subagent_api (${targetAgentId}).`,
+            `Wykonano narzędzia: ${directWithoutPrefix.toolCalls.map((t) => t.toolName).join(', ') || 'direct_tool'}.`,
+          ],
+          stateChanges: [`Rewizja stanu VM: #${nextState.syncRevision}`],
+          outputPreview: directWithoutPrefix.toolCalls[0]?.outputPreview || directWithoutPrefix.text.slice(0, 220),
+          nowIso,
+        });
+        execution = {
+          id: `subexec-root-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`,
+          ts: nowIso,
+          agentId: targetAgentId,
+          channel: 'subagent_api',
+          agentLabel: agentDisplayName,
+          command: `/root ${innerRootCommand}`,
+          mode: 'direct-tool',
+          status: 'ok',
+          model: directEngineName,
+          rounds: 1,
+          latencyMs: directWithoutPrefix.latencyMs,
+          output: directWithoutPrefix.text,
+          toolCalls: directWithoutPrefix.toolCalls,
+          executionReport: directRootReport,
+        };
+        await finalizeAndRespond();
+        return;
+      }
+
+      const kernelRes = await runServerUniversalKernel(innerRootCommand, vmState, nowIso);
+      let workingState = kernelRes.updatedState ?? vmState;
+      if (kernelRes.needsVaultEncrypt) {
+        try {
+          const encrypted = encryptWorkspaceVaultOnDisk(
+            process.cwd(),
+            workingState,
+            VAULT_MASTER_SECRET,
+            nowIso
+          );
+          workingState = encrypted.state;
+        } catch {
+          // non-fatal vault sync error
+        }
+      }
+      workingState = recordUniversalKernelExecutionInState(workingState, innerRootCommand, kernelRes, nowIso);
+      nextState = {
+        ...workingState,
+        syncRevision: workingState.syncRevision + 1,
+        lastSyncedAt: nowIso,
+      };
+      writeShadowKernelOmegaManifest(process.cwd(), nextState, nowIso);
+      const renderedOutput =
+        kernelRes.lines.map((l) => l.text).join('\n').trim() || kernelRes.summary;
+      execution = {
+        id: `subexec-root-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`,
+        ts: nowIso,
+        agentId: targetAgentId,
+        channel: 'subagent_api',
+        agentLabel: agentDisplayName,
+        command: `/root ${innerRootCommand}`,
+        mode: kernelRes.layer === 'A97_OMEGA_SEMANTIC_EXEC' ? 'ai-agent' : 'direct-tool',
+        status: kernelRes.ok ? 'ok' : 'error',
+        model: BUILT_IN_CHAT_MODEL,
+        rounds: 1,
+        latencyMs: kernelRes.durationMs,
+        output: renderedOutput,
+        toolCalls: [
+          {
+            id: `root-kernel-${Date.now().toString(36)}`,
+            toolName: `shadow_kernel.${kernelRes.layer.toLowerCase()}`,
+            argsSummary: `agent="${targetAgentId}" · command="${innerRootCommand.slice(0, 72)}"`,
+            status: kernelRes.ok ? 'ok' : 'error',
+            durationMs: kernelRes.durationMs,
+            outputPreview: kernelRes.summary.slice(0, 140),
+          },
+        ],
+        executionReport: kernelRes.report,
       };
       await finalizeAndRespond();
       return;

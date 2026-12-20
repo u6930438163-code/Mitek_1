@@ -1307,7 +1307,15 @@ export async function executeUniversalShadowKernelCommand(
       cwd: startCwd,
       kernelRelease,
     });
-    if (!shellRes.commandNotFound) {
+    const combinedShellText = shellRes.lines.map((l) => l.text).join('\n');
+    const shouldFallThroughToUniversal =
+      shellRes.commandNotFound ||
+      (!shellRes.ok &&
+        shellRes.exitCode !== 126 &&
+        /syntax error|błąd składni|unexpected token|unexpected EOF|not found|No such file|System has not been booted with systemd|Failed to connect to bus|Operation not permitted|Permission denied|invalid option|unrecognized option/i.test(
+          combinedShellText
+        ));
+    if (!shouldFallThroughToUniversal) {
       const durationMs = Math.max(1, Date.now() - startedAt);
       const summary =
         extractMeaningfulOutputPreview(shellRes.lines) ||
