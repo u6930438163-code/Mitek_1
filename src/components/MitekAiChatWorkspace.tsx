@@ -116,15 +116,6 @@ export const MitekAiChatWorkspace: React.FC<MitekAiChatWorkspaceProps> = ({
         deployed.current ??= data.revision;
         if (deployed.current !== data.revision) {
           setNewRelease(true);
-          if (
-            !chatSending &&
-            !clearing &&
-            !hasDraft &&
-            sessionStorage.getItem('mitek:last-reload') !== data.revision
-          ) {
-            sessionStorage.setItem('mitek:last-reload', data.revision);
-            window.location.reload();
-          }
         }
       } catch {
         /* Retry after the next interval. */
@@ -397,10 +388,12 @@ export const MitekAiChatWorkspace: React.FC<MitekAiChatWorkspaceProps> = ({
                         {isUser ? msg.senderName || 'Mateusz Mitek' : msg.senderName || 'Nikola Mitek'}
                       </span>
                       {!isUser && msg.sourceLabel && <span>{msg.sourceLabel}</span>}
-                      {!isUser && msg.vllmMeta?.model && (
+                      {!isUser && (msg.vllmMeta?.model || msg.subagentMeta?.model) && (
                         <>
                           <span aria-hidden="true">·</span>
-                          <span className="font-mono text-zinc-400">{msg.vllmMeta.model}</span>
+                          <span className="font-mono text-cyan-300/90">
+                            {msg.vllmMeta?.model || msg.subagentMeta?.model}
+                          </span>
                         </>
                       )}
                     </div>
