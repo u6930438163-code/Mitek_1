@@ -4370,17 +4370,14 @@ if (
         revokedBy: null,
         revokedAt: null,
         revocationReason: null,
-        activeScopes: [
+        allowedScopes: [
           'Subagent AI Studio (odczyt, wyszukiwanie, polecenia projektu i narzędzia systemowe)',
           'Kanał czatu Nikola Mitek i kanał wspólny Wszyscy',
           'Konsola VM (@nikola) i przetwarzanie poleceń projektu Mitek_1',
         ],
         revokedScopes: [],
-        allowKernelRoot: true,
-        allowSubagentWrite: true,
-        allowFleetCommand: true,
-        allowHyperspaceBroadcast: true,
-        allowDoubleVpnBypass: false,
+        purgedAt: null,
+        lastAuditedAt: bootAuthIso,
       },
     },
   };
@@ -6021,7 +6018,7 @@ async function startServer(): Promise<void> {
             channel: (isNikolaTarget ? 'nikola' : 'linux_shadow_si_vm') as ChatChannel,
             senderName: `${(chatConnectMatch[1] || (isNikolaTarget ? 'Nikola Mitek' : 'Shadow Mitek')).trim()} (${subagentDisplay})`,
             aiIdentity: targetAgentId,
-            avatarKey: (isNikolaTarget ? 'avatar_nikola' : 'avatar_shadow') as const,
+            avatarKey: isNikolaTarget ? ('avatar_nikola' as const) : ('avatar_shadow' as const),
             ts: nowIso,
             content: [
               `### ${(chatConnectMatch[1] || (isNikolaTarget ? 'Nikola Mitek' : 'Shadow Mitek')).trim()} podłączony z Konsoli do Czatu`,
@@ -7791,17 +7788,14 @@ async function startServer(): Promise<void> {
             revokedBy: null,
             revokedAt: null,
             revocationReason: null,
-            activeScopes: [
+            allowedScopes: [
               'Subagent AI Studio (odczyt, wyszukiwanie, polecenia projektu i narzędzia systemowe)',
               'Kanał czatu Nikola Mitek i kanał wspólny Wszyscy',
               'Konsola VM (@nikola) i przetwarzanie poleceń projektu Mitek_1',
             ],
             revokedScopes: [],
-            allowKernelRoot: true,
-            allowSubagentWrite: true,
-            allowFleetCommand: true,
-            allowHyperspaceBroadcast: true,
-            allowDoubleVpnBypass: false,
+            purgedAt: null,
+            lastAuditedAt: nowIso,
           },
         },
       };
@@ -8341,17 +8335,14 @@ async function startServer(): Promise<void> {
             revokedBy: null,
             revokedAt: null,
             revocationReason: null,
-            activeScopes: [
+            allowedScopes: [
               'Subagent AI Studio (odczyt, wyszukiwanie, polecenia projektu i narzędzia systemowe)',
               'Kanał czatu Nikola Mitek i kanał wspólny Wszyscy',
               'Konsola VM (@nikola) i przetwarzanie poleceń projektu Mitek_1',
             ],
             revokedScopes: [],
-            allowKernelRoot: true,
-            allowSubagentWrite: true,
-            allowFleetCommand: true,
-            allowHyperspaceBroadcast: true,
-            allowDoubleVpnBypass: false,
+            purgedAt: null,
+            lastAuditedAt: nowIso,
           },
         },
       };
