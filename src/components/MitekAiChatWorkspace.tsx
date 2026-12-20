@@ -100,7 +100,6 @@ export const MitekAiChatWorkspace: React.FC<MitekAiChatWorkspaceProps> = ({
     }>
   >([]);
   const endRef = useRef<HTMLDivElement | null>(null);
-  const hasDraft = Object.values(drafts).some((t) => Boolean(t?.length));
 
   useEffect(() => {
     let active = true;
@@ -128,7 +127,7 @@ export const MitekAiChatWorkspace: React.FC<MitekAiChatWorkspaceProps> = ({
       window.clearInterval(timer);
       document.removeEventListener('visibilitychange', poll);
     };
-  }, [chatSending, clearing, hasDraft]);
+  }, []);
   const textareaRef = useRef<HTMLTextAreaElement | null>(null);
 
   useEffect(() => {

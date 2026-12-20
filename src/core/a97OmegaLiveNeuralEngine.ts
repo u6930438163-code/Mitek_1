@@ -2,7 +2,6 @@ import { GoogleGenAI, ThinkingLevel, type Content, type Part } from '@google/gen
 import type { ChatAttachment, NikolaChatMessage, SpontaneousChatState, SubagentAgentId, VmTransmissionState } from '../types/transmission';
 import type { LiveLlmReplyGenerator } from './nikolaChat';
 import type { SpontaneousAiDecision } from './spontaneousChatEngine';
-import { BUILT_IN_CHAT_MODEL } from './vllmHybrid';
 import { detectRequestedWorldTime } from './worldTimeService';
 import { buildMitek1Np10ContextSummary } from './mitek1NonPositionalSystem';
 import { buildMitek1AbarkusContextSummary } from './mitek1AbarkusSystem';

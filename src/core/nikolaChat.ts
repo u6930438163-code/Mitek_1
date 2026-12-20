@@ -3834,11 +3834,11 @@ export async function processNikolaChatMessage(
               `> **Subagent:** \`linux-vm-rhythm-subagent\` · **Algorytm:** \`SPHERICAL_STEP0_ABARKUS_V1 · O(0)\` · **Architektura:** \`OMNIPOINT_0D (Jeden Plik)\` · **Czas:** \`${fbRes.latencyMs ?? 0} ms\``,
             ].join('\n');
         vmLatencyMs = fbRes.latencyMs ?? 0;
-        vmModelUsed = strictBuiltIn ? BUILT_IN_CHAT_MODEL : fbRes.modelUsed || BUILT_IN_CHAT_MODEL;
+        vmModelUsed = fbRes.modelUsed || BUILT_IN_CHAT_MODEL;
         vmSubagentMeta = {
           subagentId: 'linux-vm-rhythm-subagent',
           runtime: 'ai-studio-project',
-          model: strictBuiltIn ? BUILT_IN_CHAT_MODEL : vmModelUsed,
+          model: vmModelUsed,
           rounds: 1,
           latencyMs: fbRes.latencyMs ?? 0,
           toolCalls: fbToolCalls,
