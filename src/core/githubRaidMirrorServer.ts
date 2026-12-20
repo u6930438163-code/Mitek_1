@@ -301,7 +301,7 @@ export function collectTrackedWorkspaceFiles(workspaceRoot: string): {
   systemChecksumSha256: string;
   canonicalStateSha256: string;
 } {
-  const baseDir = path.resolve(workspaceRoot);
+  const baseDir = fs.realpathSync(path.resolve(workspaceRoot));
   const collected: TrackedWorkspaceFile[] = [];
 
   const tryAddFile = (relPosix: string) => {
@@ -311,8 +311,10 @@ export function collectTrackedWorkspaceFiles(workspaceRoot: string): {
     if (/\.remote-conflict-/i.test(cleanRel)) return;
     const full = path.join(baseDir, cleanRel);
     try {
-      if (!fs.existsSync(full) || !fs.statSync(full).isFile()) return;
-      const stat = fs.statSync(full);
+      const stat = fs.lstatSync(full);
+      if (!stat.isFile() || stat.isSymbolicLink()) return;
+      const relativeReal = path.relative(baseDir, fs.realpathSync(full));
+      if (relativeReal === '..' || relativeReal.startsWith(`..${path.sep}`) || path.isAbsolute(relativeReal)) return;
       if (stat.size > 1200 * 1024) return;
       const content = fs.readFileSync(full, 'utf8');
       const sha256 = crypto.createHash('sha256').update(content, 'utf8').digest('hex');
@@ -343,6 +345,9 @@ export function collectTrackedWorkspaceFiles(workspaceRoot: string): {
     if (!fs.existsSync(fullDir)) return;
     let entries: fs.Dirent[];
     try {
+      if (fs.lstatSync(fullDir).isSymbolicLink()) return;
+      const relativeReal = path.relative(baseDir, fs.realpathSync(fullDir));
+      if (relativeReal === '..' || relativeReal.startsWith(`..${path.sep}`) || path.isAbsolute(relativeReal)) return;
       entries = fs.readdirSync(fullDir, { withFileTypes: true });
     } catch {
       return;
