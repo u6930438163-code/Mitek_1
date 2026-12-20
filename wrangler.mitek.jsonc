@@ -1,0 +1,22 @@
+{
+  "name": "mitek-1",
+  "main": "worker/index.ts",
+  "compatibility_date": "2025-12-01",
+  "workers_dev": false,
+  "preview_urls": false,
+  "assets": {
+    "directory": "./dist",
+    "binding": "ASSETS",
+    "not_found_handling": "single-page-application",
+    "run_worker_first": true
+  },
+  "observability": {
+    "enabled": false
+  },
+  "vars": {
+    "SHADOW_ENVIRONMENT": "production",
+    "GITHUB_OWNER": "u6930438163-code",
+    "GITHUB_REPO": "Mitek_1",
+    "GITHUB_BRANCH": "main"
+  }
+}
