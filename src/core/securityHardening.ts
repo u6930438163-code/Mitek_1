@@ -167,7 +167,7 @@ export function verifyAndNormalizeSoleOperator(
 
   // Reject any attempt to impersonate AI entities, VM hosts, system roles, or foreign operators
   if (
-    ANTI_IMPERSONATION_SPOOF_RE.test(clean) ||
+    (normalized !== 'operator' && ANTI_IMPERSONATION_SPOOF_RE.test(clean)) ||
     /shadow|linux_shadow|aegis|nikol|mitek_1|lucy_|impersonat|podszyw/i.test(normalized)
   ) {
     return {
