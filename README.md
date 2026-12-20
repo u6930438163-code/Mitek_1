@@ -49,7 +49,7 @@ Dla nieskonfigurowanych maszyn Worker sprawdza zgodność wersji z GitHubem i ob
 
 ## Synchronizacja i weryfikacja
 
-Serwer Node synchronizuje kod z `u6930438163-code/Mitek_1`, gałąź `main`, po ustawieniu `GITHUB_TOKEN` i włączeniu synchronizacji w aplikacji. Odstęp odpytywania wynosi 15 sekund. Opcjonalny webhook `/api/github/webhook` wymaga `GITHUB_WEBHOOK_SECRET` i przyjmuje podpisane zdarzenia push. Zmiany lokalne uruchamiają synchronizację po krótkim opóźnieniu. W przypadku konfliktu porównaj kopię `*.remote-conflict-*` z wersją roboczą przed dalszą synchronizacją. Aby wstrzymać automat, ustaw `ENABLE_BACKGROUND_GITHUB_AUTOSYNC=false`.
+Serwer Node synchronizuje kod z `u6930438163-code/Mitek_1`, gałąź `main`, po ustawieniu `GITHUB_TOKEN` i włączeniu synchronizacji w aplikacji. Odstęp odpytywania wynosi 15 sekund. Opcjonalny webhook `/api/github/webhook` wymaga `GITHUB_WEBHOOK_SECRET` i przyjmuje podpisane zdarzenia push. Zmiany lokalne uruchamiają synchronizację po krótkim opóźnieniu. Automat pomija wszystkie pliki `.env*`, także lokalnie wypełniony `.env.example`. Zmiany w pustym szablonie zatwierdzaj ręcznie po sprawdzeniu zawartości. W przypadku konfliktu porównaj kopię `*.remote-conflict-*` z wersją roboczą przed dalszą synchronizacją. Aby wstrzymać automat, ustaw `ENABLE_BACKGROUND_GITHUB_AUTOSYNC=false`.
 
 Cloudflare Workers Builds wdraża zatwierdzone zmiany z `main` według `wrangler.mitek.jsonc`. Otwarta karta czatu sprawdza identyfikator wdrożenia co 15 sekund. Odświeżenie czeka na zakończenie wysyłania i opróżnienie szkiców. Zmiany w edytorze AI Studio muszą najpierw trafić na GitHub.
 

@@ -14,6 +14,8 @@ import {
 import {
   syncRaid1MirrorToMitek1OnDisk,
   verifyRaid1MirrorIntegrityOnDisk,
+  collectTrackedWorkspaceFiles,
+  ensureLocalGitRepository,
 } from './githubRaidMirrorServer.ts';
 import { createInitialVmState } from './vmEngine.ts';
 
@@ -196,7 +198,7 @@ test('syncGithubProjectLinuxClientBidirectional pulls, pushes with force:false, 
     assert.equal(res.confirmedRemoteSha, 'newcommitsha003');
     assert.equal(sentPatches.length, 1);
     assert.equal(sentPatches[0]?.force, false);
-    assert.ok(uploadedTreePaths.includes('.env.example'));
+    assert.ok(!uploadedTreePaths.includes('.env.example'));
     assert.ok(!uploadedTreePaths.includes('.env'));
     assert.equal(res.state.githubSync.owner, 'u6930438163-code');
     assert.equal(res.state.githubSync.repoName, 'Mitek_1');
@@ -343,7 +345,18 @@ test('checkAutomaticGithubSyncNeeded ignores timestamp-only changes and conflict
       assert.equal(remoteHead, 'head-v2-concurrent');
       assert.ok(merged.conflictFiles >= 1);
       assert.equal(merged.confirmedRemoteSha, null);
-      assert.ok(fs.existsSync(path.join(tmpRoot, 'src', 'shared.remote-conflict-head-v2.ts')));
+      const backup = path.join(tmpRoot, 'src', 'shared.remote-conflict-head-v2.ts');
+      assert.ok(fs.existsSync(backup));
+      fs.writeFileSync(backup, 'manual resolution in progress');
+      const repeat = await syncGithubProjectLinuxClientBidirectional(first.state, {
+        workspaceRoot: tmpRoot,
+        fetchImpl: mockFetch,
+        nowIso: '2026-12-14T18:53:15.000Z',
+      });
+      assert.equal(repeat.ok, false);
+      assert.ok(repeat.conflictFiles >= 1);
+      assert.equal(patchAttempts, 1);
+      assert.equal(fs.readFileSync(backup, 'utf8'), 'manual resolution in progress');
       assert.equal(
         fs.readFileSync(path.join(tmpRoot, 'src', 'shared.ts'), 'utf8'),
         'export const x = 99; // local edit\n'
@@ -619,3 +632,25 @@ test('syncGithubProjectLinuxClientBidirectional skips identical non-tracked file
   }
 });
 
+
+test('automatic snapshots exclude filled templates, runtime data and credentials without generating empty commits', () => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'mitek-local-snapshot-'));
+  try {
+    fs.writeFileSync(path.join(root, 'README.md'), 'public documentation');
+    const before = ensureLocalGitRepository(root, 'Initial snapshot');
+    assert.equal(before.ok, true);
+    for (const name of ['.env.example', '.env', 'src/.dev.vars.production', 'worker/credentials.json',
+      'scripts/token.json', 'data/chat.json', 'linux_shadow_si_vm/state.json', 'src/test.remote-conflict-abc.ts']) {
+      const file = path.join(root, name);
+      fs.mkdirSync(path.dirname(file), {recursive:true});
+      fs.writeFileSync(file, 'local-only');
+    }
+    const selected = collectTrackedWorkspaceFiles(root);
+    assert.deepEqual(selected.files.map(f => f.relativePath), ['README.md']);
+    assert.equal(ensureLocalGitRepository(root, 'Untracked data').headSha, before.headSha);
+    fs.writeFileSync(path.join(root, 'README.md'), 'updated documentation');
+    assert.notEqual(ensureLocalGitRepository(root, 'Update code').headSha, before.headSha);
+  } finally {
+    fs.rmSync(root, {recursive:true, force:true});
+  }
+});

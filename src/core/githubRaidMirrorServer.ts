@@ -31,7 +31,6 @@ export interface TrackedWorkspaceFile {
 }
 
 const TRACKED_ROOT_FILES = [
-  '.env.example',
   '.gitignore',
   'README.md',
   'bun.lock',
@@ -188,11 +187,8 @@ export function computeCanonicalFileSha256(relativePath: string, content: string
 
 function isForbiddenSyncPath(relativePosixPath: string): boolean {
   const clean = relativePosixPath.replace(/\\/g, '/').replace(/^\/+/, '');
-  if (clean === '.env.example') {
-    return false;
-  }
-  return clean.startsWith('data/') || clean.startsWith('linux_shadow_si_vm/') ||
-    isForbiddenSensitivePath(clean);
+  // Templates may be filled locally. Only an explicit Git commit may publish one.
+  return /^(?:data|linux_shadow_si_vm)(?:\/|$)/i.test(clean) || isForbiddenSensitivePath(clean);
 }
 
 let historySeq = 1;
@@ -712,6 +708,7 @@ export function ensureLocalGitRepository(
       ...process.env,
       GIT_DIR: gitDir,
       GIT_WORK_TREE: path.resolve(workspaceRoot),
+      GIT_LITERAL_PATHSPECS: '1',
     };
 
     if (!resolveSafeProjectPath(workspaceRoot,'data').ok ||
@@ -750,7 +747,7 @@ export function ensureLocalGitRepository(
       });
     }
 
-    const statusOut = execFileSync('git', ['status', '--porcelain'], {
+    const statusOut = execFileSync('git', ['diff', '--cached', '--name-only'], {
       cwd: workspaceRoot,
       env,
       encoding: 'utf8',
@@ -1020,12 +1017,16 @@ async function pullRemoteTreeWithConflictMerge(params: {
     if (writeAsConflictBackup) {
       const backupRel = buildConflictCopyRelativePath(safe.relativePath, remoteHeadSha);
       const backupSafe = resolveSafeProjectPath(workspaceRoot, backupRel);
-      if (backupSafe.ok) {
-        fs.mkdirSync(path.dirname(backupSafe.fullPath), { recursive: true });
-        fs.writeFileSync(backupSafe.fullPath, decodedBuf);
-        conflictFiles += 1;
-        conflictPaths.push(backupRel);
+      if (!backupSafe.ok) throw Error('Nie można bezpiecznie zapisać kopii konfliktu. Wstrzymano push.');
+      fs.mkdirSync(path.dirname(backupSafe.fullPath), { recursive: true });
+      // Repeated polls must not overwrite an operator's resolution or follow a link.
+      try {
+        fs.writeFileSync(backupSafe.fullPath, decodedBuf, { flag: 'wx' });
+      } catch (error) {
+        if ((error as NodeJS.ErrnoException).code !== 'EEXIST') throw error;
       }
+      conflictFiles += 1;
+      conflictPaths.push(backupRel);
       continue;
     }
 
