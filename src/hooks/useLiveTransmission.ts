@@ -223,7 +223,8 @@ export interface LiveTransmissionApi {
   triggerProactiveNikola: () => Promise<{ ok: boolean; error?: string }>;
   syncGithub: (
     direction?: GithubSyncDirection,
-    commitMessage?: string
+    commitMessage?: string,
+    resolveConflicts?: 'abort' | 'prefer_local'
   ) => Promise<{ ok: boolean; status?: string; message?: string; error?: string }>;
   updateGithubConfig: (patch: {
     repoName?: string;
