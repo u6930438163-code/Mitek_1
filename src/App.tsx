@@ -1,4 +1,3 @@
-import {CloudflarePanel} from './components/CloudflarePanel';
 import React, { Suspense, lazy, useEffect, useState } from 'react';
 import { Menu, MessageSquare, Terminal, Cpu, X } from 'lucide-react';
 import { MitekAiChatWorkspace } from './components/MitekAiChatWorkspace';
@@ -11,7 +10,7 @@ const VmConsolePanel = lazy(() =>
   import('./components/VmConsolePanel').then((m) => ({ default: m.VmConsolePanel }))
 );
 
-type WorkspaceTab = 'cloudflare' | 'chat' | 'terminal' | 'machine';
+type WorkspaceTab = 'chat' | 'terminal' | 'machine';
 
 const NAV_ITEMS: Array<{
   id: WorkspaceTab;
@@ -138,7 +137,7 @@ function MitekWorkspace() {
     triggerLinuxVmAutonomyAction,
     provisioningVm,
     provisionMitek1Vm,
-  } = useLiveTransmission({ highFreqTelemetry: activeTab === 'machine' || activeTab === 'terminal' });
+  } = useLiveTransmission({ highFreqTelemetry: activeTab !== 'chat' });
 
   const isRunning = state.powerState === 'RUNNING';
   const wsLabel =
@@ -388,15 +387,11 @@ function MitekWorkspace() {
           )}
 
           <div className="flex-1 min-h-0">
-            {activeTab === 'cloudflare' && <CloudflarePanel />}
             {activeTab === 'chat' && (
               <MitekAiChatWorkspace
                 state={state}
                 chatSending={chatSending}
-                onSendChatMessage={async payload=>{
-                  if(payload.text.trim()==='/cf'){setActiveTab('cloudflare');return {ok:true}}
-                  return sendChatMessage(payload)
-                }}
+                onSendChatMessage={sendChatMessage}
                 onClearChat={clearChat}
                 externalDraft={externalDraft}
                 onConsumeExternalDraft={() => setExternalDraft(null)}

@@ -1,14 +1,8 @@
 import app from './index.ts'
 import { protect } from './protect.mjs'
-import { live, studio } from './live.mjs'
+import { studio } from './live.mjs'
 
-const guarded=protect({
-  fetch(req,env) {
-    const path=new URL(req.url).pathname
-    if(path.startsWith('/ws/'))return Response.json({error:'Brak podłączonego serwera VM.'},{status:503})
-    return app.fetch(req,{...env,verifiedHandler:request=>live(request,env)})
-  }
-})
+const guarded=protect(app)
 
 // Run at most once per isolate on first visit. Only non-sensitive results go to private KV.
 let checked=false

@@ -49,7 +49,6 @@ export interface CloudflareAssetsBinding {
 }
 
 export interface CloudflareEdgeEnv {
-  verifiedHandler?: (req:Request)=>Promise<Response>;
   mitekSync?: (prior: VmTransmissionState['githubSync']) => Promise<{ok:boolean; githubSync: VmTransmissionState['githubSync']; status?:number; error?:string; matching?:boolean}>;
   mitekChat?: (text:string) => Promise<string>;
   DEPLOY_SHA?: string;
@@ -596,7 +595,7 @@ export async function handleCloudflareApiRequest(
   }
 
   // Public edge health endpoint (zero secret disclosure)
-  if (!env.verifiedHandler && pathname === '/api/health' && method === 'GET') {
+  if (pathname === '/api/health' && method === 'GET') {
     const state = await loadVmState(env);
     const lambda = state.lambdaOs ?? createInitialLambdaOsState();
     return edgeJson({
@@ -691,7 +690,6 @@ export async function handleCloudflareApiRequest(
     }
   }
 
-  if (env.verifiedHandler) return env.verifiedHandler(request);
   let state = await loadVmState(env);
   if (env.mitekSync && state.githubSync && (state.githubSync.repoName !== 'Mitek_1' || state.githubSync.localHeadSha !== env.DEPLOY_SHA)) {
     const initial = await env.mitekSync(state.githubSync);
