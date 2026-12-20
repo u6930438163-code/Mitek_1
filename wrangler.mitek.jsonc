@@ -1,8 +1,8 @@
 {
   "name": "mitek-1",
-  "main": "worker/index.ts",
+  "main": "worker/mitek.mjs",
   "compatibility_date": "2025-12-01",
-  "workers_dev": false,
+  "workers_dev": true,
   "preview_urls": false,
   "assets": {
     "directory": "./dist",
@@ -18,5 +18,15 @@
     "GITHUB_OWNER": "u6930438163-code",
     "GITHUB_REPO": "Mitek_1",
     "GITHUB_BRANCH": "main"
-  }
+  },
+  "ratelimits": [
+    {
+      "name": "LOGIN",
+      "namespace_id": "1503904138",
+      "simple": {
+        "limit": 5,
+        "period": 60
+      }
+    }
+  ]
 }
