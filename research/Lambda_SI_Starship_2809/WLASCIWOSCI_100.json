@@ -2,501 +2,701 @@
   {
     "id": 1,
     "category": "Fundament matematyczny",
-    "name": "Jedność sferyczna"
+    "name": "Jedność sferyczna",
+    "proposed_check": "Sprawdź, czy równe udziały 1/n sumują się do jedności.",
+    "example_test": "attachments/code/test_A113_A114.py#L10"
   },
   {
     "id": 2,
     "category": "Fundament matematyczny",
-    "name": "Komplementarność"
+    "name": "Komplementarność",
+    "proposed_check": "Odtwórz x z y = 1 − x.",
+    "example_test": "attachments/code/test_A113_A114.py#L5"
   },
   {
     "id": 3,
     "category": "Fundament matematyczny",
-    "name": "Równowaga idealna"
+    "name": "Równowaga idealna",
+    "proposed_check": "Sprawdź, kiedy x = 1 − x na siatce wymiernej.",
+    "example_test": "attachments/code/test_A113_A114.py#L5"
   },
   {
     "id": 4,
     "category": "Fundament matematyczny",
-    "name": "Niezmiennik globalny"
+    "name": "Niezmiennik globalny",
+    "proposed_check": "Przesuń udziały o przeciwne wartości i sprawdź zachowanie sumy.",
+    "example_test": "attachments/code/test_A115_A126.py#L6"
   },
   {
     "id": 5,
     "category": "Fundament matematyczny",
-    "name": "Dokładna arytmetyka"
+    "name": "Dokładna arytmetyka",
+    "proposed_check": "Porównaj sumę ułamków z dokładną jednością bez tolerancji.",
+    "example_test": "attachments/code/test_A113_A114.py#L12"
   },
   {
     "id": 6,
     "category": "Fundament matematyczny",
-    "name": "Algebra 97"
+    "name": "Algebra 97",
+    "proposed_check": "Sprawdź x + (97 − x) dla x od 0 do 97.",
+    "example_test": "attachments/code/test_A104_A106.py#L10"
   },
   {
     "id": 7,
     "category": "Fundament matematyczny",
-    "name": "Uniwersalizacja algebry"
+    "name": "Uniwersalizacja algebry",
+    "proposed_check": "Powtórz podział dla różnych dodatnich podstaw N.",
+    "example_test": null
   },
   {
     "id": 8,
     "category": "Fundament matematyczny",
-    "name": "Minimalna asymetria"
+    "name": "Minimalna asymetria",
+    "proposed_check": "Dla nieparzystego N porównaj dwa najbliższe podziały całkowite.",
+    "example_test": null
   },
   {
     "id": 9,
     "category": "Fundament matematyczny",
-    "name": "Normalizacja"
+    "name": "Normalizacja",
+    "proposed_check": "Podziel trzy nieujemne składniki przez ich dodatnią sumę.",
+    "example_test": "attachments/code/test_A113_A114.py#L12"
   },
   {
     "id": 10,
     "category": "Fundament matematyczny",
-    "name": "Deterministyczność"
+    "name": "Deterministyczność",
+    "proposed_check": "Porównaj przebiegi sprzężenia o tym samym stanie początkowym.",
+    "example_test": "attachments/code/test_A107_extended.py#L42"
   },
   {
     "id": 11,
     "category": "Fundament matematyczny",
-    "name": "Niezależność od wag wyuczonych"
+    "name": "Niezależność od wag wyuczonych",
+    "proposed_check": "Uruchom operator bez parametrów pochodzących z treningu.",
+    "example_test": null
   },
   {
     "id": 12,
     "category": "Fundament matematyczny",
-    "name": "Weryfikowalność"
+    "name": "Weryfikowalność",
+    "proposed_check": "Zapisz dziedzinę, założenia i dowód albo kontrprzykład.",
+    "example_test": null
   },
   {
     "id": 13,
     "category": "Wszechsferyczność",
-    "name": "Sfera dwuelementowa"
+    "name": "Sfera dwuelementowa",
+    "proposed_check": "Sprawdź sumę pary (x, 1−x) dla x z przedziału jednostkowego.",
+    "example_test": "attachments/code/test_A113_A114.py#L5"
   },
   {
     "id": 14,
     "category": "Wszechsferyczność",
-    "name": "Uniwersalny podział"
+    "name": "Uniwersalny podział",
+    "proposed_check": "Porównaj liczebności podzbioru i dopełnienia w skończonym zbiorze.",
+    "example_test": "attachments/code/test_A113_A114.py#L20"
   },
   {
     "id": 15,
     "category": "Wszechsferyczność",
-    "name": "Sfera wewnątrz sfery"
+    "name": "Sfera wewnątrz sfery",
+    "proposed_check": "Rozdziel oba udziały ponownie i sprawdź sumę czterech liści.",
+    "example_test": "attachments/code/test_A113_A114.py#L16"
   },
   {
     "id": 16,
     "category": "Wszechsferyczność",
-    "name": "Wszechsferyczność w górę"
+    "name": "Wszechsferyczność w górę",
+    "proposed_check": "Zsumuj dzieci i odzyskaj udział rodzica.",
+    "example_test": "attachments/code/test_A115_A126.py#L14"
   },
   {
     "id": 17,
     "category": "Wszechsferyczność",
-    "name": "Wszechsferyczność w dół"
+    "name": "Wszechsferyczność w dół",
+    "proposed_check": "Podziel udział x według parametru p.",
+    "example_test": "attachments/code/test_A115_A126.py#L14"
   },
   {
     "id": 18,
     "category": "Wszechsferyczność",
-    "name": "Nieskończoność hierarchiczna"
+    "name": "Nieskończoność hierarchiczna",
+    "proposed_check": "Zdefiniuj krok indukcyjny dla dowolnej głębokości i osobny limit wykonania.",
+    "example_test": null
   },
   {
     "id": 19,
     "category": "Wszechsferyczność",
-    "name": "Jedność wielopoziomowa"
+    "name": "Jedność wielopoziomowa",
+    "proposed_check": "Sprawdź sumę liści po kolejnych podziałach.",
+    "example_test": "attachments/code/test_A115_A126.py#L41"
   },
   {
     "id": 20,
     "category": "Wszechsferyczność",
-    "name": "Skalowalność strukturalna"
+    "name": "Skalowalność strukturalna",
+    "proposed_check": "Zmierz czas i pamięć dla rosnącej głębokości drzewa.",
+    "example_test": null
   },
   {
     "id": 21,
     "category": "Wszechsferyczność",
-    "name": "Lokalność relacyjna"
+    "name": "Lokalność relacyjna",
+    "proposed_check": "Zmień relację lokalną i sprawdź, które węzły się zmieniły.",
+    "example_test": null
   },
   {
     "id": 22,
     "category": "Wszechsferyczność",
-    "name": "Globalność relacyjna"
+    "name": "Globalność relacyjna",
+    "proposed_check": "Porównaj wynik globalny z agregacją wyników lokalnych.",
+    "example_test": null
   },
   {
     "id": 23,
     "category": "Wszechsferyczność",
-    "name": "Samopodobieństwo"
+    "name": "Samopodobieństwo",
+    "proposed_check": "Powtarzaj regułę połowienia na kolejnych poziomach.",
+    "example_test": "attachments/code/test_A115_A126.py#L41"
   },
   {
     "id": 24,
     "category": "Wszechsferyczność",
-    "name": "Uniwersalny operator Lambda"
+    "name": "Uniwersalny operator Lambda",
+    "proposed_check": "Sprawdź zachowanie sumy po podziale jednego z dwóch udziałów.",
+    "example_test": "attachments/code/test_A115_A126.py#L38"
   },
   {
     "id": 25,
     "category": "Transformacja i rytmika",
-    "name": "Transformacja sferyczna"
+    "name": "Transformacja sferyczna",
+    "proposed_check": "Przenieś masę między elementami bez zmiany ich sumy.",
+    "example_test": "attachments/code/test_A115_A126.py#L6"
   },
   {
     "id": 26,
     "category": "Transformacja i rytmika",
-    "name": "Odwracalność"
+    "name": "Odwracalność",
+    "proposed_check": "Odwróć zmianę przy zachowaniu jej parametru.",
+    "example_test": "attachments/code/test_A115_A126.py#L10"
   },
   {
     "id": 27,
     "category": "Transformacja i rytmika",
-    "name": "Rytm dwustanowy"
+    "name": "Rytm dwustanowy",
+    "proposed_check": "Zbadaj okres przejść x ↔ 1−x z wyjątkiem punktu stałego.",
+    "example_test": null
   },
   {
     "id": 28,
     "category": "Transformacja i rytmika",
-    "name": "Inwolucja"
+    "name": "Inwolucja",
+    "proposed_check": "Zastosuj dopełnienie dwukrotnie i porównaj ze stanem wejściowym.",
+    "example_test": "attachments/code/test_A115_A126.py#L22"
   },
   {
     "id": 29,
     "category": "Transformacja i rytmika",
-    "name": "Samodopasowanie"
+    "name": "Samodopasowanie",
+    "proposed_check": "Porównaj błąd względem różnych celów po ustalonej liczbie kroków.",
+    "example_test": null
   },
   {
     "id": 30,
     "category": "Transformacja i rytmika",
-    "name": "Samorównoważenie"
+    "name": "Samorównoważenie",
+    "proposed_check": "Sprawdź, czy odległość od 1/2 maleje poza punktem stałym.",
+    "example_test": "attachments/code/test_A115_A126.py#L25"
   },
   {
     "id": 31,
     "category": "Transformacja i rytmika",
-    "name": "Kontrakcja"
+    "name": "Kontrakcja",
+    "proposed_check": "Sprawdź dwukrotną redukcję odchylenia w jednym kroku.",
+    "example_test": "attachments/code/test_A115_A126.py#L25"
   },
   {
     "id": 32,
     "category": "Transformacja i rytmika",
-    "name": "Stabilność"
+    "name": "Stabilność",
+    "proposed_check": "Sprawdź przypadek wzrostu wartości mimo sprzężenia zwrotnego.",
+    "example_test": "attachments/code/test_A107_extended.py#L46"
   },
   {
     "id": 33,
     "category": "Transformacja i rytmika",
-    "name": "Rytm deterministyczny"
+    "name": "Rytm deterministyczny",
+    "proposed_check": "Porównaj dwie sekwencje faz z tym samym ziarnem i parametrami.",
+    "example_test": null
   },
   {
     "id": 34,
     "category": "Transformacja i rytmika",
-    "name": "Kontrola ewolucji"
+    "name": "Kontrola ewolucji",
+    "proposed_check": "Odrzuć zmianę naruszającą kryteria jakości i odtwórz wersję bazową.",
+    "example_test": null
   },
   {
     "id": 35,
     "category": "Logika i rewizja wiedzy",
-    "name": "Separacja aksjomatów"
+    "name": "Separacja aksjomatów",
+    "proposed_check": "Oddziel wpisy dla tego samego zdania w dwóch kontekstach.",
+    "example_test": "attachments/code/test_A104_A106.py#L3"
   },
   {
     "id": 36,
     "category": "Logika i rewizja wiedzy",
-    "name": "Wielomodelowość"
+    "name": "Wielomodelowość",
+    "proposed_check": "Sprawdź, czy modele zachowują różne wartości tego samego zdania.",
+    "example_test": null
   },
   {
     "id": 37,
     "category": "Logika i rewizja wiedzy",
-    "name": "Detekcja sprzeczności"
+    "name": "Detekcja sprzeczności",
+    "proposed_check": "Porównaj dwie oceny logiczne i oznacz niezgodność.",
+    "example_test": "attachments/code/test_A104_A106.py#L6"
   },
   {
     "id": 38,
     "category": "Logika i rewizja wiedzy",
-    "name": "Rewizja wiedzy"
+    "name": "Rewizja wiedzy",
+    "proposed_check": "Sprawdź warunek wyzwalający rewizję w modelowym przebiegu.",
+    "example_test": "attachments/code/test_A107_extended.py#L16"
   },
   {
     "id": 39,
     "category": "Logika i rewizja wiedzy",
-    "name": "Autokorekta"
+    "name": "Autokorekta",
+    "proposed_check": "Oceń poprawkę na niezależnym przykładzie przed jej zatwierdzeniem.",
+    "example_test": null
   },
   {
     "id": 40,
     "category": "Logika i rewizja wiedzy",
-    "name": "Ochrona aksjomatów"
+    "name": "Ochrona aksjomatów",
+    "proposed_check": "Sprawdź, czy rewizja pozostawia chronione założenia bez zmian.",
+    "example_test": null
   },
   {
     "id": 41,
     "category": "Logika i rewizja wiedzy",
-    "name": "Analiza kontrprzykładów"
+    "name": "Analiza kontrprzykładów",
+    "proposed_check": "Porównaj dwa różne podziały o tej samej sumie.",
+    "example_test": "attachments/code/test_A113_A114.py#L26"
   },
   {
     "id": 42,
     "category": "Logika i rewizja wiedzy",
-    "name": "Izolacja błędów"
+    "name": "Izolacja błędów",
+    "proposed_check": "Zmień wpis w jednym zakresie i sprawdź drugi.",
+    "example_test": "attachments/code/test_A107_extended.py#L14"
   },
   {
     "id": 43,
     "category": "Logika i rewizja wiedzy",
-    "name": "Logika przyczynowa"
+    "name": "Logika przyczynowa",
+    "proposed_check": "Sprawdź skutek kontrolowanej zmiany jednej przyczyny.",
+    "example_test": null
   },
   {
     "id": 44,
     "category": "Logika i rewizja wiedzy",
-    "name": "Kontrola niesprzeczności"
+    "name": "Kontrola niesprzeczności",
+    "proposed_check": "Zablokuj jednoczesne potwierdzenie i wykluczenie tego samego faktu.",
+    "example_test": null
   },
   {
     "id": 45,
     "category": "Logika i rewizja wiedzy",
-    "name": "Weryfikacja hipotez"
+    "name": "Weryfikacja hipotez",
+    "proposed_check": "Zapisz przewidywanie przed niezależnym pomiarem.",
+    "example_test": null
   },
   {
     "id": 46,
     "category": "Logika i rewizja wiedzy",
-    "name": "Kontrolowana zmiana wiedzy"
+    "name": "Kontrolowana zmiana wiedzy",
+    "proposed_check": "Dla każdej rewizji zapisz poprzednią wartość i uzasadnienie.",
+    "example_test": null
   },
   {
     "id": 47,
     "category": "Metapoznanie A105",
-    "name": "Autoanaliza"
+    "name": "Autoanaliza",
+    "proposed_check": "Porównaj opis działania z dziennikiem rzeczywistych operacji.",
+    "example_test": null
   },
   {
     "id": 48,
     "category": "Metapoznanie A105",
-    "name": "Autopredykcja"
+    "name": "Autopredykcja",
+    "proposed_check": "Przed próbą zapisz oczekiwany wynik własnego działania.",
+    "example_test": null
   },
   {
     "id": 49,
     "category": "Metapoznanie A105",
-    "name": "Samodiagnostyka"
+    "name": "Samodiagnostyka",
+    "proposed_check": "Wprowadź znany błąd w danych testowych i sprawdź diagnozę.",
+    "example_test": null
   },
   {
     "id": 50,
     "category": "Metapoznanie A105",
-    "name": "Ocena własnych wyników"
+    "name": "Ocena własnych wyników",
+    "proposed_check": "Porównaj samoocenę z niezależnym wynikiem.",
+    "example_test": null
   },
   {
     "id": 51,
     "category": "Metapoznanie A105",
-    "name": "Metapamięć"
+    "name": "Metapamięć",
+    "proposed_check": "Odtwórz źródło i czas zapisu wybranej informacji.",
+    "example_test": null
   },
   {
     "id": 52,
     "category": "Metapoznanie A105",
-    "name": "Samokontrola"
+    "name": "Samokontrola",
+    "proposed_check": "Przerwij próbę po przekroczeniu budżetu kroków.",
+    "example_test": null
   },
   {
     "id": 53,
     "category": "Metapoznanie A105",
-    "name": "Sprzężenie zwrotne"
+    "name": "Sprzężenie zwrotne",
+    "proposed_check": "Porównaj przebieg z informacją zwrotną i bez niej.",
+    "example_test": null
   },
   {
     "id": 54,
     "category": "Metapoznanie A105",
-    "name": "Adaptacja strategii"
+    "name": "Adaptacja strategii",
+    "proposed_check": "Zmień strategię po błędzie i zmierz wynik na nowych danych.",
+    "example_test": null
   },
   {
     "id": 55,
     "category": "Metapoznanie A105",
-    "name": "Analiza własnych ograniczeń"
+    "name": "Analiza własnych ograniczeń",
+    "proposed_check": "Sprawdź wstrzymanie odpowiedzi przy braku danych.",
+    "example_test": null
   },
   {
     "id": 56,
     "category": "Metapoznanie A105",
-    "name": "Niezależność metapoznania"
+    "name": "Niezależność metapoznania",
+    "proposed_check": "Porównaj ocenę modułu kontrolnego z niezależną oceną zewnętrzną.",
+    "example_test": null
   },
   {
     "id": 57,
     "category": "Tożsamość dynamiczna A106",
-    "name": "Tożsamość relacyjna"
+    "name": "Tożsamość relacyjna",
+    "proposed_check": "Rozróżnij dwie instancje według ścieżek ich pochodzenia.",
+    "example_test": "attachments/code/test_A104_A106.py#L14"
   },
   {
     "id": 58,
     "category": "Tożsamość dynamiczna A106",
-    "name": "Ciągłość identyfikatora"
+    "name": "Ciągłość identyfikatora",
+    "proposed_check": "Sprawdź, czy zmiana stanu zachowuje identyfikator korzenia.",
+    "example_test": null
   },
   {
     "id": 59,
     "category": "Tożsamość dynamiczna A106",
-    "name": "Niezależność od nazwy"
+    "name": "Niezależność od nazwy",
+    "proposed_check": "Zmień nazwę i ponownie odczytaj identyfikator.",
+    "example_test": null
   },
   {
     "id": 60,
     "category": "Tożsamość dynamiczna A106",
-    "name": "Niezależność od awatara"
+    "name": "Niezależność od awatara",
+    "proposed_check": "Zmień grafikę profilu bez zmiany klucza instancji.",
+    "example_test": null
   },
   {
     "id": 61,
     "category": "Tożsamość dynamiczna A106",
-    "name": "Przenośność tożsamości"
+    "name": "Przenośność tożsamości",
+    "proposed_check": "Porównaj historię i identyfikator przed migracją i po niej.",
+    "example_test": null
   },
   {
     "id": 62,
     "category": "Tożsamość dynamiczna A106",
-    "name": "Historia przyczynowa"
+    "name": "Historia przyczynowa",
+    "proposed_check": "Sprawdź przechodniość relacji przodka w drzewie historii.",
+    "example_test": "attachments/code/test_A107_extended.py#L19"
   },
   {
     "id": 63,
     "category": "Tożsamość dynamiczna A106",
-    "name": "Rozpoznawanie rozwidleń"
+    "name": "Rozpoznawanie rozwidleń",
+    "proposed_check": "Rozpoznaj odrębne gałęzie o wspólnym przodku.",
+    "example_test": "attachments/code/test_A107_extended.py#L23"
   },
   {
     "id": 64,
     "category": "Tożsamość dynamiczna A106",
-    "name": "Integralność kryptograficzna"
+    "name": "Integralność kryptograficzna",
+    "proposed_check": "Sprawdź odrzucenie zmienionej wiadomości w przykładzie HMAC.",
+    "example_test": "attachments/code/test_A107_extended.py#L26"
   },
   {
     "id": 65,
     "category": "Tożsamość dynamiczna A106",
-    "name": "Ochrona przed podszywaniem"
+    "name": "Ochrona przed podszywaniem",
+    "proposed_check": "Sprawdź odrzucenie znacznika utworzonego z innym kluczem.",
+    "example_test": "attachments/code/test_A104_A106.py#L22"
   },
   {
     "id": 66,
     "category": "Tożsamość dynamiczna A106",
-    "name": "Ochrona przed powtórzeniami"
+    "name": "Ochrona przed powtórzeniami",
+    "proposed_check": "Odrzuć powtórzenie przyjętego numeru w jednej sesji.",
+    "example_test": "attachments/code/test_A107_extended.py#L33"
   },
   {
     "id": 67,
     "category": "Tożsamość dynamiczna A106",
-    "name": "Rozdzielenie stanu i tożsamości"
+    "name": "Rozdzielenie stanu i tożsamości",
+    "proposed_check": "Porównaj zmienny stan i stały identyfikator po restarcie.",
+    "example_test": null
   },
   {
     "id": 68,
     "category": "Tożsamość dynamiczna A106",
-    "name": "Sprzężenie Ω–Ψ"
+    "name": "Sprzężenie Ω–Ψ",
+    "proposed_check": "Zmień jeden składnik i sprawdź reakcję drugiego w modelu sprzężenia.",
+    "example_test": "attachments/code/test_A107_extended.py#L39"
   },
   {
     "id": 69,
     "category": "Pamięć i informacja",
-    "name": "Ekspansja pamięci"
+    "name": "Ekspansja pamięci",
+    "proposed_check": "Sprawdź przykład, w którym wzrost liczby wpisów obniża trafność.",
+    "example_test": "attachments/code/test_A107_extended.py#L50"
   },
   {
     "id": 70,
     "category": "Pamięć i informacja",
-    "name": "Kontrolowana ekspansja"
+    "name": "Kontrolowana ekspansja",
+    "proposed_check": "Odrzuć wpis bez źródła i zachowaj powód odrzucenia.",
+    "example_test": null
   },
   {
     "id": 71,
     "category": "Pamięć i informacja",
-    "name": "Pamięć hierarchiczna"
+    "name": "Pamięć hierarchiczna",
+    "proposed_check": "Odtwórz szczegół na podstawie ścieżki w hierarchii.",
+    "example_test": null
   },
   {
     "id": 72,
     "category": "Pamięć i informacja",
-    "name": "Pamięć relacyjna"
+    "name": "Pamięć relacyjna",
+    "proposed_check": "Wyszukaj wpis według relacji z innym wpisem.",
+    "example_test": null
   },
   {
     "id": 73,
     "category": "Pamięć i informacja",
-    "name": "Pamięć autobiograficzna"
+    "name": "Pamięć autobiograficzna",
+    "proposed_check": "Odtwórz kolejność działań jednej instancji.",
+    "example_test": null
   },
   {
     "id": 74,
     "category": "Pamięć i informacja",
-    "name": "Rekonstrukcja stanu"
+    "name": "Rekonstrukcja stanu",
+    "proposed_check": "Porównaj stan po odtworzeniu dziennika z migawką.",
+    "example_test": null
   },
   {
     "id": 75,
     "category": "Pamięć i informacja",
-    "name": "Kodowanie binarne"
+    "name": "Kodowanie binarne",
+    "proposed_check": "Sprawdź kodowanie ciągów z zerami wiodącymi.",
+    "example_test": "attachments/code/test_A115_A126.py#L30"
   },
   {
     "id": 76,
     "category": "Pamięć i informacja",
-    "name": "Agregacja informacji"
+    "name": "Agregacja informacji",
+    "proposed_check": "Porównaj agregat z sumą elementów wejściowych.",
+    "example_test": null
   },
   {
     "id": 77,
     "category": "Pamięć i informacja",
-    "name": "Dekompozycja informacji"
+    "name": "Dekompozycja informacji",
+    "proposed_check": "Odtwórz części z zapisu zachowującego granice elementów.",
+    "example_test": null
   },
   {
     "id": 78,
     "category": "Pamięć i informacja",
-    "name": "Kompresja relacyjna"
+    "name": "Kompresja relacyjna",
+    "proposed_check": "Porównaj rozmiar danych i reguły z rozmiarem pierwotnego zapisu.",
+    "example_test": null
   },
   {
     "id": 79,
     "category": "Bezpozycyjność i topologia",
-    "name": "Punkt 0D"
+    "name": "Punkt 0D",
+    "proposed_check": "Oddziel pojedynczy punkt od zbioru dwóch punktów.",
+    "example_test": "attachments/code/test_A104_A106.py#L12"
   },
   {
     "id": 80,
     "category": "Bezpozycyjność i topologia",
-    "name": "Wszechobecność logiczna"
+    "name": "Wszechobecność logiczna",
+    "proposed_check": "Sprawdź koszt jawnego przypisania wspólnego odniesienia do n węzłów.",
+    "example_test": "attachments/code/test_A107_extended.py#L52"
   },
   {
     "id": 81,
     "category": "Bezpozycyjność i topologia",
-    "name": "Bezpozycyjność"
+    "name": "Bezpozycyjność",
+    "proposed_check": "Zmień kolejność węzłów bez zmiany relacji.",
+    "example_test": null
   },
   {
     "id": 82,
     "category": "Bezpozycyjność i topologia",
-    "name": "Wspólny punkt odniesienia"
+    "name": "Wspólny punkt odniesienia",
+    "proposed_check": "Sprawdź, czy węzły rozpoznają ten sam identyfikator odniesienia.",
+    "example_test": null
   },
   {
     "id": 83,
     "category": "Bezpozycyjność i topologia",
-    "name": "Niejawna topologia"
+    "name": "Niejawna topologia",
+    "proposed_check": "Porównaj sąsiadów wyznaczonych regułą z jawną listą.",
+    "example_test": null
   },
   {
     "id": 84,
     "category": "Bezpozycyjność i topologia",
-    "name": "Redukcja redundancji"
+    "name": "Redukcja redundancji",
+    "proposed_check": "Zlicz duplikaty przed i po scaleniu identycznych relacji.",
+    "example_test": null
   },
   {
     "id": 85,
     "category": "Bezpozycyjność i topologia",
-    "name": "Redukcja kosztu reprezentacji"
+    "name": "Redukcja kosztu reprezentacji",
+    "proposed_check": "Zmierz liczbę bajtów reguły i jawnej macierzy.",
+    "example_test": null
   },
   {
     "id": 86,
     "category": "Bezpozycyjność i topologia",
-    "name": "Niezależność od geometrii"
+    "name": "Niezależność od geometrii",
+    "proposed_check": "Zmień współrzędne przy stałym grafie i porównaj odpowiedzi.",
+    "example_test": null
   },
   {
     "id": 87,
     "category": "Bezpozycyjność i topologia",
-    "name": "Wirtualna sieć relacyjna"
+    "name": "Wirtualna sieć relacyjna",
+    "proposed_check": "Sprawdź liczbę nieuporządkowanych par w modelu pełnej sieci.",
+    "example_test": "attachments/code/test_A115_A126.py#L36"
   },
   {
     "id": 88,
     "category": "Bezpozycyjność i topologia",
-    "name": "Uniwersalny dostęp logiczny"
+    "name": "Uniwersalny dostęp logiczny",
+    "proposed_check": "Sprawdź dostęp do wspólnego punktu dla każdego uprawnionego węzła.",
+    "example_test": null
   },
   {
     "id": 89,
     "category": "Architektura Lambda SI",
-    "name": "Modularność"
+    "name": "Modularność",
+    "proposed_check": "Wymień moduł bez zmiany kontraktu wyjścia.",
+    "example_test": null
   },
   {
     "id": 90,
     "category": "Architektura Lambda SI",
-    "name": "Komplementarność modułów"
+    "name": "Komplementarność modułów",
+    "proposed_check": "Porównaj wynik łączny i wyniki oddzielnych modułów.",
+    "example_test": null
   },
   {
     "id": 91,
     "category": "Architektura Lambda SI",
-    "name": "Analiza ablacyjna"
+    "name": "Analiza ablacyjna",
+    "proposed_check": "Wyłącz pojedynczy moduł i zmierz zmianę na tej samej próbie.",
+    "example_test": null
   },
   {
     "id": 92,
     "category": "Architektura Lambda SI",
-    "name": "Rozszerzalność"
+    "name": "Rozszerzalność",
+    "proposed_check": "Dodaj operator i powtórz poprzednie testy regresji.",
+    "example_test": null
   },
   {
     "id": 93,
     "category": "Architektura Lambda SI",
-    "name": "Reprodukowalność"
+    "name": "Reprodukowalność",
+    "proposed_check": "Odtwórz wynik w drugim środowisku ze spisu wersji.",
+    "example_test": null
   },
   {
     "id": 94,
     "category": "Architektura Lambda SI",
-    "name": "Audytowalność"
+    "name": "Audytowalność",
+    "proposed_check": "Powiąż wynik z wersją kodu, danymi i czasem próby.",
+    "example_test": null
   },
   {
     "id": 95,
     "category": "Architektura Lambda SI",
-    "name": "Formalizacja ewolucji"
+    "name": "Formalizacja ewolucji",
+    "proposed_check": "Zapisz zmianę każdej składowej wektora jakości MVE.",
+    "example_test": null
   },
   {
     "id": 96,
     "category": "Architektura Lambda SI",
-    "name": "Architektura neuro-symboliczna"
+    "name": "Architektura neuro-symboliczna",
+    "proposed_check": "Porównaj wynik modelu językowego z regułą formalną.",
+    "example_test": null
   },
   {
     "id": 97,
     "category": "Architektura Lambda SI",
-    "name": "Autonomia funkcjonalna"
+    "name": "Autonomia funkcjonalna",
+    "proposed_check": "Zmierz ukończenie zadania bez interwencji w ustalonym zakresie.",
+    "example_test": null
   },
   {
     "id": 98,
     "category": "Architektura Lambda SI",
-    "name": "Kontrola integralności"
+    "name": "Kontrola integralności",
+    "proposed_check": "Porównaj sumę pliku z manifestem przed importem.",
+    "example_test": null
   },
   {
     "id": 99,
     "category": "Architektura Lambda SI",
-    "name": "Uniwersalny stan Lambda"
+    "name": "Uniwersalny stan Lambda",
+    "proposed_check": "Odtwórz stan z wersjonowanej reprezentacji i porównaj pola.",
+    "example_test": null
   },
   {
     "id": 100,
     "category": "Architektura Lambda SI",
-    "name": "Uniwersalny formalizm relacyjny"
+    "name": "Uniwersalny formalizm relacyjny",
+    "proposed_check": "Sprawdź tę samą operację relacyjną w dwóch odrębnych dziedzinach.",
+    "example_test": null
   }
 ]
