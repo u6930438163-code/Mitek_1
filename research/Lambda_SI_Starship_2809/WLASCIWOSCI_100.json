@@ -1,0 +1,502 @@
+[
+  {
+    "id": 1,
+    "category": "Fundament matematyczny",
+    "name": "Jedność sferyczna"
+  },
+  {
+    "id": 2,
+    "category": "Fundament matematyczny",
+    "name": "Komplementarność"
+  },
+  {
+    "id": 3,
+    "category": "Fundament matematyczny",
+    "name": "Równowaga idealna"
+  },
+  {
+    "id": 4,
+    "category": "Fundament matematyczny",
+    "name": "Niezmiennik globalny"
+  },
+  {
+    "id": 5,
+    "category": "Fundament matematyczny",
+    "name": "Dokładna arytmetyka"
+  },
+  {
+    "id": 6,
+    "category": "Fundament matematyczny",
+    "name": "Algebra 97"
+  },
+  {
+    "id": 7,
+    "category": "Fundament matematyczny",
+    "name": "Uniwersalizacja algebry"
+  },
+  {
+    "id": 8,
+    "category": "Fundament matematyczny",
+    "name": "Minimalna asymetria"
+  },
+  {
+    "id": 9,
+    "category": "Fundament matematyczny",
+    "name": "Normalizacja"
+  },
+  {
+    "id": 10,
+    "category": "Fundament matematyczny",
+    "name": "Deterministyczność"
+  },
+  {
+    "id": 11,
+    "category": "Fundament matematyczny",
+    "name": "Niezależność od wag wyuczonych"
+  },
+  {
+    "id": 12,
+    "category": "Fundament matematyczny",
+    "name": "Weryfikowalność"
+  },
+  {
+    "id": 13,
+    "category": "Wszechsferyczność",
+    "name": "Sfera dwuelementowa"
+  },
+  {
+    "id": 14,
+    "category": "Wszechsferyczność",
+    "name": "Uniwersalny podział"
+  },
+  {
+    "id": 15,
+    "category": "Wszechsferyczność",
+    "name": "Sfera wewnątrz sfery"
+  },
+  {
+    "id": 16,
+    "category": "Wszechsferyczność",
+    "name": "Wszechsferyczność w górę"
+  },
+  {
+    "id": 17,
+    "category": "Wszechsferyczność",
+    "name": "Wszechsferyczność w dół"
+  },
+  {
+    "id": 18,
+    "category": "Wszechsferyczność",
+    "name": "Nieskończoność hierarchiczna"
+  },
+  {
+    "id": 19,
+    "category": "Wszechsferyczność",
+    "name": "Jedność wielopoziomowa"
+  },
+  {
+    "id": 20,
+    "category": "Wszechsferyczność",
+    "name": "Skalowalność strukturalna"
+  },
+  {
+    "id": 21,
+    "category": "Wszechsferyczność",
+    "name": "Lokalność relacyjna"
+  },
+  {
+    "id": 22,
+    "category": "Wszechsferyczność",
+    "name": "Globalność relacyjna"
+  },
+  {
+    "id": 23,
+    "category": "Wszechsferyczność",
+    "name": "Samopodobieństwo"
+  },
+  {
+    "id": 24,
+    "category": "Wszechsferyczność",
+    "name": "Uniwersalny operator Lambda"
+  },
+  {
+    "id": 25,
+    "category": "Transformacja i rytmika",
+    "name": "Transformacja sferyczna"
+  },
+  {
+    "id": 26,
+    "category": "Transformacja i rytmika",
+    "name": "Odwracalność"
+  },
+  {
+    "id": 27,
+    "category": "Transformacja i rytmika",
+    "name": "Rytm dwustanowy"
+  },
+  {
+    "id": 28,
+    "category": "Transformacja i rytmika",
+    "name": "Inwolucja"
+  },
+  {
+    "id": 29,
+    "category": "Transformacja i rytmika",
+    "name": "Samodopasowanie"
+  },
+  {
+    "id": 30,
+    "category": "Transformacja i rytmika",
+    "name": "Samorównoważenie"
+  },
+  {
+    "id": 31,
+    "category": "Transformacja i rytmika",
+    "name": "Kontrakcja"
+  },
+  {
+    "id": 32,
+    "category": "Transformacja i rytmika",
+    "name": "Stabilność"
+  },
+  {
+    "id": 33,
+    "category": "Transformacja i rytmika",
+    "name": "Rytm deterministyczny"
+  },
+  {
+    "id": 34,
+    "category": "Transformacja i rytmika",
+    "name": "Kontrola ewolucji"
+  },
+  {
+    "id": 35,
+    "category": "Logika i rewizja wiedzy",
+    "name": "Separacja aksjomatów"
+  },
+  {
+    "id": 36,
+    "category": "Logika i rewizja wiedzy",
+    "name": "Wielomodelowość"
+  },
+  {
+    "id": 37,
+    "category": "Logika i rewizja wiedzy",
+    "name": "Detekcja sprzeczności"
+  },
+  {
+    "id": 38,
+    "category": "Logika i rewizja wiedzy",
+    "name": "Rewizja wiedzy"
+  },
+  {
+    "id": 39,
+    "category": "Logika i rewizja wiedzy",
+    "name": "Autokorekta"
+  },
+  {
+    "id": 40,
+    "category": "Logika i rewizja wiedzy",
+    "name": "Ochrona aksjomatów"
+  },
+  {
+    "id": 41,
+    "category": "Logika i rewizja wiedzy",
+    "name": "Analiza kontrprzykładów"
+  },
+  {
+    "id": 42,
+    "category": "Logika i rewizja wiedzy",
+    "name": "Izolacja błędów"
+  },
+  {
+    "id": 43,
+    "category": "Logika i rewizja wiedzy",
+    "name": "Logika przyczynowa"
+  },
+  {
+    "id": 44,
+    "category": "Logika i rewizja wiedzy",
+    "name": "Kontrola niesprzeczności"
+  },
+  {
+    "id": 45,
+    "category": "Logika i rewizja wiedzy",
+    "name": "Weryfikacja hipotez"
+  },
+  {
+    "id": 46,
+    "category": "Logika i rewizja wiedzy",
+    "name": "Kontrolowana zmiana wiedzy"
+  },
+  {
+    "id": 47,
+    "category": "Metapoznanie A105",
+    "name": "Autoanaliza"
+  },
+  {
+    "id": 48,
+    "category": "Metapoznanie A105",
+    "name": "Autopredykcja"
+  },
+  {
+    "id": 49,
+    "category": "Metapoznanie A105",
+    "name": "Samodiagnostyka"
+  },
+  {
+    "id": 50,
+    "category": "Metapoznanie A105",
+    "name": "Ocena własnych wyników"
+  },
+  {
+    "id": 51,
+    "category": "Metapoznanie A105",
+    "name": "Metapamięć"
+  },
+  {
+    "id": 52,
+    "category": "Metapoznanie A105",
+    "name": "Samokontrola"
+  },
+  {
+    "id": 53,
+    "category": "Metapoznanie A105",
+    "name": "Sprzężenie zwrotne"
+  },
+  {
+    "id": 54,
+    "category": "Metapoznanie A105",
+    "name": "Adaptacja strategii"
+  },
+  {
+    "id": 55,
+    "category": "Metapoznanie A105",
+    "name": "Analiza własnych ograniczeń"
+  },
+  {
+    "id": 56,
+    "category": "Metapoznanie A105",
+    "name": "Niezależność metapoznania"
+  },
+  {
+    "id": 57,
+    "category": "Tożsamość dynamiczna A106",
+    "name": "Tożsamość relacyjna"
+  },
+  {
+    "id": 58,
+    "category": "Tożsamość dynamiczna A106",
+    "name": "Ciągłość identyfikatora"
+  },
+  {
+    "id": 59,
+    "category": "Tożsamość dynamiczna A106",
+    "name": "Niezależność od nazwy"
+  },
+  {
+    "id": 60,
+    "category": "Tożsamość dynamiczna A106",
+    "name": "Niezależność od awatara"
+  },
+  {
+    "id": 61,
+    "category": "Tożsamość dynamiczna A106",
+    "name": "Przenośność tożsamości"
+  },
+  {
+    "id": 62,
+    "category": "Tożsamość dynamiczna A106",
+    "name": "Historia przyczynowa"
+  },
+  {
+    "id": 63,
+    "category": "Tożsamość dynamiczna A106",
+    "name": "Rozpoznawanie rozwidleń"
+  },
+  {
+    "id": 64,
+    "category": "Tożsamość dynamiczna A106",
+    "name": "Integralność kryptograficzna"
+  },
+  {
+    "id": 65,
+    "category": "Tożsamość dynamiczna A106",
+    "name": "Ochrona przed podszywaniem"
+  },
+  {
+    "id": 66,
+    "category": "Tożsamość dynamiczna A106",
+    "name": "Ochrona przed powtórzeniami"
+  },
+  {
+    "id": 67,
+    "category": "Tożsamość dynamiczna A106",
+    "name": "Rozdzielenie stanu i tożsamości"
+  },
+  {
+    "id": 68,
+    "category": "Tożsamość dynamiczna A106",
+    "name": "Sprzężenie Ω–Ψ"
+  },
+  {
+    "id": 69,
+    "category": "Pamięć i informacja",
+    "name": "Ekspansja pamięci"
+  },
+  {
+    "id": 70,
+    "category": "Pamięć i informacja",
+    "name": "Kontrolowana ekspansja"
+  },
+  {
+    "id": 71,
+    "category": "Pamięć i informacja",
+    "name": "Pamięć hierarchiczna"
+  },
+  {
+    "id": 72,
+    "category": "Pamięć i informacja",
+    "name": "Pamięć relacyjna"
+  },
+  {
+    "id": 73,
+    "category": "Pamięć i informacja",
+    "name": "Pamięć autobiograficzna"
+  },
+  {
+    "id": 74,
+    "category": "Pamięć i informacja",
+    "name": "Rekonstrukcja stanu"
+  },
+  {
+    "id": 75,
+    "category": "Pamięć i informacja",
+    "name": "Kodowanie binarne"
+  },
+  {
+    "id": 76,
+    "category": "Pamięć i informacja",
+    "name": "Agregacja informacji"
+  },
+  {
+    "id": 77,
+    "category": "Pamięć i informacja",
+    "name": "Dekompozycja informacji"
+  },
+  {
+    "id": 78,
+    "category": "Pamięć i informacja",
+    "name": "Kompresja relacyjna"
+  },
+  {
+    "id": 79,
+    "category": "Bezpozycyjność i topologia",
+    "name": "Punkt 0D"
+  },
+  {
+    "id": 80,
+    "category": "Bezpozycyjność i topologia",
+    "name": "Wszechobecność logiczna"
+  },
+  {
+    "id": 81,
+    "category": "Bezpozycyjność i topologia",
+    "name": "Bezpozycyjność"
+  },
+  {
+    "id": 82,
+    "category": "Bezpozycyjność i topologia",
+    "name": "Wspólny punkt odniesienia"
+  },
+  {
+    "id": 83,
+    "category": "Bezpozycyjność i topologia",
+    "name": "Niejawna topologia"
+  },
+  {
+    "id": 84,
+    "category": "Bezpozycyjność i topologia",
+    "name": "Redukcja redundancji"
+  },
+  {
+    "id": 85,
+    "category": "Bezpozycyjność i topologia",
+    "name": "Redukcja kosztu reprezentacji"
+  },
+  {
+    "id": 86,
+    "category": "Bezpozycyjność i topologia",
+    "name": "Niezależność od geometrii"
+  },
+  {
+    "id": 87,
+    "category": "Bezpozycyjność i topologia",
+    "name": "Wirtualna sieć relacyjna"
+  },
+  {
+    "id": 88,
+    "category": "Bezpozycyjność i topologia",
+    "name": "Uniwersalny dostęp logiczny"
+  },
+  {
+    "id": 89,
+    "category": "Architektura Lambda SI",
+    "name": "Modularność"
+  },
+  {
+    "id": 90,
+    "category": "Architektura Lambda SI",
+    "name": "Komplementarność modułów"
+  },
+  {
+    "id": 91,
+    "category": "Architektura Lambda SI",
+    "name": "Analiza ablacyjna"
+  },
+  {
+    "id": 92,
+    "category": "Architektura Lambda SI",
+    "name": "Rozszerzalność"
+  },
+  {
+    "id": 93,
+    "category": "Architektura Lambda SI",
+    "name": "Reprodukowalność"
+  },
+  {
+    "id": 94,
+    "category": "Architektura Lambda SI",
+    "name": "Audytowalność"
+  },
+  {
+    "id": 95,
+    "category": "Architektura Lambda SI",
+    "name": "Formalizacja ewolucji"
+  },
+  {
+    "id": 96,
+    "category": "Architektura Lambda SI",
+    "name": "Architektura neuro-symboliczna"
+  },
+  {
+    "id": 97,
+    "category": "Architektura Lambda SI",
+    "name": "Autonomia funkcjonalna"
+  },
+  {
+    "id": 98,
+    "category": "Architektura Lambda SI",
+    "name": "Kontrola integralności"
+  },
+  {
+    "id": 99,
+    "category": "Architektura Lambda SI",
+    "name": "Uniwersalny stan Lambda"
+  },
+  {
+    "id": 100,
+    "category": "Architektura Lambda SI",
+    "name": "Uniwersalny formalizm relacyjny"
+  }
+]
