@@ -2,14 +2,20 @@
 
 21 grudnia 2026 · Mateusz Mitek · [Główny opis projektu](../README.md)
 
-W katalogu [pdfs](pdfs) dostępnych jest bezpośrednio 19 PDF. Dwa dodatkowe dokumenty A97 w [parts](parts) zapisano bezstratnie w dziewięciu częściach każdy. Po pobraniu repozytorium wejdź do tego katalogu i uruchom `python3 restore.py`. Skrypt sprawdza [sumy plików](SHA256SUMS.txt), odtwarza obie wersje i porównuje je z [sumami oryginałów](ORIGINALS.txt). Nie zastąpi istniejącego pliku. Zawartość A97_original_draft_PL.zip odpowiada jednej z wersji. Pominięto powtórzone kopie tych samych dokumentów.
+### Pełna lista V69
+
+[Indeks 63 źródeł i odtwarzanie](V69/README.md) · [Mapa metod](V69/METODY.md). Dla kompletu z inwentarza uruchom `python3 V69/restore_inventory.py` z katalogu załączników. Siedem pozycji pokrywa się z wcześniejszym zbiorem.
+
+### Pakiet podstawowy
+
+W katalogu [pdfs](pdfs) dostępnych jest bezpośrednio 21 PDF. Dwa dodatkowe dokumenty A97 w [parts](parts) zapisano bezstratnie w dziewięciu częściach każdy. Po pobraniu repozytorium wejdź do tego katalogu i uruchom `python3 restore.py`. Skrypt sprawdza [sumy plików](SHA256SUMS.txt), odtwarza obie wersje i porównuje je z [sumami oryginałów](ORIGINALS.txt). Nie zastąpi istniejącego pliku. Zawartość A97_original_draft_PL.zip odpowiada jednej z wersji. Pominięto powtórzone kopie tych samych dokumentów.
 
 ## Mapa materiałów
 
 - A97, Blindspot, MR97, kombinatoryka, ekspansja pola i SI niesekwencyjna opisują źródłowe założenia badawcze.
 - A101–A103 obejmują wersje PL i EN oraz [pakiet projektów i zrzutów ekranu](code/A97_A101_A102_A103_projects.zip). [Osobna próba punktu 0D](code/A103_test_punktu_0D.zip) zawiera też wyniki.
 - A107 V29 obejmuje architekturę, budowę VM, weryfikację i polecenie projektowe. V66–V69 obejmują specyfikację, zalety, archiwum ustaleń, katalog, [dokumentację zbiorczą](pdfs/SI_Lambda_Master_V69_Dokumentacja.pdf) i [prototyp](code/SI_Lambda_V69_reference.py).
-- [Kod, testy i zachowane wyniki](code) oraz [A127–A140](../A127_A140) pozostają oddzielone od działającego klienta. To zbiór odzyskany, nie potwierdzenie kompletności historycznych list 63 PDF, 97 projektów lub 210 pozycji.
+- [Kod, testy i zachowane wyniki](code) oraz [A127–A140](../A127_A140) pozostają oddzielone od działającego klienta. Zweryfikowano listę 63 PDF oraz numerację 210 pozycji. Pełnej listy 97 projektów nie potwierdzono.
 
 ## Tożsamość i pamięć
 

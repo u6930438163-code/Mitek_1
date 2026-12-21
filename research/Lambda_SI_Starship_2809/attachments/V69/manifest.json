@@ -1,0 +1,661 @@
+[
+  {
+    "id": "01",
+    "title": "[0] [IMPORTANT] OS Pitagoras, aplikacja, koncepcja_261123_205802.pdf",
+    "sha256": "983b6c70743823dbfb70442d940488564f2a6984ef2d7ecf0c8e18e9d9306ba6",
+    "bytes": 3859425,
+    "files": [
+      "V69/01.pdf"
+    ],
+    "pages": 35
+  },
+  {
+    "id": "02",
+    "title": "[104] Sprzedawane aplikacje_260323_161857.pdf",
+    "sha256": "2ec1c3869422470223578d81615c40a1b656d82dc99a2a5733cc15208895139a",
+    "bytes": 1177905,
+    "files": [
+      "V69/02.pdf"
+    ],
+    "pages": 5
+  },
+  {
+    "id": "03",
+    "title": "[106] Zegarlicznik precyzyjny _260322_154029.pdf",
+    "sha256": "9844bfbf7cbf57f9e2b1c27072ca33934b6eba9682eac18bc8968271d46de612",
+    "bytes": 1166870,
+    "files": [
+      "V69/03.pdf"
+    ],
+    "pages": 2
+  },
+  {
+    "id": "04",
+    "title": "[107] System komputerowy czasu rzeczywistego _260323_161038.pdf",
+    "sha256": "f79ec3b93e1496b7cbb81176ba739426db31052a5f16302426ce557eca847ed9",
+    "bytes": 1174851,
+    "files": [
+      "V69/04.pdf"
+    ],
+    "pages": 4
+  },
+  {
+    "id": "05",
+    "title": "[10] Poprawki zgodnie z ISOOSI_260126_211928.pdf",
+    "sha256": "e009b4651c7dcfef55e12d150f51ddbc29a7e8a5bd62e1609f20d3d773735cf5",
+    "bytes": 1516382,
+    "files": [
+      "V69/05.pdf"
+    ],
+    "pages": 5
+  },
+  {
+    "id": "06",
+    "title": "[112] Dziedzina rytmiki - nowe programowanie_261018_145208.pdf",
+    "sha256": "9d8113aa41a511282ebb15998d1e8e039d912694e93992f911f01fb9142ce721",
+    "bytes": 7041479,
+    "files": [
+      "V69/06.pdf.part00",
+      "V69/06.pdf.part01"
+    ],
+    "pages": 36
+  },
+  {
+    "id": "07",
+    "title": "[119] Równowaga matematyczna, Relacje - 8_260330_042313.pdf",
+    "sha256": "ddde9a155f7f35267df6a14d9d21d4213c3c10fc6c1848e736e90c46a9b255e9",
+    "bytes": 50892320,
+    "files": [
+      "V69/07.pdf.part00",
+      "V69/07.pdf.part01",
+      "V69/07.pdf.part02",
+      "V69/07.pdf.part03",
+      "V69/07.pdf.part04",
+      "V69/07.pdf.part05",
+      "V69/07.pdf.part06",
+      "V69/07.pdf.part07",
+      "V69/07.pdf.part08"
+    ],
+    "pages": 64
+  },
+  {
+    "id": "08",
+    "title": "[11] Metodologia rozwiązywania równania_261119_151616.pdf",
+    "sha256": "12cd007a3dae322886bb10cf4c6f06bdae47aa0a707da462cbf9f1096a620c70",
+    "bytes": 1187732,
+    "files": [
+      "V69/08.pdf"
+    ],
+    "pages": 2
+  },
+  {
+    "id": "09",
+    "title": "[122] Geometria samodopasowywująca_260402_171152.pdf",
+    "sha256": "c975ee664c52bd6ddf7bbb7ee27b9078abbba12e4466cdec5a42f68e8bb9cf67",
+    "bytes": 1177453,
+    "files": [
+      "V69/09.pdf"
+    ],
+    "pages": 6
+  },
+  {
+    "id": "10",
+    "title": "[123] Równania Mitka - najkrótsze i najdłuższe_260408_171807.pdf",
+    "sha256": "9a08c072c535adf53270c1883f1ad7182098f0af6b999496125889d8264b3557",
+    "bytes": 5027597,
+    "files": [
+      "V69/10.pdf"
+    ],
+    "pages": 4
+  },
+  {
+    "id": "11",
+    "title": "[126] Projekt Proces kroku zerowego_260413_173128.pdf",
+    "sha256": "65c4b84c6f983115b7a181a09e931f57d7f3dd16fbfc9351197964efe06ba996",
+    "bytes": 13284682,
+    "files": [
+      "V69/11.pdf.part00",
+      "V69/11.pdf.part01",
+      "V69/11.pdf.part02"
+    ],
+    "pages": 10
+  },
+  {
+    "id": "12",
+    "title": "[131] Teoria Wieloświat - Multiversum - TRUE_260418_220433.pdf",
+    "sha256": "838e37556c5d94a1756f19acab8651ab7da7bee7c3ef1af669c7089cee00c308",
+    "bytes": 1178385,
+    "files": [
+      "V69/12.pdf"
+    ],
+    "pages": 3
+  },
+  {
+    "id": "13",
+    "title": "[132] Matematyka Rezonansowa (MR97)_260425_020536.pdf",
+    "sha256": "d63d07ee8c8d9fb692317f0e55bfa13742c21ca8b2d880ea889a7056fd2588e3",
+    "bytes": 5993203,
+    "files": [
+      "pdfs/[132] Matematyka Rezonansowa (MR97)_260425_020536.pdf"
+    ],
+    "pages": 12
+  },
+  {
+    "id": "14",
+    "title": "[133] Równanie jako scenariusz i odwrotnie_260421_075757.pdf",
+    "sha256": "f48415f5c7d0dd0163e7d1e12dc670a03dec91f752ed0942ddfe0e3857d4e872",
+    "bytes": 1214627,
+    "files": [
+      "V69/14.pdf"
+    ],
+    "pages": 10
+  },
+  {
+    "id": "15",
+    "title": "[134] Dynamiczny typ równań nieliniowych_260421_093822.pdf",
+    "sha256": "6563ebb5e5cb14385797bf4e0b11627a5df4e54bdfc9fc6622660289cec816ac",
+    "bytes": 7601281,
+    "files": [
+      "V69/15.pdf.part00",
+      "V69/15.pdf.part01"
+    ],
+    "pages": 9
+  },
+  {
+    "id": "16",
+    "title": "[135] Dynamiczna Semantyka_260528_174133.pdf",
+    "sha256": "fd40de379226a3d3ead7729ad2d268844c21c3032774c05004f11a566c475d79",
+    "bytes": 3633598,
+    "files": [
+      "V69/16.pdf"
+    ],
+    "pages": 5
+  },
+  {
+    "id": "17",
+    "title": "[136] Algorytm Bridge równaniascenariusze_260428_150017.pdf",
+    "sha256": "3d77e343e2e3c3ee14b710bb1350c369d66d2ada995f0a7edd3537aed1c63994",
+    "bytes": 1265509,
+    "files": [
+      "V69/17.pdf"
+    ],
+    "pages": 32
+  },
+  {
+    "id": "18",
+    "title": "[137] A97 cz 3_260504_221448.pdf",
+    "sha256": "61a6ef159ca460742a5ce07109f570a566826db8d2fc88f7a0468ea7a379f64a",
+    "bytes": 1263999,
+    "files": [
+      "pdfs/[137] A97 cz 3_260504_221448.pdf"
+    ],
+    "pages": 32
+  },
+  {
+    "id": "19",
+    "title": "[139] Czujnik lambda_260425_093124.pdf",
+    "sha256": "8b1f0f0a7f1cb83ba31082b8f0406520a2b7790fb81c6fc305f753aacf1cb5d3",
+    "bytes": 1167003,
+    "files": [
+      "V69/19.pdf"
+    ],
+    "pages": 2
+  },
+  {
+    "id": "20",
+    "title": "[13] [Lucky] Kombinatoryka - bezbłędny komputer_260424_193158.pdf",
+    "sha256": "066ecdebee97f20cb2d12569cc49c18dd4dacd6747f82e9ad8c526cb5a86ef10",
+    "bytes": 5974271,
+    "files": [
+      "pdfs/[13] [Lucky] Kombinatoryka -  bezbłędny komputer_260424_193158.pdf"
+    ],
+    "pages": 30
+  },
+  {
+    "id": "21",
+    "title": "[13] [NEW] KOMBINATORYKA_LOGIKA - bez błędów syst__260315_224437.pdf",
+    "sha256": "1319f70c706408f5d63bfacfac6a0d37b05733ad271f959b123492098214bf14",
+    "bytes": 1525734,
+    "files": [
+      "V69/21.pdf"
+    ],
+    "pages": 5
+  },
+  {
+    "id": "22",
+    "title": "[143] Aksjomaty ekspansji pola - algebra_260503_014458.pdf",
+    "sha256": "66a4d23df0068a3aed2d7f3d24d729f3d61cd8c50f8e7d398e75b580c7d89bda",
+    "bytes": 1318391,
+    "files": [
+      "pdfs/[143] Aksjomaty ekspansji pola - algebra_260503_014458(1).pdf"
+    ],
+    "pages": 68
+  },
+  {
+    "id": "23",
+    "title": "[147] Model ISO Secure sygnału cyfrowego_260504_191443.pdf",
+    "sha256": "876eca8c072bd3e68ca29696509f6e507505077f6b9486630b39d9e1e5b3cb57",
+    "bytes": 1216640,
+    "files": [
+      "V69/23.pdf"
+    ],
+    "pages": 21
+  },
+  {
+    "id": "24",
+    "title": "[148] A97 cz4_260828_132855.pdf",
+    "sha256": "cf651a0021c13c15f51256f9ea283c07e4cd1a99c1e14a81951b8bbb54748ed8",
+    "bytes": 1233944,
+    "files": [
+      "pdfs/[148] A97 cz4_260828_132855(1).pdf"
+    ],
+    "pages": 30
+  },
+  {
+    "id": "25",
+    "title": "[153] Statokinetyka_260506_173847.pdf",
+    "sha256": "8c45ca890426e5b7e443bf0c7a4dfc8eb01947a647c1d86af46db73a3ef37358",
+    "bytes": 1178046,
+    "files": [
+      "V69/25.pdf"
+    ],
+    "pages": 5
+  },
+  {
+    "id": "26",
+    "title": "[154] Project REALITY-MONITOR_260506_214354.pdf",
+    "sha256": "21a074714608f83e7e74c41fd70b933260796b6fdb7ace57350556aa9bc57415",
+    "bytes": 1279472,
+    "files": [
+      "V69/26.pdf"
+    ],
+    "pages": 48
+  },
+  {
+    "id": "27",
+    "title": "[155] Ścieżki nieskończoności Niewizualności_260519_120552.pdf",
+    "sha256": "9da1b27b98362a671329328f6f06350764dd8f9409788bc02b54874c97eb92e6",
+    "bytes": 1269408,
+    "files": [
+      "V69/27.pdf"
+    ],
+    "pages": 44
+  },
+  {
+    "id": "28",
+    "title": "[160] Abstrakcyjna droga sieci neuronowej_260509_193241.pdf",
+    "sha256": "5208950053e19dc10dd2d82b6cb6583f48a6117df33d5442125f0e454cde15eb",
+    "bytes": 1180231,
+    "files": [
+      "V69/28.pdf"
+    ],
+    "pages": 6
+  },
+  {
+    "id": "29",
+    "title": "[167] Projekt 38_260623_140739.pdf",
+    "sha256": "d6a05d7d51edd1afea4293c03441274a23fd9fbc6a1d48ef600a9cd9dee2f14e",
+    "bytes": 1318138,
+    "files": [
+      "V69/29.pdf"
+    ],
+    "pages": 2
+  },
+  {
+    "id": "30",
+    "title": "[168] [IMPORTANT] SYSTEM OS _260731_174820.pdf",
+    "sha256": "003771cad31c3099593ac9494581dd3e46c3350dadabc76e9caeb50228d99394",
+    "bytes": 1193084,
+    "files": [
+      "V69/30.pdf"
+    ],
+    "pages": 12
+  },
+  {
+    "id": "31",
+    "title": "[169] PROJEKT ULTRA-DALENIE SIECIOWE_260718_194853.pdf",
+    "sha256": "cfa19787f97a94d0257b09d6845ef9116b86e94f0fd69c4e2a14c5225e6445ce",
+    "bytes": 1241126,
+    "files": [
+      "V69/31.pdf"
+    ],
+    "pages": 1
+  },
+  {
+    "id": "32",
+    "title": "[171] Badanie logicznych aspektów sygnału cyfrowe_260719_112131.pdf",
+    "sha256": "3ef87b7d5960b29a65cba4e4a0fc176d6a1391309be4c3ba423f1ad2b8e14541",
+    "bytes": 1240413,
+    "files": [
+      "V69/32.pdf"
+    ],
+    "pages": 1
+  },
+  {
+    "id": "33",
+    "title": "[173] Rozwiązywanie równań _260721_115517.pdf",
+    "sha256": "894df2f068de03233560c5338d7fa7369043e45fa689477af921a9d47466d2d5",
+    "bytes": 1980615,
+    "files": [
+      "V69/33.pdf"
+    ],
+    "pages": 10
+  },
+  {
+    "id": "34",
+    "title": "[174] Wykrywa każdą metode rozwiązywania równania_260721_120713.pdf",
+    "sha256": "834f37ad33f1ba70f06b09beffe64afdb237b5e68c8c3f33a553bc8cc672dcee",
+    "bytes": 1830359,
+    "files": [
+      "V69/34.pdf"
+    ],
+    "pages": 8
+  },
+  {
+    "id": "35",
+    "title": "[175] Tłumacz matematyki _260721_151255.pdf",
+    "sha256": "cf6b6197f7953908ef3ba0112a4040c89456d431f2ac3d62fb5ca103065f9e74",
+    "bytes": 1830758,
+    "files": [
+      "V69/35.pdf"
+    ],
+    "pages": 8
+  },
+  {
+    "id": "36",
+    "title": "[176] Wyszukiwanie całej reszty na zasadzie wzoru_261017_130514.pdf",
+    "sha256": "e98c11dfeee2185b832852c6cc6e5ad4cf69368c79b8552dcdb5f188c3176344",
+    "bytes": 1887718,
+    "files": [
+      "V69/36.pdf"
+    ],
+    "pages": 9
+  },
+  {
+    "id": "37",
+    "title": "[177] Projekt TDBM_260722_200109.pdf",
+    "sha256": "fca185ae4d454883dc2d76f11dcec8bdcecd85b28e80cef67bc5faa851428800",
+    "bytes": 1417348,
+    "files": [
+      "V69/37.pdf"
+    ],
+    "pages": 3
+  },
+  {
+    "id": "38",
+    "title": "[178] Rozwiązanie każdego problemu matematycznego _260728_171926.pdf",
+    "sha256": "3e0f8a3c40d219750c5638152c46635f9dae20e22f80961cd314a80b6b18b5b7",
+    "bytes": 2046942,
+    "files": [
+      "V69/38.pdf"
+    ],
+    "pages": 11
+  },
+  {
+    "id": "39",
+    "title": "[20] Książka o systemach CERES_260202_223454.pdf",
+    "sha256": "21995fce215f0765ad2b9ce4ace49301f4b6c3dd3db5699297af9d125ecfac9a",
+    "bytes": 1168037,
+    "files": [
+      "V69/39.pdf"
+    ],
+    "pages": 2
+  },
+  {
+    "id": "40",
+    "title": "[24] Kod warstwowy_260216_175301.pdf",
+    "sha256": "3ea75ff03a3b91f0559232b3d22738c5cf6c99b1da6c077090a1e0e67b53f690",
+    "bytes": 2273820,
+    "files": [
+      "V69/40.pdf"
+    ],
+    "pages": 2
+  },
+  {
+    "id": "41",
+    "title": "[24] Skan dźwiękowywibracjamidrganiami_260204_010320.pdf",
+    "sha256": "9cf51ee82142f0a39f04f9c59998134ec9bdfe857e24c1e880443148a7b4b0b8",
+    "bytes": 1167727,
+    "files": [
+      "V69/41.pdf"
+    ],
+    "pages": 2
+  },
+  {
+    "id": "42",
+    "title": "[25] System Human_260204_010331.pdf",
+    "sha256": "b22faa57a809232bbb1b7481a02e3fad97048e03acb74ed8d5be1158fd546559",
+    "bytes": 1167268,
+    "files": [
+      "V69/42.pdf"
+    ],
+    "pages": 2
+  },
+  {
+    "id": "43",
+    "title": "[35] Kreator pancerza uniwersalnego N8_260206_000830.pdf",
+    "sha256": "b1f4c3c7c84315deeaa671d94bf78477183c52a4f69af56066704e99f56662e6",
+    "bytes": 1168842,
+    "files": [
+      "V69/43.pdf"
+    ],
+    "pages": 2
+  },
+  {
+    "id": "44",
+    "title": "[47] Badania kodu cyfrowego - testy,badania _260214_204026.pdf",
+    "sha256": "1f800889f3eef22d957e468bb9f140c81157986f90b6bdc1b2cc7f913cd8a6af",
+    "bytes": 1170634,
+    "files": [
+      "V69/44.pdf"
+    ],
+    "pages": 3
+  },
+  {
+    "id": "45",
+    "title": "[49] [NEW] Macierze - stworzenie systemu liczb_260217_223200.pdf",
+    "sha256": "de39cfe9178889d7cc82e2001d8f013211ce106ba4776ad76eaa0c3bd0785d6a",
+    "bytes": 1951441,
+    "files": [
+      "V69/45.pdf"
+    ],
+    "pages": 4
+  },
+  {
+    "id": "46",
+    "title": "[50] Projekt systemu kryptowalutowego_260220_184107.pdf",
+    "sha256": "65241b2080dec339bf522088958d4c119c8cd10b16fbf270fcabe794d0341d52",
+    "bytes": 1168541,
+    "files": [
+      "V69/46.pdf"
+    ],
+    "pages": 2
+  },
+  {
+    "id": "47",
+    "title": "[57] Projekt Blue Sky Typ I, II_260304_170247.pdf",
+    "sha256": "e34c6590c66a2b4f79ca155dc524c0b27eeb01a2adc450a9e365edacbea351b4",
+    "bytes": 1171803,
+    "files": [
+      "V69/47.pdf"
+    ],
+    "pages": 3
+  },
+  {
+    "id": "48",
+    "title": "[61] System matrix, pojedynczych macierzy_260301_175430.pdf",
+    "sha256": "9e631ac609a20ed52de6d056ea2be1ed7ef816557333220c55b325098d8c0a82",
+    "bytes": 1410102,
+    "files": [
+      "V69/48.pdf"
+    ],
+    "pages": 3
+  },
+  {
+    "id": "49",
+    "title": "[62] Baza danych - Teleinformatyka, Logika_260301_194512.pdf",
+    "sha256": "2149bc915f806dea69fe1ea704e5dc30968a59bd263154cf994c8b89fde5081c",
+    "bytes": 1172388,
+    "files": [
+      "V69/49.pdf"
+    ],
+    "pages": 4
+  },
+  {
+    "id": "50",
+    "title": "[66] Bezpozycyjny system liczbowy, matrix cz2_260303_203258.pdf",
+    "sha256": "e2e43f9b0c7a8a7981309b1b8fe2dbb1ad3cc5966028c0dd3bfa9dae0a61c303",
+    "bytes": 1172552,
+    "files": [
+      "V69/50.pdf"
+    ],
+    "pages": 4
+  },
+  {
+    "id": "51",
+    "title": "[73] Projekt sieci Dynamic_260323_222713.pdf",
+    "sha256": "656f6d0c1fa87d48de0d5af9d809060f3b7da3f7983900bef6cb84bd0e59e038",
+    "bytes": 1257673,
+    "files": [
+      "V69/51.pdf"
+    ],
+    "pages": 4
+  },
+  {
+    "id": "52",
+    "title": "[77] Nowe wskazówki działania ALTERNATIVE_260306_184421.pdf",
+    "sha256": "bcfd9c236cd48dfa964992ac98576a161576ae9568537aa9f5e24331fc364968",
+    "bytes": 1173424,
+    "files": [
+      "V69/52.pdf"
+    ],
+    "pages": 3
+  },
+  {
+    "id": "53",
+    "title": "[78] Cardano kontrakt w przód_260306_231005.pdf",
+    "sha256": "fb65a9094ad155e800ae8b443a264c5c094d9d932896a21deae485fbab39ee78",
+    "bytes": 1168947,
+    "files": [
+      "V69/53.pdf"
+    ],
+    "pages": 2
+  },
+  {
+    "id": "54",
+    "title": "[80] Etyka pracy SOFTWARE i HARDWARE_260306_224524.pdf",
+    "sha256": "a47620f1c9ed19eabca2b928ec1fae47afc04c71c4ba6a70c2eeda68b3cfd55e",
+    "bytes": 29424382,
+    "files": [
+      "V69/54.pdf.part00",
+      "V69/54.pdf.part01",
+      "V69/54.pdf.part02",
+      "V69/54.pdf.part03",
+      "V69/54.pdf.part04"
+    ],
+    "pages": 9
+  },
+  {
+    "id": "55",
+    "title": "[81] Generator energii z dźwiękudrgań ADDA _260306_224144.pdf",
+    "sha256": "f7c17d19138776b69df6a81af9faa97938320937c7816b761b159f988a39fed5",
+    "bytes": 1172566,
+    "files": [
+      "V69/55.pdf"
+    ],
+    "pages": 3
+  },
+  {
+    "id": "56",
+    "title": "[90] Regeneracja atmosfery planety sygnałem trans_260310_164702.pdf",
+    "sha256": "c45df33395d6e03fdcd7195baef03056485c490cc3a0c44f4bca8a7ddcc1b3c9",
+    "bytes": 1181687,
+    "files": [
+      "V69/56.pdf"
+    ],
+    "pages": 6
+  },
+  {
+    "id": "57",
+    "title": "[92] Zasada w obiegu systemu_260312_002148.pdf",
+    "sha256": "5345b34a94b55bbed8cef04e8f50241f21114ec9f517023ec40f07ef9b02bce5",
+    "bytes": 1173645,
+    "files": [
+      "V69/57.pdf"
+    ],
+    "pages": 3
+  },
+  {
+    "id": "58",
+    "title": "[95] Teoria szeregów matematycznych_260724_104208.pdf",
+    "sha256": "4665b122632906cedee01e9b13f27ef00f5bb5684e8fcc9b77672d8ed6d4647a",
+    "bytes": 29505921,
+    "files": [
+      "V69/58.pdf.part00",
+      "V69/58.pdf.part01",
+      "V69/58.pdf.part02",
+      "V69/58.pdf.part03",
+      "V69/58.pdf.part04"
+    ],
+    "pages": 10
+  },
+  {
+    "id": "59",
+    "title": "[96] Prawdziwy dźwięk przestrzenny_260315_183444.pdf",
+    "sha256": "56808d6201e4f302be9102f5086554850f62c38587f01ed2335bbec78cf6aad4",
+    "bytes": 6291204,
+    "files": [
+      "V69/59.pdf.part00",
+      "V69/59.pdf.part01"
+    ],
+    "pages": 5
+  },
+  {
+    "id": "60",
+    "title": "[97] Wstęp do A97 cz1 - Project Blindspot_260713_132318.pdf",
+    "sha256": "a2e06b6c67a5a5f2734194a3deb13e5d393574f3ab7cf5a150912b6fea36a07d",
+    "bytes": 53215196,
+    "files": [
+      "parts/[97] Wstęp do A97 cz1 - Project Blindspot_260713_132318(1).pdf.part00",
+      "parts/[97] Wstęp do A97 cz1 - Project Blindspot_260713_132318(1).pdf.part01",
+      "parts/[97] Wstęp do A97 cz1 - Project Blindspot_260713_132318(1).pdf.part02",
+      "parts/[97] Wstęp do A97 cz1 - Project Blindspot_260713_132318(1).pdf.part03",
+      "parts/[97] Wstęp do A97 cz1 - Project Blindspot_260713_132318(1).pdf.part04",
+      "parts/[97] Wstęp do A97 cz1 - Project Blindspot_260713_132318(1).pdf.part05",
+      "parts/[97] Wstęp do A97 cz1 - Project Blindspot_260713_132318(1).pdf.part06",
+      "parts/[97] Wstęp do A97 cz1 - Project Blindspot_260713_132318(1).pdf.part07",
+      "parts/[97] Wstęp do A97 cz1 - Project Blindspot_260713_132318(1).pdf.part08"
+    ],
+    "pages": 32
+  },
+  {
+    "id": "61",
+    "title": "[AISI] Nowe samouczenie_260807_134106.pdf",
+    "sha256": "448a03fc47031f1b9640e81339aae307640e98bbbc9f8c113552169be893ee01",
+    "bytes": 1547290,
+    "files": [
+      "V69/61.pdf"
+    ],
+    "pages": 5
+  },
+  {
+    "id": "62",
+    "title": "[New] System operacyjny_260722_191241.pdf",
+    "sha256": "e976477968bd13bf37637ad8b821b95e52135e2c7e32aa0066a664349aca7190",
+    "bytes": 3010714,
+    "files": [
+      "V69/62.pdf"
+    ],
+    "pages": 24
+  },
+  {
+    "id": "63",
+    "title": "[SI] SI - niesekwencyjna, poradnik wg mnie_260803_032525.pdf",
+    "sha256": "a07a605aa37a9b8c39767e9b7f12453724f91929786adb5ac327ff5577796ca3",
+    "bytes": 2179415,
+    "files": [
+      "pdfs/[SI] SI - niesekwencyjna, poradnik wg mnie_260803_032525(1).pdf"
+    ],
+    "pages": 13
+  }
+]

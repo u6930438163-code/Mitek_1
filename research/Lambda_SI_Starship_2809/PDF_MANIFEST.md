@@ -1,3 +1,7 @@
+# Inwentarz V69 • 63/63 PDF
+
+[Wszystkie źródła i instrukcja odtworzenia](attachments/V69/README.md) · [Pełny manifest](attachments/V69/manifest.json). Poniższe wpisy opisują wcześniejsze etapy archiwizacji.
+
 # Aktualizacja • 21.12.2026
 
 [Pakiet załączników](attachments/README.md) zawiera odzyskane materiały, w tym V67 i kod V69. Dwie wersje Blindspot wymagają uruchomienia skryptu odtwarzania. Poniżej historyczny zapis sprzed uzupełnienia.

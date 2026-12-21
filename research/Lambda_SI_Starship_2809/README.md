@@ -18,7 +18,7 @@ Stwórz niezależny projekt Lambda SI, wykorzystując autorskie algorytmy A97–
 Importuj oryginalne PDF-y, zapisuj SHA-256, pochodzenie, wersje, strony i duplikaty. Utwórz rejestr 97 projektów źródłowych, 210 elementów i 100 właściwości oraz A97–A126; nie wymyślaj brakujących pozycji. Rozdziel aksjomaty, definicje, twierdzenia z dowodem, hipotezy i wyniki empiryczne. Testuj dokładność, odwracalność, kolizje, skalowanie, pamięć, bezpieczeństwo, regresję i jakość swobodnej rozmowy. Porównuj z bazą. Nie deklaruj O(0), nieskończonej pamięci, uniwersalnego solvera ani rzeczywistej inteligencji bez dowodów. Raportuj rzeczywisty identyfikator silnika i wykonane testy.
 
 ## Materiały do importu (jeszcze nie załączone)
-SI_Lambda_V66_Master.pdf; SI_Lambda_V67_01_Polecenie.pdf; SI_Lambda_V67_02_Zalety.pdf; SI_Lambda_V69_reference.py; A101_A102_A103_PL.pdf. V67 wymienia 63 źródłowe PDF-y, nie 63 zweryfikowane unikatowe projekty. Pełny stenogram i komplet A104–A126 oraz listy 100/210 wymagają odzyskania. Nie publikuj sekretów ani danych logowania.
+SI_Lambda_V66_Master.pdf; SI_Lambda_V67_01_Polecenie.pdf; SI_Lambda_V67_02_Zalety.pdf; SI_Lambda_V69_reference.py; A101_A102_A103_PL.pdf. V67 wymienia 63 źródłowe PDF-y, nie 63 zweryfikowane unikatowe projekty. Pełny stenogram i komplet A104–A126 oraz lista 100 właściwości wymagają odzyskania. Nie publikuj sekretów ani danych logowania.
 
 ## Następny etap
 Zbuduj minimalny prototyp niezależnego rdzenia, rejestr operatorów, magazyn zdarzeń, bramkę weryfikacji i symulator statku. Dopiero po testach integruj komunikację. Każdy etap dokumentuj w tym katalogu. Nie uznawaj niniejszego README za dowód wdrożenia.
@@ -40,3 +40,9 @@ Numeracja 001–210 została sprawdzona w tomie IV. Kompletność katalogu nie o
 ## Antysfera i „nigdzie”
 
 [Brak dwóch punktów, dopełnienie i stan HOLD](A127_A140/ANTYSFERA.md) — cztery przypadki z kropką, słowem i punktem na równiku.
+
+## Źródła V69
+
+[Pełny inwentarz 63 PDF](attachments/V69/README.md) · [20 metod i ich źródła](attachments/V69/METODY.md) · [Manifest JSON](attachments/V69/manifest.json)
+
+Weryfikacja obejmuje 63 odrębne sumy SHA-256 z V69. Dokumenty mają łącznie 752 strony. W katalogu attachments/V69 uruchom `python3 restore_inventory.py`, aby uzyskać komplet w jednym folderze.
