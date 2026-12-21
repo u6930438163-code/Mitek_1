@@ -27,9 +27,15 @@ Zbuduj minimalny prototyp niezależnego rdzenia, rejestr operatorów, magazyn zd
 
 [A127–A140, czas i tożsamość bitów, mechanizmy logiczne oraz odtwarzalne próby](A127_A140/README.md)
 
+## Sprawdzenie po pobraniu repozytorium
+
+W tym katalogu uruchom `python3 verify_archive.py` (Python 3.10+). Skrypt działa bez sieci. Sprawdza pliki wymienione w [manifeście](ARCHIVE.sha256), numerację 210 funkcji i 100 właściwości, odnośniki do testów oraz zawartość 63 PDF z V69. Poza katalogiem attachments przy obliczaniu sum normalizuje końce linii CRLF do LF.
+
+W zaufanej kopii użyj `python3 verify_archive.py --restore --tests`, aby dodatkowo odtworzyć duże PDF-y i uruchomić testy. Istniejące pliki o innej zawartości zatrzymają odtwarzanie. Pliki odtworzone lokalnie nie wymagają ponownego przesyłania. Manifest obejmuje stan tej wersji poza samym manifestem. Po świadomej zmianie źródeł zaktualizuj właściwe sumy w obu manifestach.
+
 ## Załączniki i wykresy
 
-[21 dokumentów PDF po odtworzeniu, testy, kod V69, tożsamość i pamięć](attachments/README.md)
+[Załączniki, testy, kod V69, tożsamość i pamięć](attachments/README.md)
 
 ## Galeria i katalog V69
 
