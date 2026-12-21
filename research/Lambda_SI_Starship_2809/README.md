@@ -26,3 +26,7 @@ Zbuduj minimalny prototyp niezależnego rdzenia, rejestr operatorów, magazyn zd
 ## Rozszerzenie badawcze
 
 [A127–A140, czas i tożsamość bitów, mechanizmy logiczne oraz odtwarzalne próby](A127_A140/README.md)
+
+## Załączniki i wykresy
+
+[21 dokumentów PDF po odtworzeniu, testy, kod V69, tożsamość i pamięć](attachments/README.md)

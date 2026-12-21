@@ -1,0 +1,12 @@
+test_complement (__main__.Sphere.test_complement) ... ok
+test_counterexamples (__main__.Sphere.test_counterexamples) ... ok
+test_hierarchy (__main__.Sphere.test_hierarchy) ... ok
+test_infinite (__main__.Sphere.test_infinite) ... ok
+test_partition (__main__.Sphere.test_partition) ... ok
+test_subsets (__main__.Sphere.test_subsets) ... ok
+test_uniform (__main__.Sphere.test_uniform) ... ok
+
+----------------------------------------------------------------------
+Ran 7 tests in 0.306s
+
+OK

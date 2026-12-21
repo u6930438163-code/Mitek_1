@@ -1,0 +1,15 @@
+test_ablation (__main__.Logic.test_ablation) ... ok
+test_conflict (__main__.Logic.test_conflict) ... ok
+test_coupling (__main__.Logic.test_coupling) ... ok
+test_directed_ancestry (__main__.Logic.test_directed_ancestry) ... ok
+test_exact (__main__.Logic.test_exact) ... ok
+test_fork (__main__.Logic.test_fork) ... ok
+test_hmac (__main__.Logic.test_hmac) ... ok
+test_point (__main__.Logic.test_point) ... ok
+test_scope (__main__.Logic.test_scope) ... ok
+test_trigger (__main__.Logic.test_trigger) ... ok
+
+----------------------------------------------------------------------
+Ran 10 tests in 0.001s
+
+OK

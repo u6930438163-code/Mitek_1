@@ -1,0 +1,21 @@
+test_ancestry (__main__.Extended.test_ancestry) ... ok
+test_coupling_repeatability (__main__.Extended.test_coupling_repeatability) ... ok
+test_coupling_sensitivity (__main__.Extended.test_coupling_sensitivity) ... ok
+test_feedback_not_stability (__main__.Extended.test_feedback_not_stability) ... ok
+test_fork_counterexample (__main__.Extended.test_fork_counterexample) ... ok
+test_global_reference_not_zero_cost (__main__.Extended.test_global_reference_not_zero_cost) ... ok
+test_half_not_integer (__main__.Extended.test_half_not_integer) ... ok
+test_hmac_mutation (__main__.Extended.test_hmac_mutation) ... ok
+test_hmac_replay_counterexample (__main__.Extended.test_hmac_replay_counterexample) ... ok
+test_hmac_shared_key_counterexample (__main__.Extended.test_hmac_shared_key_counterexample) ... ok
+test_integer_large (__main__.Extended.test_integer_large) ... ok
+test_memory_growth_not_accuracy (__main__.Extended.test_memory_growth_not_accuracy) ... ok
+test_normalization (__main__.Extended.test_normalization) ... ok
+test_replay_guard (__main__.Extended.test_replay_guard) ... ok
+test_revision (__main__.Extended.test_revision) ... ok
+test_scope_isolation (__main__.Extended.test_scope_isolation) ... ok
+
+----------------------------------------------------------------------
+Ran 16 tests in 0.014s
+
+OK

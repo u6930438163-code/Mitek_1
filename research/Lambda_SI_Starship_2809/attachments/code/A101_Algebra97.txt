@@ -1,0 +1,72 @@
+A101  |  Anastazja_Os
+Algebra 97  ·  A101_WEIGHTLESS_ALGEBRA_97
+
+Technical description  /  Opis techniczny
+Python source  /  Kod źródłowy     a101.py
+Dependencies  /  Zależności        Python standard library only
+
+ENGLISH OVERVIEW
+
+A101 replaces the earlier A100 engine in Anastazja_Os. It represents a
+domain by its total size S and active count x. In the card example, two
+of 52 cards match a condition. The remaining count is 52 − 2 = 50 and
+the exact active fraction is 2/52 = 1/26. The background can stay implicit
+as long as the application only needs its size.
+
+A1   Represent a domain as a box with S = x + y, S ≥ 0 and 0 ≤ x ≤ S.
+     Counts use integers without numerical weights.
+
+A2   Given S and x, compute y = S − x in one subtraction. No background
+     elements need to be enumerated.
+
+A3   Apply a shift by setting x′ = clamp(x + Δ, 0, S) and y′ = S − x′.
+     The changes cancel, so the total stays constant.
+
+A4   Apply a predicate to the supplied candidates. Count the matches as
+     x and derive the size of the remaining domain from S.
+
+A5   Merge boxes by adding their totals and their active counts. Carry
+     integer counts through the chain so the final proportion can be
+     expressed as an exact fraction. The Python prototype also computes
+     a reduced fraction whenever it creates an intermediate box.
+
+A6   The interaction rules operate on counts.
+
+     Negation       Replace x with S − x. Applying this twice restores x.
+     Reinforcement  Use min(2x, S) or expand the box to (2S, 2x).
+     Product        Split S₁S₂ into x₁x₂, x₁y₂, y₁x₂ and y₁y₂.
+     Projection     Set S′ = x and select a subcount 0 ≤ x′ ≤ x.
+
+A7   Test an input against a set of allowed codes. The result is ALLOW_X
+     or REJECT_Y. The lookup takes constant time on average once the set
+     exists. The Python function builds that set from the supplied codes
+     on each call, without enumerating the background.
+
+     In the background growth example, adding N to S while keeping x
+     fixed yields y′ = y + N. The example checks conservation of counts
+     under that assumption. The prototype limits box counts to 24 digits.
+
+
+ORYGINALNY OPIS W JĘZYKU POLSKIM
+
+Algorytm komunikacyjny A101 w Anastazja_Os działa na bazie bezwagowej Algebry 97 (A101_WEIGHTLESS_ALGEBRA_97) i zastąpił wcześniejszy silnik A100. Zamiast wag numerycznych i pętli po całym zbiorze danych używa dokładnej arytmetyki całkowitoliczbowej (w TS BigInt, w Pythonie natywny int) opartej na 7 aksjomatach:
+
+A1 — Ontologia Całości (Zasada Pudełka): każda przestrzeń to S = x + y (S >= 0, 0 <= x <= S, 0 wag, dryf błędu względnego δ = 0).
+
+A2 — Licz tylko to, co ważne (O(1)): tło/cisza y = S - x jest wyznaczane niejawnie jednym odejmowaniem, bez iterowania po y (iterations_over_y = 0).
+
+A3 — Arytmetyka Sygnałów i Zasada Przesunięcia: shift(S, x; Δ) = (S, clamp(x + Δ, 0, S)), zachowuje Δx = -Δy i stałą całość S.
+
+A4 — Kombinatoryka „Kroku 1”: deklaracja przestrzeni S i wydzielenie aktywnej domeny x jednym predykatem/podziałem bez skanowania tła y.
+
+A5 — Łączenie Pudełek i Odroczona Materializacja: S_nowe = S₁ + S₂, x_nowe = x₁ + x₂; dokładny stosunek x/S wyliczany jest dopiero na końcu łańcucha operacji.
+
+A6 — Aksjomaty Interakcji:
+Negacja / Inwolucja: ¬(S, x) = (S, S - x), ¬x = y, ¬(¬B) = B.
+Wzmocnienie (x ⊕ x): w zamkniętym pudełku (min(2x, S)) lub przez ekspansję (2S, 2x z zachowaniem proporcji).
+Superpozycja (⊗): S = S₁·S₂, xx = x₁·x₂ (sygnał koherentny), xy + yx (interferencja krzyżowa), yy = y₁·y₂ (cisza); zawsze xx + xy + yx + yy == S₁·S₂.
+Projekcja warunkowa (⊘): zawężenie całości do S' = x i podfiltra x' <= x.
+
+A7 — Skwantowana Bramka Szeregu (O(1)) i Dowód Odporności na Szum: impuls sprawdzany jest wyłącznie względem zbioru dozwolonej domeny x (ALLOW_X albo REJECT_Y bez przeglądania y). Dodanie dowolnego szumu N do tła y zachowuje dokładnie sygnał x, 0 iteracji po y i δ = 0.
+
+Kompletna implementacja Algorytmu A101 (Algebra 97 · bez wag) w czystym Pythonie (standard library, bez zewnętrznych zależności) znajduje się w załączonym pliku a101.py.

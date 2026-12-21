@@ -1,0 +1,17 @@
+test_A115 (__main__.LambdaTests.test_A115) ... ok
+test_A116 (__main__.LambdaTests.test_A116) ... ok
+test_A117 (__main__.LambdaTests.test_A117) ... ok
+test_A118 (__main__.LambdaTests.test_A118) ... ok
+test_A119 (__main__.LambdaTests.test_A119) ... ok
+test_A120 (__main__.LambdaTests.test_A120) ... ok
+test_A121 (__main__.LambdaTests.test_A121) ... ok
+test_A122 (__main__.LambdaTests.test_A122) ... ok
+test_A123 (__main__.LambdaTests.test_A123) ... ok
+test_A124 (__main__.LambdaTests.test_A124) ... ok
+test_A125 (__main__.LambdaTests.test_A125) ... ok
+test_A126 (__main__.LambdaTests.test_A126) ... ok
+
+----------------------------------------------------------------------
+Ran 12 tests in 0.376s
+
+OK

@@ -1,3 +1,7 @@
+# Aktualizacja • 21.12.2026
+
+[Pakiet załączników](attachments/README.md) zawiera odzyskane materiały, w tym V67 i kod V69. Dwie wersje Blindspot wymagają uruchomienia skryptu odtwarzania. Poniżej historyczny zapis sprzed uzupełnienia.
+
 # Oryginalne PDF — manifest odzyskanych plików
 
 Pliki odzyskano do lokalnego archiwum ZIP, ale nie przesłano jeszcze binariów do GitHub. Zachowano dwie różne wersje Blindspot. SHA-256:
