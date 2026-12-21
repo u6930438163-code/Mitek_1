@@ -22,3 +22,7 @@ SI_Lambda_V66_Master.pdf; SI_Lambda_V67_01_Polecenie.pdf; SI_Lambda_V67_02_Zalet
 
 ## Następny etap
 Zbuduj minimalny prototyp niezależnego rdzenia, rejestr operatorów, magazyn zdarzeń, bramkę weryfikacji i symulator statku. Dopiero po testach integruj komunikację. Każdy etap dokumentuj w tym katalogu. Nie uznawaj niniejszego README za dowód wdrożenia.
+
+## Rozszerzenie badawcze
+
+[A127–A140, czas i tożsamość bitów, mechanizmy logiczne oraz odtwarzalne próby](A127_A140/README.md)
