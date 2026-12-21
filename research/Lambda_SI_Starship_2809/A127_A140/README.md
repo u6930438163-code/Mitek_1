@@ -73,3 +73,7 @@ Prognoza przyszła pozostała ustalona przed publikacją: 1 plik, 12 lub 13 doda
 ## A140 w praktyce
 
 [Słownik walijsko-angielski](https://www.kimkat.org/amryw/1_vortaroy/geiriadur_cymraeg_a_saesneg_BAEDD_e_1072e.htm) rozróżnia eira (śnieg) oraz Eira (imię). Dla pojęcia śniegu słownik WORDS zawiera 20 etykiet. Imię zostaje bez zmian. Bez wskazania sensu funkcja zwraca None. Test sprawdza spójność mapowania, nie jakość tłumaczenia tekstu. Następny krok to osobny zbiór zdań z ręcznie oznaczonym sensem i pomiar błędów oraz odsetka HOLD.
+
+## Antysfera i „nigdzie”
+
+[Brak dwóch punktów, dopełnienie i stan HOLD](ANTYSFERA.md) — cztery przypadki z kropką, słowem i punktem na równiku.

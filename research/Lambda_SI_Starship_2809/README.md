@@ -36,3 +36,7 @@ Zbuduj minimalny prototyp niezależnego rdzenia, rejestr operatorów, magazyn zd
 [10 zrzutów rozmów](attachments/gallery/README.md) · [210 pozycji z opisami](KATALOG_210.md) · [JSON](KATALOG_210.json)
 
 Numeracja 001–210 została sprawdzona w tomie IV. Kompletność katalogu nie oznacza wdrożenia wszystkich funkcji.
+
+## Antysfera i „nigdzie”
+
+[Brak dwóch punktów, dopełnienie i stan HOLD](A127_A140/ANTYSFERA.md) — cztery przypadki z kropką, słowem i punktem na równiku.
