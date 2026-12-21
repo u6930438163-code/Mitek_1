@@ -30,3 +30,9 @@ Zbuduj minimalny prototyp niezależnego rdzenia, rejestr operatorów, magazyn zd
 ## Załączniki i wykresy
 
 [21 dokumentów PDF po odtworzeniu, testy, kod V69, tożsamość i pamięć](attachments/README.md)
+
+## Galeria i katalog V69
+
+[10 zrzutów rozmów](attachments/gallery/README.md) · [210 pozycji z opisami](KATALOG_210.md) · [JSON](KATALOG_210.json)
+
+Numeracja 001–210 została sprawdzona w tomie IV. Kompletność katalogu nie oznacza wdrożenia wszystkich funkcji.

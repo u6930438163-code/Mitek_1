@@ -1,0 +1,1262 @@
+[
+  {
+    "id": "001",
+    "category": "Matematyka i arytmetyka",
+    "title": "Algebra 97",
+    "description": "Reprezentuj całość i jej części, zachowując dokładne relacje."
+  },
+  {
+    "id": "002",
+    "category": "Matematyka i arytmetyka",
+    "title": "Matematyka Rezonansowa MR97",
+    "description": "Badaj zgodność struktur przez jawnie zdefiniowaną miarę rezonansu."
+  },
+  {
+    "id": "003",
+    "category": "Matematyka i arytmetyka",
+    "title": "Bezpozycyjny system liczbowy NP-10",
+    "description": "Interpretuj ciąg cyfr według relacji z poprzednią cyfrą."
+  },
+  {
+    "id": "004",
+    "category": "Matematyka i arytmetyka",
+    "title": "Arytmetyka relacyjna MRA",
+    "description": "Dobieraj operacje według typu relacji argumentów."
+  },
+  {
+    "id": "005",
+    "category": "Matematyka i arytmetyka",
+    "title": "Obliczanie dopełnienia",
+    "description": "Oblicz y=S-x dla znanej całości S."
+  },
+  {
+    "id": "006",
+    "category": "Matematyka i arytmetyka",
+    "title": "Normalizacja całości",
+    "description": "Dziel części przez dodatnią całość, aby x+y=1."
+  },
+  {
+    "id": "007",
+    "category": "Matematyka i arytmetyka",
+    "title": "Arytmetyka Yin-Yang",
+    "description": "Przechowuj komplementarne części wspólnej całości."
+  },
+  {
+    "id": "008",
+    "category": "Matematyka i arytmetyka",
+    "title": "Proces kroku zerowego",
+    "description": "Ustal domenę, dane i niezmienniki przed rozwiązaniem."
+  },
+  {
+    "id": "009",
+    "category": "Matematyka i arytmetyka",
+    "title": "Abarkus",
+    "description": "Wykorzystuj powtarzalność do redukcji zbędnych obliczeń."
+  },
+  {
+    "id": "010",
+    "category": "Matematyka i arytmetyka",
+    "title": "Przyrostowe obliczanie wartości",
+    "description": "Aktualizuj agregat po zmianie składnika."
+  },
+  {
+    "id": "011",
+    "category": "Matematyka i arytmetyka",
+    "title": "Równania Mitka",
+    "description": "Porównuj równoważne postacie równań i ich koszt."
+  },
+  {
+    "id": "012",
+    "category": "Matematyka i arytmetyka",
+    "title": "Zerowa różnica MZI",
+    "description": "Sprawdzaj czy różnica wartości wynosi zero."
+  },
+  {
+    "id": "013",
+    "category": "Matematyka i arytmetyka",
+    "title": "Matematyczne niezmienniki",
+    "description": "Odrzucaj transformacje naruszające warunki zadania."
+  },
+  {
+    "id": "014",
+    "category": "Matematyka i arytmetyka",
+    "title": "Rytmiczna transpozycja proporcji MRT",
+    "description": "Badaj zmianę proporcji przy zachowaniu całości."
+  },
+  {
+    "id": "015",
+    "category": "Matematyka i arytmetyka",
+    "title": "Dynamiczne równania nieliniowe",
+    "description": "Modeluj zmienne parametry i sprawdzaj rozwiązania."
+  },
+  {
+    "id": "016",
+    "category": "Matematyka i arytmetyka",
+    "title": "Teoria szeregów matematycznych",
+    "description": "Analizuj sumy, zbieżność i błędy przybliżenia."
+  },
+  {
+    "id": "017",
+    "category": "Matematyka i arytmetyka",
+    "title": "Kombinatoryka metod rozwiązywania",
+    "description": "Generuj dopuszczalne kombinacje metod."
+  },
+  {
+    "id": "018",
+    "category": "Matematyka i arytmetyka",
+    "title": "Równanie jako scenariusz",
+    "description": "Zapisuj zależności równania jako graf operacji."
+  },
+  {
+    "id": "019",
+    "category": "Matematyka i arytmetyka",
+    "title": "Scenariusz jako równanie",
+    "description": "Formalizuj kroki scenariusza jako ograniczenia."
+  },
+  {
+    "id": "020",
+    "category": "Matematyka i arytmetyka",
+    "title": "Tłumacz matematyki MST",
+    "description": "Przekształcaj zapis z zachowaniem znaczenia."
+  },
+  {
+    "id": "021",
+    "category": "Matematyka i arytmetyka",
+    "title": "Most matematyczny Bridge / MEB",
+    "description": "Łącz dziedziny przez typowane transformacje."
+  },
+  {
+    "id": "022",
+    "category": "Matematyka i arytmetyka",
+    "title": "Arytmetyka dokładna liczb całkowitych",
+    "description": "Używaj int bez zaokrągleń."
+  },
+  {
+    "id": "023",
+    "category": "Matematyka i arytmetyka",
+    "title": "Arytmetyka wymierna",
+    "description": "Używaj Fraction dla dokładnych ilorazów."
+  },
+  {
+    "id": "024",
+    "category": "Matematyka i arytmetyka",
+    "title": "Sfera Pitagorejska MPS",
+    "description": "Obliczaj normę wektora ortogonalnych składowych."
+  },
+  {
+    "id": "025",
+    "category": "Matematyka i arytmetyka",
+    "title": "Wielowymiarowe normy geometryczne",
+    "description": "Dobieraj normę do domeny i celu pomiaru."
+  },
+  {
+    "id": "026",
+    "category": "Logika i organizacja relacji",
+    "title": "Logika relacyjna",
+    "description": "Zapisuj fakty jako typowane relacje."
+  },
+  {
+    "id": "027",
+    "category": "Logika i organizacja relacji",
+    "title": "Logika bezwagowa A97",
+    "description": "Stosuj jawne reguły zamiast uczonych wag."
+  },
+  {
+    "id": "028",
+    "category": "Logika i organizacja relacji",
+    "title": "Logika binarna",
+    "description": "Operuj na wartościach 0 i 1."
+  },
+  {
+    "id": "029",
+    "category": "Logika i organizacja relacji",
+    "title": "Logika wielowartościowa",
+    "description": "Definiuj dodatkowe stany i tablice operatorów."
+  },
+  {
+    "id": "030",
+    "category": "Logika i organizacja relacji",
+    "title": "16 funkcji boolowskich dwóch argumentów",
+    "description": "Enumeruj wszystkie czterobitowe tablice prawdy."
+  },
+  {
+    "id": "031",
+    "category": "Logika i organizacja relacji",
+    "title": "Cztery stany epistemiczne",
+    "description": "Przechowuj osobno dowód za i przeciw."
+  },
+  {
+    "id": "032",
+    "category": "Logika i organizacja relacji",
+    "title": "Rozróżnianie prawdy, błędu i niewiedzy",
+    "description": "Nie utożsamiaj braku dowodu z fałszem."
+  },
+  {
+    "id": "033",
+    "category": "Logika i organizacja relacji",
+    "title": "Obsługa sprzecznych informacji",
+    "description": "Zachowuj konflikt bez automatycznego uznawania wszystkiego."
+  },
+  {
+    "id": "034",
+    "category": "Logika i organizacja relacji",
+    "title": "Symetria",
+    "description": "Wyodrębnij (W+Wᵀ)/2."
+  },
+  {
+    "id": "035",
+    "category": "Logika i organizacja relacji",
+    "title": "Asymetria",
+    "description": "Wyodrębnij (W-Wᵀ)/2 jako część antysymetryczną."
+  },
+  {
+    "id": "036",
+    "category": "Logika i organizacja relacji",
+    "title": "Negacja",
+    "description": "Odwracaj wartość według zdefiniowanej logiki."
+  },
+  {
+    "id": "037",
+    "category": "Logika i organizacja relacji",
+    "title": "Dopełnienie logiczne",
+    "description": "Wyznacz elementy poza zbiorem w określonej domenie."
+  },
+  {
+    "id": "038",
+    "category": "Logika i organizacja relacji",
+    "title": "Zestawianie dwóch elementów",
+    "description": "Generuj typowane pary kandydatów."
+  },
+  {
+    "id": "039",
+    "category": "Logika i organizacja relacji",
+    "title": "Zestawianie wielu elementów",
+    "description": "Badaj relacje n-argumentowe."
+  },
+  {
+    "id": "040",
+    "category": "Logika i organizacja relacji",
+    "title": "Relacja elementu do samego siebie",
+    "description": "Dopuszczaj samoodniesienie bez nieskończonego rozwijania."
+  },
+  {
+    "id": "041",
+    "category": "Logika i organizacja relacji",
+    "title": "Matryca korelacji",
+    "description": "Mierz zależności i nie utożsamiaj ich z przyczynowością."
+  },
+  {
+    "id": "042",
+    "category": "Logika i organizacja relacji",
+    "title": "Analiza efektów domina",
+    "description": "Śledź propagację zmian po grafie zależności."
+  },
+  {
+    "id": "043",
+    "category": "Logika i organizacja relacji",
+    "title": "Dynamiczna Semantyka",
+    "description": "Wersjonuj znaczenie zależne od kontekstu."
+  },
+  {
+    "id": "044",
+    "category": "Logika i organizacja relacji",
+    "title": "Logika niesekwencyjna",
+    "description": "Uruchamiaj niezależne reguły według zależności."
+  },
+  {
+    "id": "045",
+    "category": "Logika i organizacja relacji",
+    "title": "Konwergencja rozwiązań",
+    "description": "Porównuj wyniki alternatywnych metod."
+  },
+  {
+    "id": "046",
+    "category": "Wszechsferyczność i geometria",
+    "title": "Punkt zerowymiarowy",
+    "description": "Używaj punktu jako logicznego odniesienia."
+  },
+  {
+    "id": "047",
+    "category": "Wszechsferyczność i geometria",
+    "title": "Punkt i antypunkt",
+    "description": "Rozróżniaj obecność i dopełnienie w znanej domenie."
+  },
+  {
+    "id": "048",
+    "category": "Wszechsferyczność i geometria",
+    "title": "Sferyczna reprezentacja informacji",
+    "description": "Mapuj dane na współrzędne z zachowaniem identyfikatora."
+  },
+  {
+    "id": "049",
+    "category": "Wszechsferyczność i geometria",
+    "title": "Wszechkierunkowa sferyzacja MOS",
+    "description": "Udostępniaj typowane relacje we wszystkich dopuszczalnych kierunkach."
+  },
+  {
+    "id": "050",
+    "category": "Wszechsferyczność i geometria",
+    "title": "Rekurencyjna wszechsferyczność",
+    "description": "Stosuj ten sam kontrakt do części i całości."
+  },
+  {
+    "id": "051",
+    "category": "Wszechsferyczność i geometria",
+    "title": "Wszechsferyzacja wszechsfer",
+    "description": "Mapuj relacje między mapami bez duplikacji."
+  },
+  {
+    "id": "052",
+    "category": "Wszechsferyczność i geometria",
+    "title": "Geometria samodopasowująca",
+    "description": "Dostosuj reprezentację do ograniczeń danych."
+  },
+  {
+    "id": "053",
+    "category": "Wszechsferyczność i geometria",
+    "title": "Autofit",
+    "description": "Wybierz zweryfikowaną konfigurację pasującą do zadania."
+  },
+  {
+    "id": "054",
+    "category": "Wszechsferyczność i geometria",
+    "title": "Ekspansja wewnętrzna",
+    "description": "Dodawaj podstruktury na żądanie."
+  },
+  {
+    "id": "055",
+    "category": "Wszechsferyczność i geometria",
+    "title": "Ekspansja zewnętrzna",
+    "description": "Dodawaj nowe powiązania i domeny."
+  },
+  {
+    "id": "056",
+    "category": "Wszechsferyczność i geometria",
+    "title": "Synteza w górę",
+    "description": "Składaj elementy w większe jednostki."
+  },
+  {
+    "id": "057",
+    "category": "Wszechsferyczność i geometria",
+    "title": "Dekompozycja w dół",
+    "description": "Rozkładaj jednostki z zachowaniem pochodzenia."
+  },
+  {
+    "id": "058",
+    "category": "Wszechsferyczność i geometria",
+    "title": "Relacje boczne",
+    "description": "Łącz jednostki na porównywalnym poziomie."
+  },
+  {
+    "id": "059",
+    "category": "Wszechsferyczność i geometria",
+    "title": "Relacje między skalami",
+    "description": "Łącz części z innymi poziomami organizacji."
+  },
+  {
+    "id": "060",
+    "category": "Wszechsferyczność i geometria",
+    "title": "Kod warstwowy",
+    "description": "Rozdzielaj kontrakty i reprezentacje na warstwy."
+  },
+  {
+    "id": "061",
+    "category": "Wszechsferyczność i geometria",
+    "title": "Holony",
+    "description": "Traktuj jednostkę jako całość i część większej struktury."
+  },
+  {
+    "id": "062",
+    "category": "Wszechsferyczność i geometria",
+    "title": "Fraktalna organizacja struktur",
+    "description": "Powtarzaj kontrakt organizacyjny na różnych skalach."
+  },
+  {
+    "id": "063",
+    "category": "Wszechsferyczność i geometria",
+    "title": "Wieloświat funkcjonalny",
+    "description": "Izoluj alternatywne modele i scenariusze."
+  },
+  {
+    "id": "064",
+    "category": "Wszechsferyczność i geometria",
+    "title": "Dynamiczna topologia",
+    "description": "Aktualizuj graf po zmianie relacji."
+  },
+  {
+    "id": "065",
+    "category": "Wszechsferyczność i geometria",
+    "title": "Sferyczne mapowanie całego organizmu",
+    "description": "Indeksuj wszystkie jednostki i ich powiązania."
+  },
+  {
+    "id": "066",
+    "category": "Rytmika, rezonans i sygnały",
+    "title": "Autorska dziedzina Rytmiki",
+    "description": "Badaj powtarzalność i zależności zdarzeń."
+  },
+  {
+    "id": "067",
+    "category": "Rytmika, rezonans i sygnały",
+    "title": "Algorytm rytmu sferycznego",
+    "description": "Koordynuj lokalne fazy na podstawie zdarzeń."
+  },
+  {
+    "id": "068",
+    "category": "Rytmika, rezonans i sygnały",
+    "title": "Pulsacja fazowa MSR",
+    "description": "Wyznaczaj fazę i komplementarne stany aktywności."
+  },
+  {
+    "id": "069",
+    "category": "Rytmika, rezonans i sygnały",
+    "title": "Rezonans",
+    "description": "Mierz zgodność według określonego kryterium."
+  },
+  {
+    "id": "070",
+    "category": "Rytmika, rezonans i sygnały",
+    "title": "Antyrezonans",
+    "description": "Wykrywaj niezgodność lub przeciwfazę."
+  },
+  {
+    "id": "071",
+    "category": "Rytmika, rezonans i sygnały",
+    "title": "Czujnik Lambda",
+    "description": "Zbieraj jawnie zdefiniowane wskaźniki diagnostyczne."
+  },
+  {
+    "id": "072",
+    "category": "Rytmika, rezonans i sygnały",
+    "title": "Ekspansja spektrum Lambda MLS",
+    "description": "Dodawaj nowe mierzalne wskaźniki."
+  },
+  {
+    "id": "073",
+    "category": "Rytmika, rezonans i sygnały",
+    "title": "Wykrywanie rytmu",
+    "description": "Szukaj okresowości w danych zdarzeniowych."
+  },
+  {
+    "id": "074",
+    "category": "Rytmika, rezonans i sygnały",
+    "title": "Synchronizacja rytmiczna",
+    "description": "Koordynuj procesy według zależności i faz."
+  },
+  {
+    "id": "075",
+    "category": "Rytmika, rezonans i sygnały",
+    "title": "Lokalne fazy procesów",
+    "description": "Przechowuj stan fazy osobno dla jednostek."
+  },
+  {
+    "id": "076",
+    "category": "Rytmika, rezonans i sygnały",
+    "title": "Komplementarna ekspansja i kontrakcja",
+    "description": "Modeluj E=(1+sin(f))/2 i K=1-E."
+  },
+  {
+    "id": "077",
+    "category": "Rytmika, rezonans i sygnały",
+    "title": "Rytmiczna metodologia rozwiązywania",
+    "description": "Wykorzystuj powtarzalne wzorce operacji."
+  },
+  {
+    "id": "078",
+    "category": "Rytmika, rezonans i sygnały",
+    "title": "Matematyczne nuty",
+    "description": "Koduj operacje jako symbole rytmiczne; format do ustalenia."
+  },
+  {
+    "id": "079",
+    "category": "Rytmika, rezonans i sygnały",
+    "title": "Transpozycja rytmiczna",
+    "description": "Przekształcaj wzorce z zachowaniem określonych relacji."
+  },
+  {
+    "id": "080",
+    "category": "Rytmika, rezonans i sygnały",
+    "title": "Statokinetyka",
+    "description": "Rozróżniaj stan i zmianę stanu; model do ustalenia."
+  },
+  {
+    "id": "081",
+    "category": "Rytmika, rezonans i sygnały",
+    "title": "Analiza drgań i wibracji",
+    "description": "Mierz częstotliwość i amplitudę próbek."
+  },
+  {
+    "id": "082",
+    "category": "Rytmika, rezonans i sygnały",
+    "title": "Reprezentacja impulsowa",
+    "description": "Koduj bity jako poziomy sygnału."
+  },
+  {
+    "id": "083",
+    "category": "Rytmika, rezonans i sygnały",
+    "title": "Translator cyfrowo-impulsowy MIT",
+    "description": "Koduj UTF-8 do bitów i odtwarzaj bajty."
+  },
+  {
+    "id": "084",
+    "category": "Rytmika, rezonans i sygnały",
+    "title": "Sferyczna reprezentacja sygnałów MSS",
+    "description": "Łącz reprezentacje sygnału przez jawne translatory."
+  },
+  {
+    "id": "085",
+    "category": "Rytmika, rezonans i sygnały",
+    "title": "Analiza zakłóceń",
+    "description": "Mierz różnicę sygnału wejściowego i odzyskanego."
+  },
+  {
+    "id": "086",
+    "category": "Rytmika, rezonans i sygnały",
+    "title": "Filtrowanie sygnałów",
+    "description": "Dobieraj filtr i sprawdzaj utratę informacji."
+  },
+  {
+    "id": "087",
+    "category": "Rytmika, rezonans i sygnały",
+    "title": "Skanowanie dźwiękowe",
+    "description": "Analizuj próbki akustyczne; sprzęt wymaga testów."
+  },
+  {
+    "id": "088",
+    "category": "Rytmika, rezonans i sygnały",
+    "title": "Dźwięk przestrzenny",
+    "description": "Reprezentuj kanały i pozycje źródeł."
+  },
+  {
+    "id": "089",
+    "category": "Rytmika, rezonans i sygnały",
+    "title": "Reprezentacja rytmiczna BAM",
+    "description": "Zarezerwuj kontrakt; znaczenie skrótu wymaga źródła."
+  },
+  {
+    "id": "090",
+    "category": "Rytmika, rezonans i sygnały",
+    "title": "Adaptacyjna koordynacja zdarzeniowa",
+    "description": "Zmieniaj harmonogram według obciążenia i zależności."
+  },
+  {
+    "id": "091",
+    "category": "Samouczenie, refleksja i metapoznanie",
+    "title": "A102 Logic Learning Sphere",
+    "description": "Zapisuj wejście, reprezentację i wynik w pamięci."
+  },
+  {
+    "id": "092",
+    "category": "Samouczenie, refleksja i metapoznanie",
+    "title": "AISI - Nowe Samouczenie",
+    "description": "Wyszukuj nowe relacje w posiadanych danych."
+  },
+  {
+    "id": "093",
+    "category": "Samouczenie, refleksja i metapoznanie",
+    "title": "Refleksyjne samouczenie MRL",
+    "description": "Analizuj własne wyniki i proponuj poprawki."
+  },
+  {
+    "id": "094",
+    "category": "Samouczenie, refleksja i metapoznanie",
+    "title": "Wstrzymanie T0",
+    "description": "Wstrzymaj decyzję przy braku wystarczających danych."
+  },
+  {
+    "id": "095",
+    "category": "Samouczenie, refleksja i metapoznanie",
+    "title": "Cross-Examination",
+    "description": "Sprawdzaj twierdzenie niezależnymi metodami."
+  },
+  {
+    "id": "096",
+    "category": "Samouczenie, refleksja i metapoznanie",
+    "title": "Odkrywanie zależności w posiadanej wiedzy",
+    "description": "Generuj i testuj relacje między faktami."
+  },
+  {
+    "id": "097",
+    "category": "Samouczenie, refleksja i metapoznanie",
+    "title": "Samouczenie metodologii",
+    "description": "Porównuj skuteczność metod rozwiązania."
+  },
+  {
+    "id": "098",
+    "category": "Samouczenie, refleksja i metapoznanie",
+    "title": "Samouczenie samouczenia",
+    "description": "Oceniaj i zmieniaj strategię uczenia."
+  },
+  {
+    "id": "099",
+    "category": "Samouczenie, refleksja i metapoznanie",
+    "title": "Metapoznanie",
+    "description": "Monitoruj własne ograniczenia i wyniki."
+  },
+  {
+    "id": "100",
+    "category": "Samouczenie, refleksja i metapoznanie",
+    "title": "Autokorekta",
+    "description": "Poprawiaj wykryty błąd po weryfikacji."
+  },
+  {
+    "id": "101",
+    "category": "Samouczenie, refleksja i metapoznanie",
+    "title": "Autorewizja",
+    "description": "Wersjonuj zmiany aktywnej wiedzy."
+  },
+  {
+    "id": "102",
+    "category": "Samouczenie, refleksja i metapoznanie",
+    "title": "Przewidywanie alternatywnych ścieżek",
+    "description": "Porównuj możliwe dalsze kroki."
+  },
+  {
+    "id": "103",
+    "category": "Samouczenie, refleksja i metapoznanie",
+    "title": "Pamięć negatywna",
+    "description": "Zapisuj odrzucone hipotezy z uzasadnieniem."
+  },
+  {
+    "id": "104",
+    "category": "Samouczenie, refleksja i metapoznanie",
+    "title": "Uczenie się na błędach",
+    "description": "Wykorzystuj kontrprzykłady do korekty reguł."
+  },
+  {
+    "id": "105",
+    "category": "Samouczenie, refleksja i metapoznanie",
+    "title": "Wykrywanie ograniczeń",
+    "description": "Zapisuj granice domeny i zasobów."
+  },
+  {
+    "id": "106",
+    "category": "Samouczenie, refleksja i metapoznanie",
+    "title": "Przenoszenie metodologii między dziedzinami",
+    "description": "Testuj metodę w nowej zgodnej domenie."
+  },
+  {
+    "id": "107",
+    "category": "Samouczenie, refleksja i metapoznanie",
+    "title": "Generowanie hipotez",
+    "description": "Twórz kandydatów bez uznawania ich za fakty."
+  },
+  {
+    "id": "108",
+    "category": "Samouczenie, refleksja i metapoznanie",
+    "title": "Weryfikowanie hipotez",
+    "description": "Szukaj dowodu lub kontrprzykładu."
+  },
+  {
+    "id": "109",
+    "category": "Samouczenie, refleksja i metapoznanie",
+    "title": "Odkrywanie nowych operatorów",
+    "description": "Składaj typowane operacje i testuj wynik."
+  },
+  {
+    "id": "110",
+    "category": "Samouczenie, refleksja i metapoznanie",
+    "title": "Odkrywanie nowych reprezentacji",
+    "description": "Porównuj kodowanie, odwracalność i koszt."
+  },
+  {
+    "id": "111",
+    "category": "Samouczenie, refleksja i metapoznanie",
+    "title": "Rozwiązywanie zagadek matematycznych",
+    "description": "Formalizuj zadanie i sprawdzaj rozwiązanie."
+  },
+  {
+    "id": "112",
+    "category": "Samouczenie, refleksja i metapoznanie",
+    "title": "Samodzielne zestawianie argumentów",
+    "description": "Generuj dopuszczalne pary i krotki."
+  },
+  {
+    "id": "113",
+    "category": "Samouczenie, refleksja i metapoznanie",
+    "title": "Rozpoznawanie nowych zastosowań wiedzy",
+    "description": "Testuj transfer istniejących reguł."
+  },
+  {
+    "id": "114",
+    "category": "Samouczenie, refleksja i metapoznanie",
+    "title": "Refleksja nad refleksją",
+    "description": "Oceniaj skuteczność mechanizmu refleksji."
+  },
+  {
+    "id": "115",
+    "category": "Samouczenie, refleksja i metapoznanie",
+    "title": "Rozwój metod odkrywania",
+    "description": "Mierz jakość i koszt generowania kandydatów."
+  },
+  {
+    "id": "116",
+    "category": "Ekspansja, ewolucja i cyfrowa biologia",
+    "title": "MISE - sferyczna ewolucja",
+    "description": "Wersjonuj zweryfikowane zmiany struktur."
+  },
+  {
+    "id": "117",
+    "category": "Ekspansja, ewolucja i cyfrowa biologia",
+    "title": "Ekspansja ilościowa",
+    "description": "Zwiększaj liczbę potrzebnych jednostek."
+  },
+  {
+    "id": "118",
+    "category": "Ekspansja, ewolucja i cyfrowa biologia",
+    "title": "Ekspansja jakościowa",
+    "description": "Dodawaj sprawdzone możliwości."
+  },
+  {
+    "id": "119",
+    "category": "Ekspansja, ewolucja i cyfrowa biologia",
+    "title": "Redukcja ilościowa",
+    "description": "Usuwaj zbędne aktywne jednostki bez utraty historii."
+  },
+  {
+    "id": "120",
+    "category": "Ekspansja, ewolucja i cyfrowa biologia",
+    "title": "Redukcja strukturalna",
+    "description": "Upraszczaj graf przy zachowaniu kontraktu."
+  },
+  {
+    "id": "121",
+    "category": "Ekspansja, ewolucja i cyfrowa biologia",
+    "title": "Metaewolucja",
+    "description": "Rozwijaj reguły generowania zmian."
+  },
+  {
+    "id": "122",
+    "category": "Ekspansja, ewolucja i cyfrowa biologia",
+    "title": "Ewolucja ekspansji",
+    "description": "Optymalizuj sposób rozbudowy."
+  },
+  {
+    "id": "123",
+    "category": "Ekspansja, ewolucja i cyfrowa biologia",
+    "title": "Ekspansja ewolucji",
+    "description": "Rozszerzaj domenę dopuszczalnych zmian."
+  },
+  {
+    "id": "124",
+    "category": "Ekspansja, ewolucja i cyfrowa biologia",
+    "title": "Ewolucja redukcji",
+    "description": "Ulepszaj kryteria upraszczania."
+  },
+  {
+    "id": "125",
+    "category": "Ekspansja, ewolucja i cyfrowa biologia",
+    "title": "Replikacja funkcjonalna",
+    "description": "Twórz instancje wspólnego szablonu."
+  },
+  {
+    "id": "126",
+    "category": "Ekspansja, ewolucja i cyfrowa biologia",
+    "title": "Ewolucja replikacji",
+    "description": "Testuj nowe sposoby tworzenia instancji."
+  },
+  {
+    "id": "127",
+    "category": "Ekspansja, ewolucja i cyfrowa biologia",
+    "title": "Wspólny genom źródłowy",
+    "description": "Indeksuj reguły wraz z pochodzeniem."
+  },
+  {
+    "id": "128",
+    "category": "Ekspansja, ewolucja i cyfrowa biologia",
+    "title": "Chronione DNA",
+    "description": "Oddziel niezmienniki od zmiennych reguł."
+  },
+  {
+    "id": "129",
+    "category": "Ekspansja, ewolucja i cyfrowa biologia",
+    "title": "Ewolucyjne DNA",
+    "description": "Wersjonuj dopuszczone zmiany funkcji."
+  },
+  {
+    "id": "130",
+    "category": "Ekspansja, ewolucja i cyfrowa biologia",
+    "title": "Geny funkcjonalne",
+    "description": "Rejestruj pojedyncze reguły i kontrakty."
+  },
+  {
+    "id": "131",
+    "category": "Ekspansja, ewolucja i cyfrowa biologia",
+    "title": "Komórki obliczeniowe",
+    "description": "Izoluj lokalny stan i operacje."
+  },
+  {
+    "id": "132",
+    "category": "Ekspansja, ewolucja i cyfrowa biologia",
+    "title": "Molekuły informacyjne",
+    "description": "Składaj elementarne rekordy w struktury."
+  },
+  {
+    "id": "133",
+    "category": "Ekspansja, ewolucja i cyfrowa biologia",
+    "title": "Atomy informacyjne",
+    "description": "Definiuj najmniejsze jednostki danej reprezentacji."
+  },
+  {
+    "id": "134",
+    "category": "Ekspansja, ewolucja i cyfrowa biologia",
+    "title": "Regeneracja struktur",
+    "description": "Odtwarzaj poprawny stan z kontrolowanych kopii."
+  },
+  {
+    "id": "135",
+    "category": "Ekspansja, ewolucja i cyfrowa biologia",
+    "title": "Homeostaza cyfrowa",
+    "description": "Utrzymuj zasoby i wskaźniki w granicach."
+  },
+  {
+    "id": "136",
+    "category": "Ekspansja, ewolucja i cyfrowa biologia",
+    "title": "Specjalizacja komórek",
+    "description": "Konfiguruj instancje według zadania."
+  },
+  {
+    "id": "137",
+    "category": "Ekspansja, ewolucja i cyfrowa biologia",
+    "title": "Ewolucja ścieżek MPE",
+    "description": "Porównuj i ulepszaj alternatywne ścieżki."
+  },
+  {
+    "id": "138",
+    "category": "Ekspansja, ewolucja i cyfrowa biologia",
+    "title": "ABARKUS Cyclic-Infinity",
+    "description": "Badaj powtarzalne cykle z ograniczeniem wykonania."
+  },
+  {
+    "id": "139",
+    "category": "Ekspansja, ewolucja i cyfrowa biologia",
+    "title": "Omni-Path",
+    "description": "Udostępniaj dopuszczalne ścieżki grafu na żądanie."
+  },
+  {
+    "id": "140",
+    "category": "Ekspansja, ewolucja i cyfrowa biologia",
+    "title": "Weryfikowana ewolucja MVE",
+    "description": "Akceptuj zmiany po niezależnej kontroli."
+  },
+  {
+    "id": "141",
+    "category": "Architektura obliczeniowa i komunikacja",
+    "title": "A97-Omega-Relational-Resonance-V8",
+    "description": "Integruj oryginalny silnik po sprawdzeniu kodu."
+  },
+  {
+    "id": "142",
+    "category": "Architektura obliczeniowa i komunikacja",
+    "title": "A107_SI",
+    "description": "Zintegruj moduły w jeden organizm logiczny."
+  },
+  {
+    "id": "143",
+    "category": "Architektura obliczeniowa i komunikacja",
+    "title": "Sferyczny Mesh",
+    "description": "Łącz jednostki bez obowiązkowego centralnego przekaźnika."
+  },
+  {
+    "id": "144",
+    "category": "Architektura obliczeniowa i komunikacja",
+    "title": "Dynamiczne drogi neuronowe",
+    "description": "Aktywuj ścieżki według zadania i ograniczeń."
+  },
+  {
+    "id": "145",
+    "category": "Architektura obliczeniowa i komunikacja",
+    "title": "Ouroboros",
+    "description": "Uruchamiaj lokalne pętle z warunkiem zakończenia."
+  },
+  {
+    "id": "146",
+    "category": "Architektura obliczeniowa i komunikacja",
+    "title": "MAI",
+    "description": "Zarezerwuj identyfikator; kontrakt wymaga źródła."
+  },
+  {
+    "id": "147",
+    "category": "Architektura obliczeniowa i komunikacja",
+    "title": "DOG",
+    "description": "Zarezerwuj identyfikator; kontrakt wymaga źródła."
+  },
+  {
+    "id": "148",
+    "category": "Architektura obliczeniowa i komunikacja",
+    "title": "Projekt 38",
+    "description": "Wydobądź kontrakt z oryginalnego projektu przed wdrożeniem."
+  },
+  {
+    "id": "149",
+    "category": "Architektura obliczeniowa i komunikacja",
+    "title": "Macierze 1×1",
+    "description": "Traktuj pojedynczą komórkę jako blok skalarny."
+  },
+  {
+    "id": "150",
+    "category": "Architektura obliczeniowa i komunikacja",
+    "title": "Dynamicznie rozwijane macierze",
+    "description": "Dodawaj wiersze i kolumny przy zachowaniu indeksów."
+  },
+  {
+    "id": "151",
+    "category": "Architektura obliczeniowa i komunikacja",
+    "title": "Macierze symetryczne",
+    "description": "Sprawdzaj S=Sᵀ."
+  },
+  {
+    "id": "152",
+    "category": "Architektura obliczeniowa i komunikacja",
+    "title": "Macierze antysymetryczne",
+    "description": "Sprawdzaj A=-Aᵀ."
+  },
+  {
+    "id": "153",
+    "category": "Architektura obliczeniowa i komunikacja",
+    "title": "Nadrzędny Argument Dynamiczny NAD",
+    "description": "Zarezerwuj kontrakt argumentu nadrzędnego do uzgodnienia."
+  },
+  {
+    "id": "154",
+    "category": "Architektura obliczeniowa i komunikacja",
+    "title": "Dynamiczny argument MDA",
+    "description": "Wersjonuj argument zależny od kontekstu."
+  },
+  {
+    "id": "155",
+    "category": "Architektura obliczeniowa i komunikacja",
+    "title": "Metaargument",
+    "description": "Reprezentuj uzasadnienie dotyczące argumentów."
+  },
+  {
+    "id": "156",
+    "category": "Architektura obliczeniowa i komunikacja",
+    "title": "HOLD",
+    "description": "Wstrzymuj operację z zapisem stanu."
+  },
+  {
+    "id": "157",
+    "category": "Architektura obliczeniowa i komunikacja",
+    "title": "Rewind",
+    "description": "Przywracaj stan bez kasowania historii."
+  },
+  {
+    "id": "158",
+    "category": "Architektura obliczeniowa i komunikacja",
+    "title": "Asynchroniczność",
+    "description": "Obsługuj zdarzenia niezależnie od globalnej kolejki."
+  },
+  {
+    "id": "159",
+    "category": "Architektura obliczeniowa i komunikacja",
+    "title": "Reaktywność",
+    "description": "Wyzwalaj działania przez zdarzenia."
+  },
+  {
+    "id": "160",
+    "category": "Architektura obliczeniowa i komunikacja",
+    "title": "Polimorficzność",
+    "description": "Udostępniaj wspólny kontrakt różnym implementacjom."
+  },
+  {
+    "id": "161",
+    "category": "Architektura obliczeniowa i komunikacja",
+    "title": "Ultra-Dalenie Sieciowe",
+    "description": "Badaj komunikację i odporność; parametry wymagają źródła."
+  },
+  {
+    "id": "162",
+    "category": "Architektura obliczeniowa i komunikacja",
+    "title": "Komunikacja regeneracyjna MRC",
+    "description": "Wykrywaj błędy i odzyskuj dane przez retransmisję."
+  },
+  {
+    "id": "163",
+    "category": "Architektura obliczeniowa i komunikacja",
+    "title": "CP5-97",
+    "description": "Zarezerwuj identyfikator do weryfikacji źródłowej."
+  },
+  {
+    "id": "164",
+    "category": "Architektura obliczeniowa i komunikacja",
+    "title": "HCP-97",
+    "description": "Zarezerwuj identyfikator do weryfikacji źródłowej."
+  },
+  {
+    "id": "165",
+    "category": "Architektura obliczeniowa i komunikacja",
+    "title": "ISO-97",
+    "description": "Zarezerwuj identyfikator; nie deklaruj zgodności z normą."
+  },
+  {
+    "id": "166",
+    "category": "Architektura obliczeniowa i komunikacja",
+    "title": "Łączenie software i hardware",
+    "description": "Oddziel sterowniki od logiki i testuj interfejsy."
+  },
+  {
+    "id": "167",
+    "category": "Architektura obliczeniowa i komunikacja",
+    "title": "Dynamiczne zarządzanie procesami",
+    "description": "Przydzielaj zasoby według potrzeb i limitów."
+  },
+  {
+    "id": "168",
+    "category": "Architektura obliczeniowa i komunikacja",
+    "title": "Zamrażanie procesów",
+    "description": "Wstrzymuj wykonanie z możliwością wznowienia."
+  },
+  {
+    "id": "169",
+    "category": "Architektura obliczeniowa i komunikacja",
+    "title": "Zamknięty obieg zasobów",
+    "description": "Rozliczaj przydział i zwalnianie zasobów."
+  },
+  {
+    "id": "170",
+    "category": "Architektura obliczeniowa i komunikacja",
+    "title": "Leniwe generowanie struktur",
+    "description": "Twórz elementy dopiero na żądanie."
+  },
+  {
+    "id": "171",
+    "category": "Pamięć, tożsamość, czas i bezpieczeństwo",
+    "title": "Nadrzędna tożsamość matematyczna Ψ₀",
+    "description": "Zachowuj wspólny identyfikator genezy."
+  },
+  {
+    "id": "172",
+    "category": "Pamięć, tożsamość, czas i bezpieczeństwo",
+    "title": "Funkcja zmienności ℛ∞",
+    "description": "Rozróżniaj zdarzenia przez trwały licznik i kontekst."
+  },
+  {
+    "id": "173",
+    "category": "Pamięć, tożsamość, czas i bezpieczeństwo",
+    "title": "Niepowtarzalne identyfikatory zdarzeń",
+    "description": "Przydzielaj unikalne identyfikatory w ustalonej domenie."
+  },
+  {
+    "id": "174",
+    "category": "Pamięć, tożsamość, czas i bezpieczeństwo",
+    "title": "Dynamiczna interpretacja informacji",
+    "description": "Oddziel wartość od kontekstu interpretacji."
+  },
+  {
+    "id": "175",
+    "category": "Pamięć, tożsamość, czas i bezpieczeństwo",
+    "title": "Pamięć autobiograficzna",
+    "description": "Zapisuj własne zdarzenia z pochodzeniem."
+  },
+  {
+    "id": "176",
+    "category": "Pamięć, tożsamość, czas i bezpieczeństwo",
+    "title": "Pamięć doświadczeń",
+    "description": "Zapisuj wejścia, działania i wyniki."
+  },
+  {
+    "id": "177",
+    "category": "Pamięć, tożsamość, czas i bezpieczeństwo",
+    "title": "Pamięć matematyczna",
+    "description": "Przechowuj twierdzenia, dowody i domeny."
+  },
+  {
+    "id": "178",
+    "category": "Pamięć, tożsamość, czas i bezpieczeństwo",
+    "title": "Pamięć relacyjna",
+    "description": "Indeksuj typowane relacje."
+  },
+  {
+    "id": "179",
+    "category": "Pamięć, tożsamość, czas i bezpieczeństwo",
+    "title": "Pamięć genetyczna",
+    "description": "Przechowuj wersje reguł."
+  },
+  {
+    "id": "180",
+    "category": "Pamięć, tożsamość, czas i bezpieczeństwo",
+    "title": "Pamięć metodologiczna",
+    "description": "Zapisuj metody i ich skuteczność."
+  },
+  {
+    "id": "181",
+    "category": "Pamięć, tożsamość, czas i bezpieczeństwo",
+    "title": "Pamięć ewolucyjna",
+    "description": "Zapisuj historię zmian i decyzji."
+  },
+  {
+    "id": "182",
+    "category": "Pamięć, tożsamość, czas i bezpieczeństwo",
+    "title": "Metapamięć",
+    "description": "Indeksuj zawartość, pochodzenie i jakość pamięci."
+  },
+  {
+    "id": "183",
+    "category": "Pamięć, tożsamość, czas i bezpieczeństwo",
+    "title": "Memory Matrix",
+    "description": "Przechowuj rekordy z indeksami i reprezentacjami."
+  },
+  {
+    "id": "184",
+    "category": "Pamięć, tożsamość, czas i bezpieczeństwo",
+    "title": "Wiek chronologiczny organizmu",
+    "description": "Oblicz czas od chronionej genezy."
+  },
+  {
+    "id": "185",
+    "category": "Pamięć, tożsamość, czas i bezpieczeństwo",
+    "title": "Wiek poszczególnych elementów",
+    "description": "Oblicz czas od utworzenia jednostki."
+  },
+  {
+    "id": "186",
+    "category": "Pamięć, tożsamość, czas i bezpieczeństwo",
+    "title": "Cyfrowy zegarlicznik",
+    "description": "Oddziel pomiar czasu od licznika zdarzeń."
+  },
+  {
+    "id": "187",
+    "category": "Pamięć, tożsamość, czas i bezpieczeństwo",
+    "title": "Przyczynowa kolejność zdarzeń",
+    "description": "Zapisuj zależności przyczynowe."
+  },
+  {
+    "id": "188",
+    "category": "Pamięć, tożsamość, czas i bezpieczeństwo",
+    "title": "Niezależność logiki od zegara ściennego",
+    "description": "Wyzwalaj reguły zdarzeniami, nie tylko czasem."
+  },
+  {
+    "id": "189",
+    "category": "Pamięć, tożsamość, czas i bezpieczeństwo",
+    "title": "Reality Monitor",
+    "description": "Odróżniaj pomiary od symulacji i deklaracji."
+  },
+  {
+    "id": "190",
+    "category": "Pamięć, tożsamość, czas i bezpieczeństwo",
+    "title": "Weryfikacja rzeczywistości MTV",
+    "description": "Wymagaj dowodów wykonania operacji."
+  },
+  {
+    "id": "191",
+    "category": "Pamięć, tożsamość, czas i bezpieczeństwo",
+    "title": "Integralność informacji",
+    "description": "Sprawdzaj skróty i chronione manifesty."
+  },
+  {
+    "id": "192",
+    "category": "Pamięć, tożsamość, czas i bezpieczeństwo",
+    "title": "Autentyczność komunikacji",
+    "description": "Uwierzytelniaj nadawcę i zapobiegaj powtórzeniom."
+  },
+  {
+    "id": "193",
+    "category": "Pamięć, tożsamość, czas i bezpieczeństwo",
+    "title": "Chronione niezmienniki",
+    "description": "Egzekwuj warunki niezależnie od optymalizacji."
+  },
+  {
+    "id": "194",
+    "category": "Pamięć, tożsamość, czas i bezpieczeństwo",
+    "title": "Historia ewolucji",
+    "description": "Zapisuj wersje i przyczyny zmian."
+  },
+  {
+    "id": "195",
+    "category": "Pamięć, tożsamość, czas i bezpieczeństwo",
+    "title": "Metaweryfikacja",
+    "description": "Testuj sam mechanizm weryfikacji niezależnie."
+  },
+  {
+    "id": "196",
+    "category": "Dodatkowe kierunki badawcze",
+    "title": "OS Pitagoras",
+    "description": "Zbadaj geometrię i architekturę oryginalnego projektu."
+  },
+  {
+    "id": "197",
+    "category": "Dodatkowe kierunki badawcze",
+    "title": "System Human",
+    "description": "Wydobądź modele organizacji i ich ograniczenia."
+  },
+  {
+    "id": "198",
+    "category": "Dodatkowe kierunki badawcze",
+    "title": "Aethelgard OS",
+    "description": "Ustal źródło i kontrakty przed integracją."
+  },
+  {
+    "id": "199",
+    "category": "Dodatkowe kierunki badawcze",
+    "title": "System CERES",
+    "description": "Wydobądź reguły systemowe z dokumentacji."
+  },
+  {
+    "id": "200",
+    "category": "Dodatkowe kierunki badawcze",
+    "title": "Blue Sky typ I",
+    "description": "Zbadaj bilans zasobów i założenia."
+  },
+  {
+    "id": "201",
+    "category": "Dodatkowe kierunki badawcze",
+    "title": "Blue Sky typ II",
+    "description": "Porównaj z typem I na podstawie źródła."
+  },
+  {
+    "id": "202",
+    "category": "Dodatkowe kierunki badawcze",
+    "title": "System kryptowalutowy",
+    "description": "Zbadaj model transakcji i bezpieczeństwa."
+  },
+  {
+    "id": "203",
+    "category": "Dodatkowe kierunki badawcze",
+    "title": "Cardano - kontrakt w przód",
+    "description": "Ustal semantykę kontraktu i warunki poprawności."
+  },
+  {
+    "id": "204",
+    "category": "Dodatkowe kierunki badawcze",
+    "title": "Baza danych teleinformatycznych",
+    "description": "Zbadaj schemat danych i relacje."
+  },
+  {
+    "id": "205",
+    "category": "Dodatkowe kierunki badawcze",
+    "title": "Projekt sieci Dynamic",
+    "description": "Wydobądź reguły dynamicznej topologii."
+  },
+  {
+    "id": "206",
+    "category": "Dodatkowe kierunki badawcze",
+    "title": "Projekt TDBM",
+    "description": "Ustal definicję i interfejsy z oryginału."
+  },
+  {
+    "id": "207",
+    "category": "Dodatkowe kierunki badawcze",
+    "title": "Kreator uniwersalny N8",
+    "description": "Zbadaj parametry i ograniczenia projektowania."
+  },
+  {
+    "id": "208",
+    "category": "Dodatkowe kierunki badawcze",
+    "title": "Generator ADDA",
+    "description": "Weryfikuj bilans energii; nie zakładaj nadwyżki energii."
+  },
+  {
+    "id": "209",
+    "category": "Dodatkowe kierunki badawcze",
+    "title": "Model regeneracji atmosfery",
+    "description": "Traktuj jako hipotezę wymagającą fizycznych dowodów."
+  },
+  {
+    "id": "210",
+    "category": "Dodatkowe kierunki badawcze",
+    "title": "System komputerowy czasu rzeczywistego",
+    "description": "Zbadaj terminy wykonania i rzeczywiste opóźnienia."
+  }
+]

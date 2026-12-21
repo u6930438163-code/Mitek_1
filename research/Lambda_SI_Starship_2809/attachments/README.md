@@ -38,3 +38,9 @@ python3 charts/plot.py
 ```
 
 W przebiegu kontrolnym zaliczono 9 kontroli V69 oraz 45 testów (10 A104–106, 16 A107, 7 A113–114 i 12 A115–126). Archiwalne pliki wynikowe pozostają niezmienione. Różne wersje Matplotlib mogą wygenerować inne bajty PNG. Weryfikuj sumy przed ponownym rysowaniem.
+
+## Galeria i katalog V69
+
+[10 zrzutów rozmów](gallery/README.md) · [210 pozycji z opisami](../KATALOG_210.md) · [JSON](../KATALOG_210.json)
+
+Numeracja 001–210 została sprawdzona w tomie IV. Kompletność katalogu nie oznacza wdrożenia wszystkich funkcji.
